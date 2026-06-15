@@ -1,0 +1,10 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.alshateracdemy.app",
+    "sha256_cert_fingerprints": [
+      "08:EA:34:0B:6E:95:22:E9:C6:2A:79:09:CC:19:74:DF:2B:4C:5A:08:C2:F8:74:90:4F:29:1B:1D:7B:DA:00:59"
+    ]
+  }
+}]

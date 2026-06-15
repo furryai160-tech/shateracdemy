@@ -1,0 +1,44 @@
+node_modules/
+dist/
+build/
+.next/
+out/
+coverage/
+
+# Environment variables
+.env
+.env.local
+.env.development
+.env.test
+.env.production
+*.env
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Editor
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Auth sessions and cache
+.wwebjs_auth/
+.wwebjs_cache/
+.baileys_auth/
+
+# Large files and non-web directories
+*.rar
+*.zip
+*.7z
+*.tar.gz
+desktop-app/
+android-app/
+expo-app/
+backend.zip

@@ -1,0 +1,7 @@
+const crypto = require('crypto');
+const domain = 'http://localhost:3000';
+const providerKey = 'FAWATERAK.27726';
+const vendorKey = 'e8af67097ee0a1e444610a1fcf74ec495e18712603afdb5cbf';
+const queryParam = `Domain=${domain}&ProviderKey=${providerKey}`;
+const hash = crypto.createHmac('sha256', vendorKey).update(queryParam).digest('hex');
+console.log(hash);

@@ -1,0 +1,59 @@
+version: '3.8'
+
+services:
+  # ─── قاعدة البيانات ───────────────────────────────────────
+  db:
+    image: postgres:16-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-shater}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-shater_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-shater_academy}
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-shater}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─── الـ Backend ─────────────────────────────────────────
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: always
+    ports:
+      - '4000:4000'
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-shater}:${POSTGRES_PASSWORD:-shater_pass}@db:5432/${POSTGRES_DB:-shater_academy}?sslmode=disable
+      NODE_ENV: production
+      PUPPETEER_SKIP_DOWNLOAD: "true"
+      PUPPETEER_EXECUTABLE_PATH: /usr/bin/chromium
+      JWT_SECRET: ${JWT_SECRET:-your_jwt_secret_change_me}
+      # أضف باقي الـ env vars هنا
+    volumes:
+      # ─── الأهم: جلسة واتساب تتحفظ هنا ───────
+      - whatsapp_session:/app/.wwebjs_auth
+      # ─── ملفات الرفع ──────────────────────────
+      - uploads_data:/app/uploads
+      # ─── سجلات PM2 ────────────────────────────
+      - pm2_logs:/app/logs
+    depends_on:
+      db:
+        condition: service_healthy
+    shm_size: '256mb'       # ضروري لـ Chromium/WhatsApp
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  postgres_data:
+    driver: local
+  whatsapp_session:          # ← جلسة واتساب تبقى حتى بعد restart
+    driver: local
+  uploads_data:
+    driver: local
+  pm2_logs:
+    driver: local

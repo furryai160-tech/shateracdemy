@@ -1,0 +1,500 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  TEACHER
+  STUDENT
+}
+
+enum Theme {
+  MODERN
+  ACADEMIC
+  DARK
+}
+
+enum VideoProvider {
+  VDOCIPHER
+  BUNNY
+  YOUTUBE
+  LOCAL
+}
+
+enum LiveStatus {
+  SCHEDULED
+  LIVE
+  ENDED
+}
+
+model Tenant {
+  id           String  @id @default(uuid())
+  name         String
+  subdomain    String  @unique
+  customDomain String? @unique
+
+  // Instructor Details
+  mobileNumber String?
+  subject      String?
+  grades       String[] // e.g. ["PREPARATORY", "SECONDARY"]
+
+  // Subscription Details
+  subscriptionStart DateTime?
+  subscriptionEnd   DateTime?
+  isActive          Boolean   @default(false)
+
+  // Customization
+  logoUrl      String?
+  primaryColor String? @default("#2563eb")
+  theme        Theme   @default(MODERN)
+  themeConfig  Json? // Extra customization keys
+
+  vodafoneCashNumber String?
+
+  users        User[]
+  courses      Course[]
+  liveSessions LiveSession[]
+  walletTransactions WalletTransaction[]
+  aiConfig     AiConfig?
+  attendanceSessions AttendanceSession[]
+  attendances   Attendance[]
+  quizzes       Quiz[]
+  notes         Note[]
+  appNotifications AppNotification[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model User {
+  id          String  @id @default(uuid())
+  email       String  @unique
+  password    String
+  name        String?
+  phone       String?
+  parentPhone String? // رقم ولي الأمر
+  governorate String? // المحافظة
+  gradeLevel  String? // e.g. "PREPARATORY_1", "SECONDARY_2", etc.
+  role        Role    @default(STUDENT)
+
+  tenantId String?
+  tenant   Tenant? @relation(fields: [tenantId], references: [id])
+
+  enrollments    Enrollment[]
+  quizResults    QuizResult[]
+  lessonProgress LessonProgress[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  walletBalance      Decimal             @default(0)
+  walletTransactions WalletTransaction[]
+  liveSessions       LiveSession[]
+  attendanceSessions AttendanceSession[] @relation("TeacherSessions")
+  attendances        Attendance[]        @relation("StudentAttendances")
+
+  partEnrollments    PartEnrollment[]
+  notePurchases      NotePurchase[]
+  homeworkSubmissions HomeworkSubmission[]
+  appNotifications AppNotification[]
+}
+
+model WalletTransaction {
+  id       String            @id @default(uuid())
+  amount   Decimal
+  type     TransactionType // DEPOSIT, PURCHASE
+  status   TransactionStatus @default(PENDING)
+  proofUrl String? // For deposits
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+
+  courseId String? // For purchases
+  coursePartId String? // For purchasing a specific course part
+  noteId String? // For purchasing a PDF note
+
+  tenantId String? // Target Teacher/Platform for Deposit
+  tenant   Tenant? @relation(fields: [tenantId], references: [id])
+
+  adminNote String? // Reason for rejection or admin comment
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum TransactionType {
+  DEPOSIT
+  PURCHASE
+}
+
+enum TransactionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Course {
+  id          String  @id @default(uuid())
+  title       String
+  description String?
+  thumbnail   String?
+  price       Decimal @default(0)
+  isPublished Boolean @default(false)
+
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id])
+
+  gradeLevel String? // e.g. "PREPARATORY_1"
+  subject    String? // e.g. "Quran", "Math"
+
+  lessons      Lesson[]
+  parts        CoursePart[]
+  enrollments  Enrollment[]
+  liveSessions LiveSession[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Lesson {
+  id          String  @id @default(uuid())
+  title       String
+  description String?
+  order       Int     @default(0)
+
+  courseId String
+  course   Course @relation(fields: [courseId], references: [id])
+
+  partId   String?
+  part     CoursePart? @relation(fields: [partId], references: [id])
+
+  videoProvider VideoProvider?
+  videoId       String? // External ID from provider
+  videoDuration Int? // In seconds
+
+  pdfUrl        String? // PDF Attachment URL
+  pdfTitle      String? // Optional PDF Title
+  homeworkUrl   String? // Homework Attachment or Link
+
+  isFree    Boolean @default(false)
+  dripDelay Int     @default(0) // Days after enrollment to unlock
+
+  quizzes        Quiz[]
+  lessonProgress LessonProgress[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  homeworkSubmissions HomeworkSubmission[]
+}
+
+model Enrollment {
+  id       String @id @default(uuid())
+  userId   String
+  user     User   @relation(fields: [userId], references: [id])
+  courseId String
+  course   Course @relation(fields: [courseId], references: [id])
+
+  progress Int @default(0) // Percentage
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, courseId])
+}
+
+model Quiz {
+  id          String  @id @default(uuid())
+  title       String
+  description String? // وصف الامتحان
+
+  // ── ربط بالدرس (اختياري) ───────────────────────────
+  lessonId String?
+  lesson   Lesson? @relation(fields: [lessonId], references: [id])
+
+  // ── امتحان مستقل (بدون كورس) ───────────────────────
+  isStandalone Boolean @default(false)
+  tenantId     String? // ربط بالمدرس
+  tenant       Tenant? @relation(fields: [tenantId], references: [id])
+
+  // ── إعدادات المحاولات ──────────────────────────────
+  maxAttempts Int @default(1) // 0 = غير محدود
+
+  // ── التحكم في ظهور النتائج ─────────────────────────
+  showResults        Boolean @default(true)  // هل تظهر النتيجة للطالب؟
+  showCorrectAnswers Boolean @default(false) // هل تظهر الإجابات الصحيحة؟
+
+  questions Json // Store questions structure as JSON for flexibility
+
+  results QuizResult[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model QuizResult {
+  id     String @id @default(uuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+
+  quizId String
+  quiz   Quiz   @relation(fields: [quizId], references: [id])
+
+  score      Int
+  totalScore Int     @default(0)
+  passed     Boolean
+  answers    Json?   // إجابات الطالب كاملة للمراجعة
+
+  createdAt DateTime @default(now())
+}
+
+enum ServiceType {
+  PLATFORM_ONLY
+  PLATFORM_WITH_STUDIO
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model TeacherRequest {
+  id          String        @id @default(uuid())
+  name        String
+  email       String        @unique
+  phone       String
+  password    String
+  subject     String?
+  grades      Json // Array of selected grades
+  domain      String // Requested subdomain/platform name
+  idCardUrl   String
+  serviceType ServiceType
+  status      RequestStatus @default(PENDING)
+
+  adminNotes String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model LessonProgress {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  lessonId    String
+  lesson      Lesson   @relation(fields: [lessonId], references: [id])
+  isCompleted Boolean  @default(false)
+  updatedAt   DateTime @updatedAt
+
+  @@unique([userId, lessonId])
+}
+
+model Plan {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  price       Decimal  @default(0)
+  duration    Int      @default(30) // Duration in days (e.g. 30, 180, 365)
+  features    Json     // Array of strings representing plan features
+  isActive    Boolean  @default(true)
+  isPopular   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model LiveSession {
+  id          String     @id @default(uuid())
+  title       String
+  description String?
+  
+  teacherId   String
+  teacher     User       @relation(fields: [teacherId], references: [id])
+  courseId    String?
+  course      Course?    @relation(fields: [courseId], references: [id])
+  
+  scheduledAt DateTime
+  status      LiveStatus @default(SCHEDULED)
+  
+  roomId      String?    @unique
+  
+  tenantId    String
+  tenant      Tenant     @relation(fields: [tenantId], references: [id])
+  
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model ProgrammingInstructor {
+  id             String   @id @default(uuid())
+  name           String
+  title          String   // e.g. "مهندس برمجيات - Full Stack Developer"
+  specialization String   // e.g. "Python | Django | React"
+  bio            String?  // Short description shown under photo
+  photoUrl       String?
+  skills         String[] // e.g. ["Python", "React", "Node.js"]
+  githubUrl      String?
+  linkedinUrl    String?
+  displayOrder   Int      @default(0)
+  isActive       Boolean  @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model LiveLesson {
+  id        String   @id @default(uuid())
+  title     String
+  youtubeId String   @map("youtube_id")
+  isLive    Boolean  @default(false) @map("is_live")
+  createdAt DateTime @default(now()) @map("create_at")
+
+  @@map("live_lessons")
+}
+
+model AiConfig {
+  id              String   @id @default(uuid())
+  tenantId        String?  @unique // إذا فيه مدرس معين
+  teacherName     String   // اسم المدرس المختار
+  teacherSubject  String?  // المادة
+  aiDescription   String   @db.Text // الوصف اللي يكتبه الأدمن للـ AI
+  generatedTheme  Json?    // الـ JSON المولود من Claude
+  claudeApiKey    String   // مفتاح Claude المشفر
+  isActive        Boolean  @default(true)
+  lastGenerated   DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tenant          Tenant?  @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// Attendance System - QR Code Based
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+model AttendanceSession {
+  id        String   @id @default(uuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  teacherId String
+  teacher   User     @relation("TeacherSessions", fields: [teacherId], references: [id])
+  token     String   @unique  // Random token used to generate QR Code
+  expiresAt DateTime           // Rotates every 10 seconds
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  attendances Attendance[]
+}
+
+model Attendance {
+  id        String           @id @default(uuid())
+  sessionId String
+  session   AttendanceSession @relation(fields: [sessionId], references: [id])
+  studentId String
+  student   User             @relation("StudentAttendances", fields: [studentId], references: [id])
+  tenantId  String           // Which teacher's class
+  tenant    Tenant           @relation(fields: [tenantId], references: [id])
+  scannedAt DateTime         @default(now())
+
+  @@unique([sessionId, studentId])
+}
+
+model CoursePart {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  price       Decimal  @default(0)
+  order       Int      @default(0)
+
+  courseId    String
+  course      Course   @relation(fields: [courseId], references: [id])
+
+  lessons     Lesson[]
+  enrollments PartEnrollment[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model PartEnrollment {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  partId    String
+  part      CoursePart @relation(fields: [partId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@unique([userId, partId])
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// PDF Notes & Books System
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+model Note {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  price       Decimal  @default(0)
+  gradeLevel  String   // e.g. "PREPARATORY_1", "SECONDARY_1"
+  pdfUrl      String
+  coverUrl    String?
+  isPublished Boolean  @default(true)
+
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+
+  purchases   NotePurchase[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model NotePurchase {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  noteId    String
+  note      Note     @relation(fields: [noteId], references: [id])
+  pricePaid Decimal  @default(0)
+  
+  createdAt DateTime @default(now())
+
+  @@unique([userId, noteId])
+}
+
+model HomeworkSubmission {
+  id        String   @id @default(uuid())
+  lessonId  String
+  lesson    Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fileUrl   String   // URL of uploaded PDF or Image
+  status    String   @default("PENDING") // PENDING, REVIEWED
+  feedback  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model AppNotification {
+  id        String   @id @default(uuid())
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  link      String?  // Optional link to redirect
+
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  tenantId  String?
+  tenant    Tenant?  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+}
