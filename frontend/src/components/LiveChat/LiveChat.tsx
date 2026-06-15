@@ -63,7 +63,7 @@ export function LiveChat({ sessionId }: LiveChatProps) {
                     table: 'live_chat_messages',
                     filter: `session_id=eq.${sessionId}`,
                 },
-                (payload) => {
+                (payload: any) => {
                     setMessages((prev) => [...prev, payload.new as Message]);
                 }
             )
