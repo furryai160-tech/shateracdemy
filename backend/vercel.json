@@ -3,7 +3,21 @@
   "builds": [
     {
       "src": "src/vercel.ts",
-      "use": "@vercel/node"
+      "use": "@vercel/node",
+      "config": {
+        "includeFiles": ["src/**"],
+        "bundle": false,
+        "maxLambdaSize": "50mb",
+        "externalModules": [
+          "whatsapp-web.js",
+          "@whiskeysockets/baileys",
+          "puppeteer-core",
+          "puppeteer",
+          "canvas",
+          "bufferutil",
+          "utf-8-validate"
+        ]
+      }
     }
   ],
   "routes": [
