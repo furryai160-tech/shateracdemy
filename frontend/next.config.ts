@@ -10,7 +10,7 @@ const withPWA = withPWAInit({
   },
 });
 
-const BACKEND = process.env.NEXT_PUBLIC_API_URL || 'https://shateracdemy1-production.up.railway.app';
+const BACKEND = process.env.NEXT_PUBLIC_API_URL || 'https://api.alshateracademy.com';
 
 const nextConfig: any = {
   turbopack: {},

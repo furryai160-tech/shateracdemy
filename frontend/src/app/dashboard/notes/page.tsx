@@ -6,7 +6,7 @@ import { FileText, Plus, Trash2, Edit, Loader2, Image as ImageIcon, X, Save } fr
 import { toast } from 'sonner';
 
 // Define API URL locally for upload fetch
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://shateracdemy1-production.up.railway.app';
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://api.alshateracademy.com';
 const uploadEndpoint = API_URL.endsWith('/') ? `${API_URL}uploads` : `${API_URL}/uploads`;
 
 // Fix relative /uploads/... URLs → full backend URL

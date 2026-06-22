@@ -1,4 +1,4 @@
-export const RAW_BACKEND_URL = process.env.NEXT_PUBLIC_API_URL || 'https://shateracdemy1-production.up.railway.app';
+export const RAW_BACKEND_URL = process.env.NEXT_PUBLIC_API_URL || 'https://api.alshateracademy.com';
 export const API_URL = RAW_BACKEND_URL.endsWith('/') ? RAW_BACKEND_URL.slice(0, -1) : RAW_BACKEND_URL;
 
 export function getFileUrl(path: string | null | undefined): string {
