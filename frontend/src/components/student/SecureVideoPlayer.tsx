@@ -85,8 +85,8 @@ const CustomYoutubePlayer = ({ url, title, isFullscreen, toggleFullscreen }: { u
             onMouseMove={handleMouseMove}
             onMouseLeave={() => playing && setShowControls(false)}
         >
-            {/* The actual video player - completely non-interactive */}
-            <div className="absolute inset-0 pointer-events-none z-0">
+            {/* The actual video player */}
+            <div className="absolute inset-0 z-0">
                 {(() => {
                     const Player: any = ReactPlayer;
                     return (
