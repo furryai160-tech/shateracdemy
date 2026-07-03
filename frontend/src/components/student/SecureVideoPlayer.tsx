@@ -1,9 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Loader2, PlayCircle, AlertCircle, Maximize, Minimize, Play, Pause, Volume2, VolumeX } from 'lucide-react';
 import { fetchAPI } from '../../lib/api';
-import dynamic from 'next/dynamic';
-
-const ReactPlayer = dynamic(() => import('react-player'), { ssr: false });
+import ReactPlayer from 'react-player';
 
 const CustomYoutubePlayer = ({ url, title, isFullscreen, toggleFullscreen }: { url: string, title: string, isFullscreen: boolean, toggleFullscreen: () => void }) => {
     const [playing, setPlaying] = useState(false);
@@ -41,7 +39,9 @@ const CustomYoutubePlayer = ({ url, title, isFullscreen, toggleFullscreen }: { u
     };
     
     const handleSeekMouseUp = (e: any) => {
-        playerRef.current?.seekTo(parseFloat(e.target.value));
+        if (playerRef.current) {
+            playerRef.current.seekTo(parseFloat(e.target.value));
+        }
     };
 
     const handleProgress = (state: any) => {
@@ -75,7 +75,7 @@ const CustomYoutubePlayer = ({ url, title, isFullscreen, toggleFullscreen }: { u
     }, [playing]);
 
     if (!mounted) {
-        return <div className="w-full h-full bg-black flex items-center justify-center text-white/50">جاري تحميل المشغل...</div>;
+        return <div className="w-full h-full bg-black" />;
     }
 
     return (
@@ -86,30 +86,35 @@ const CustomYoutubePlayer = ({ url, title, isFullscreen, toggleFullscreen }: { u
         >
             {/* The actual video player - completely non-interactive */}
             <div className="absolute inset-0 pointer-events-none z-0">
-                <ReactPlayer
-                    ref={playerRef}
-                    url={url}
-                    width="100%"
-                    height="100%"
-                    playing={playing}
-                    volume={volume}
-                    muted={muted}
-                    onProgress={handleProgress}
-                    onDuration={(d: number) => setDuration(d)}
-                    controls={false}
-                    config={{
-                        youtube: {
-                            playerVars: {
-                                disablekb: 1,
-                                modestbranding: 1,
-                                rel: 0,
-                                fs: 0,
-                                showinfo: 0,
-                                iv_load_policy: 3
-                            }
-                        }
-                    }}
-                />
+                {(() => {
+                    const Player: any = ReactPlayer;
+                    return (
+                        <Player
+                            ref={playerRef}
+                            url={url}
+                            width="100%"
+                            height="100%"
+                            playing={playing}
+                            volume={volume}
+                            muted={muted}
+                            onProgress={handleProgress}
+                            onDuration={(d: number) => setDuration(d)}
+                            controls={false}
+                            config={{
+                                youtube: {
+                                    playerVars: {
+                                        disablekb: 1,
+                                        modestbranding: 1,
+                                        rel: 0,
+                                        fs: 0,
+                                        showinfo: 0,
+                                        iv_load_policy: 3
+                                    }
+                                } as any
+                            }}
+                        />
+                    );
+                })()}
             </div>
             
             {/* Big click overlay over the video to toggle Play/Pause */}
