@@ -188,17 +188,17 @@ export function SecureVideoPlayer({ videoId, provider, title }: SecureVideoPlaye
             )}
 
             {activeProvider === 'YOUTUBE' && (
-                <div className="relative w-full h-full bg-black select-none">
-                    {/* YouTube Player */}
+                <div className="relative w-full h-full bg-black select-none overflow-hidden">
+                    {/* YouTube Player cropped to hide top title, "More videos", Share, and Watch Later buttons */}
                     <iframe
                         src={playbackInfo?.url || `https://www.youtube.com/embed/${activeVideoId}?rel=0&fs=0&modestbranding=1`}
-                        className="w-full h-full"
+                        className="absolute w-full h-[118%] -top-[18%] left-0"
                         title={title}
                         sandbox="allow-scripts allow-same-origin allow-presentation"
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     />
                     
-                    {/* Top Overlay to block clicking the title / channel icon / share button */}
+                    {/* Top Overlay to block any mouse interaction in the cropped area just in case */}
                     <div 
                         className="absolute top-0 left-0 right-0 h-16 bg-transparent z-10 pointer-events-auto" 
                         onContextMenu={(e) => e.preventDefault()} 
