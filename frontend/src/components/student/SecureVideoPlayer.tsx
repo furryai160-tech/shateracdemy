@@ -13,6 +13,7 @@ const CustomYoutubePlayer = ({ url, title, isFullscreen, toggleFullscreen }: { u
     const [showControls, setShowControls] = useState(true);
     const controlsTimeout = useRef<NodeJS.Timeout | null>(null);
     const [mounted, setMounted] = useState(false);
+    const [playerError, setPlayerError] = useState<string | null>(null);
 
     useEffect(() => {
         setMounted(true);
@@ -99,6 +100,7 @@ const CustomYoutubePlayer = ({ url, title, isFullscreen, toggleFullscreen }: { u
                             muted={muted}
                             onProgress={handleProgress}
                             onDuration={(d: number) => setDuration(d)}
+                            onError={(e: any) => setPlayerError(e?.message || String(e) || 'خطأ في تشغيل الفيديو')}
                             controls={false}
                             config={{
                                 youtube: {
@@ -115,6 +117,12 @@ const CustomYoutubePlayer = ({ url, title, isFullscreen, toggleFullscreen }: { u
                         />
                     );
                 })()}
+            </div>
+            
+            {/* Debug information overlay */}
+            <div className="absolute top-4 left-4 z-30 bg-black/80 text-white text-[10px] p-2 rounded-lg font-mono pointer-events-none flex flex-col gap-1 max-w-[80%]">
+                <div>URL: {url}</div>
+                {playerError && <div className="text-red-400">Error: {playerError}</div>}
             </div>
             
             {/* Big click overlay over the video to toggle Play/Pause */}
