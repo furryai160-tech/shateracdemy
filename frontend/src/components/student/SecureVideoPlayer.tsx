@@ -83,6 +83,24 @@ const CustomYoutubePlayer = ({ embedUrl, title, isFullscreen, toggleFullscreen }
         postToPlayer({ event: 'command', func: 'setPlaybackRate', args: [s] });
     };
 
+    const qualities = [
+        { label: 'تلقائي', value: 'default' },
+        { label: '1080p', value: 'hd1080' },
+        { label: '720p', value: 'hd720' },
+        { label: '480p', value: 'large' },
+        { label: '360p', value: 'medium' },
+        { label: '240p', value: 'small' },
+    ];
+    const [quality, setQuality] = useState('default');
+    const [showQualityMenu, setShowQualityMenu] = useState(false);
+
+    const handleQualityChange = (q: string, e: React.MouseEvent) => {
+        e.stopPropagation();
+        setQuality(q);
+        setShowQualityMenu(false);
+        postToPlayer({ event: 'command', func: 'setPlaybackQuality', args: [q] });
+    };
+
     const handleMouseMove = () => {
         setShowControls(true);
         if (controlsTimeout.current) clearTimeout(controlsTimeout.current);
@@ -105,11 +123,13 @@ const CustomYoutubePlayer = ({ embedUrl, title, isFullscreen, toggleFullscreen }
             <iframe
                 ref={iframeRef}
                 src={secureEmbedUrl}
-                className="absolute w-full h-[112%] -top-[12%] left-0 border-0"
+                className="absolute inset-0 w-full h-full border-0"
                 title={title}
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope"
                 sandbox="allow-scripts allow-same-origin allow-presentation"
             />
+            {/* Thin black bar at top to cover any residual YouTube branding/title */}
+            <div className="absolute top-0 left-0 right-0 h-10 bg-black z-5 pointer-events-none" />
 
             {/* Full overlay to block all clicks to youtube - but let our controls work */}
             <div
@@ -152,10 +172,33 @@ const CustomYoutubePlayer = ({ embedUrl, title, isFullscreen, toggleFullscreen }
                 </div>
 
                 <div className="flex items-center gap-3 text-white">
+                    {/* Quality */}
+                    <div className="relative" onClick={(e) => e.stopPropagation()}>
+                        <button
+                            onClick={(e) => { e.stopPropagation(); setShowQualityMenu(!showQualityMenu); setShowSpeedMenu(false); }}
+                            className="text-sm font-bold hover:text-blue-400 transition-colors focus:outline-none bg-white/10 px-2 py-0.5 rounded"
+                        >
+                            {qualities.find(q => q.value === quality)?.label || 'تلقائي'}
+                        </button>
+                        {showQualityMenu && (
+                            <div className="absolute bottom-8 right-0 bg-black/90 border border-white/20 rounded-xl overflow-hidden flex flex-col min-w-[90px] shadow-2xl">
+                                {qualities.map(q => (
+                                    <button
+                                        key={q.value}
+                                        onClick={(e) => handleQualityChange(q.value, e)}
+                                        className={`px-4 py-2 text-sm text-right hover:bg-blue-600 transition-colors ${quality === q.value ? 'text-blue-400 font-bold' : ''}`}
+                                    >
+                                        {q.label}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+
                     {/* Speed */}
                     <div className="relative" onClick={(e) => e.stopPropagation()}>
                         <button
-                            onClick={(e) => { e.stopPropagation(); setShowSpeedMenu(!showSpeedMenu); }}
+                            onClick={(e) => { e.stopPropagation(); setShowSpeedMenu(!showSpeedMenu); setShowQualityMenu(false); }}
                             className="text-sm font-bold hover:text-blue-400 transition-colors focus:outline-none bg-white/10 px-2 py-0.5 rounded"
                         >
                             {speed}x
