@@ -60,11 +60,19 @@ const CustomYoutubePlayer = ({ url, title, isFullscreen, toggleFullscreen }: { u
         }, 3000);
     };
 
+    const [mounted, setMounted] = useState(false);
+
+    useEffect(() => {
+        setMounted(true);
+    }, []);
+
     useEffect(() => {
         if (!playing) {
             setShowControls(true);
         }
     }, [playing]);
+
+    if (!mounted) return null;
 
     return (
         <div 
@@ -363,11 +371,20 @@ export function SecureVideoPlayer({ videoId, provider, title }: SecureVideoPlaye
             )}
 
             {activeProvider === 'YOUTUBE' && (() => {
-                let ytUrl = playbackInfo?.url || `https://www.youtube.com/watch?v=${activeVideoId}`;
-                if (ytUrl.includes('/embed/')) {
+                let ytUrl = playbackInfo?.url || activeVideoId;
+                
+                // If it's just an ID and not a full URL, make it a watch URL
+                if (ytUrl && !ytUrl.includes('http') && !ytUrl.includes('youtube.com') && !ytUrl.includes('youtu.be')) {
+                    ytUrl = `https://www.youtube.com/watch?v=${ytUrl}`;
+                } 
+                // If it's an embed URL, convert it to watch URL for ReactPlayer
+                else if (ytUrl && ytUrl.includes('/embed/')) {
                     const id = ytUrl.split('/embed/')[1].split('?')[0];
                     ytUrl = `https://www.youtube.com/watch?v=${id}`;
                 }
+
+                console.log("Playing YouTube URL:", ytUrl);
+
                 return (
                     <CustomYoutubePlayer
                         url={ytUrl}
