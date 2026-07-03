@@ -1,5 +1,5 @@
 import { NestFactory } from '@nestjs/core';
-import { VercelAppModule } from './vercel-app.module';
+import { AppModule } from './app.module';
 import { ExpressAdapter } from '@nestjs/platform-express';
 import express from 'express';
 import { Request, Response, NextFunction } from 'express';
@@ -10,15 +10,13 @@ let isAppInitialized = false;
 export const bootstrap = async () => {
   if (isAppInitialized) return;
   
-  const app = await NestFactory.create(VercelAppModule, new ExpressAdapter(server));
+  const app = await NestFactory.create(AppModule, new ExpressAdapter(server));
   
-  // Apply CORS middleware
+  // Apply CORS middleware (same as main.ts)
   app.use((req: Request, res: Response, next: NextFunction) => {
     const allowedOrigins = [
       'https://www.alshateracademy.com',
       'https://alshateracademy.com',
-      'https://shateracdemy17.vercel.app',
-      'https://shateracdemy1.vercel.app',
       'http://localhost:3000',
     ];
 
@@ -51,4 +49,3 @@ export default async (req: any, res: any) => {
   server(req, res);
 };
 export { server };
-

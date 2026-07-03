@@ -12,7 +12,6 @@ async function bootstrap() {
     const allowedOrigins = [
       'https://www.alshateracademy.com',
       'https://alshateracademy.com',
-      'https://shateracdemy17.vercel.app',
       'http://localhost:3000',
     ];
 
