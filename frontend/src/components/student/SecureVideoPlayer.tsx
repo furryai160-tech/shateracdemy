@@ -1,6 +1,200 @@
 import { useState, useEffect, useRef } from 'react';
-import { Loader2, PlayCircle, AlertCircle, Maximize, Minimize } from 'lucide-react';
+import { Loader2, PlayCircle, AlertCircle, Maximize, Minimize, Play, Pause, Volume2, VolumeX } from 'lucide-react';
 import { fetchAPI } from '../../lib/api';
+import dynamic from 'next/dynamic';
+
+const ReactPlayer = dynamic(() => import('react-player'), { ssr: false });
+
+const CustomYoutubePlayer = ({ url, title, isFullscreen, toggleFullscreen }: { url: string, title: string, isFullscreen: boolean, toggleFullscreen: () => void }) => {
+    const [playing, setPlaying] = useState(false);
+    const [volume, setVolume] = useState(0.8);
+    const [muted, setMuted] = useState(false);
+    const [played, setPlayed] = useState(0);
+    const [duration, setDuration] = useState(0);
+    const playerRef = useRef<any>(null);
+    const [showControls, setShowControls] = useState(true);
+    const controlsTimeout = useRef<NodeJS.Timeout | null>(null);
+    const [mounted, setMounted] = useState(false);
+
+    useEffect(() => {
+        setMounted(true);
+    }, []);
+
+    const handlePlayPause = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        setPlaying(!playing);
+    };
+    
+    const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const val = parseFloat(e.target.value);
+        setVolume(val);
+        setMuted(val === 0);
+    };
+    
+    const handleToggleMuted = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        setMuted(!muted);
+    };
+    
+    const handleSeekChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        setPlayed(parseFloat(e.target.value));
+    };
+    
+    const handleSeekMouseUp = (e: any) => {
+        playerRef.current?.seekTo(parseFloat(e.target.value));
+    };
+
+    const handleProgress = (state: any) => {
+        setPlayed(state.played);
+    };
+
+    const formatTime = (seconds: number) => {
+        if (isNaN(seconds)) return '00:00';
+        const date = new Date(seconds * 1000);
+        const hh = date.getUTCHours();
+        const mm = date.getUTCMinutes();
+        const ss = date.getUTCSeconds().toString().padStart(2, '0');
+        if (hh) {
+            return `${hh}:${mm.toString().padStart(2, '0')}:${ss}`;
+        }
+        return `${mm.toString().padStart(2, '0')}:${ss}`;
+    };
+
+    const handleMouseMove = () => {
+        setShowControls(true);
+        if (controlsTimeout.current) clearTimeout(controlsTimeout.current);
+        controlsTimeout.current = setTimeout(() => {
+            if (playing) setShowControls(false);
+        }, 3000);
+    };
+
+    useEffect(() => {
+        if (!playing) {
+            setShowControls(true);
+        }
+    }, [playing]);
+
+    if (!mounted) {
+        return <div className="w-full h-full bg-black flex items-center justify-center text-white/50">جاري تحميل المشغل...</div>;
+    }
+
+    return (
+        <div 
+            className="relative w-full h-full bg-black flex items-center justify-center group select-none"
+            onMouseMove={handleMouseMove}
+            onMouseLeave={() => playing && setShowControls(false)}
+        >
+            {/* The actual video player - completely non-interactive */}
+            <div className="absolute inset-0 pointer-events-none z-0">
+                <ReactPlayer
+                    ref={playerRef}
+                    url={url}
+                    width="100%"
+                    height="100%"
+                    playing={playing}
+                    volume={volume}
+                    muted={muted}
+                    onProgress={handleProgress}
+                    onDuration={(d: number) => setDuration(d)}
+                    controls={false}
+                    config={{
+                        youtube: {
+                            playerVars: {
+                                disablekb: 1,
+                                modestbranding: 1,
+                                rel: 0,
+                                fs: 0,
+                                showinfo: 0,
+                                iv_load_policy: 3
+                            }
+                        }
+                    }}
+                />
+            </div>
+            
+            {/* Big click overlay over the video to toggle Play/Pause */}
+            <div 
+                className="absolute inset-0 z-10 cursor-pointer"
+                onClick={handlePlayPause}
+            >
+                {/* Center Play Button Overlay */}
+                {!playing && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/20">
+                        <div className="bg-blue-600/90 hover:bg-blue-500 text-white rounded-full p-5 shadow-2xl transition-all transform hover:scale-110">
+                            <Play size={44} className="fill-current ml-1" />
+                        </div>
+                    </div>
+                )}
+            </div>
+
+            {/* Custom Control Bar */}
+            <div 
+                className={`absolute bottom-0 left-0 right-0 z-20 bg-gradient-to-t from-black/90 via-black/50 to-transparent px-4 pb-4 pt-8 transition-opacity duration-300 flex flex-col gap-3 ${showControls ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+            >
+                {/* Progress bar */}
+                <div className="flex items-center w-full group/progress">
+                    <input
+                        type="range"
+                        min={0}
+                        max={0.999999}
+                        step="any"
+                        value={played}
+                        onChange={handleSeekChange}
+                        onMouseUp={handleSeekMouseUp}
+                        onTouchEnd={handleSeekMouseUp}
+                        className="w-full h-1 bg-white/30 rounded-lg appearance-none cursor-pointer accent-blue-500 group-hover/progress:h-1.5 transition-all"
+                    />
+                </div>
+
+                <div className="flex items-center justify-between text-white">
+                    <div className="flex items-center gap-5">
+                        {/* Play/Pause Button */}
+                        <button 
+                            onClick={handlePlayPause} 
+                            className="hover:text-blue-400 focus:outline-none transition-colors"
+                        >
+                            {playing ? <Pause size={24} className="fill-current" /> : <Play size={24} className="fill-current" />}
+                        </button>
+                        
+                        {/* Volume controls */}
+                        <div className="flex items-center gap-2 group/volume relative">
+                            <button 
+                                onClick={handleToggleMuted} 
+                                className="hover:text-blue-400 focus:outline-none transition-colors"
+                            >
+                                {muted || volume === 0 ? <VolumeX size={22} /> : <Volume2 size={22} />}
+                            </button>
+                            <input
+                                type="range"
+                                min={0}
+                                max={1}
+                                step="any"
+                                value={muted ? 0 : volume}
+                                onChange={handleVolumeChange}
+                                className="w-0 overflow-hidden group-hover/volume:w-20 group-hover/volume:ml-2 h-1.5 bg-white/30 rounded-lg appearance-none cursor-pointer accent-blue-500 transition-all duration-300"
+                            />
+                        </div>
+                        
+                        {/* Time duration */}
+                        <div className="text-sm font-mono select-none text-white/90">
+                            {formatTime(played * duration)} / {formatTime(duration)}
+                        </div>
+                    </div>
+
+                    <div>
+                        {/* Fullscreen Button */}
+                        <button 
+                            onClick={(e) => { e.stopPropagation(); toggleFullscreen(); }} 
+                            className="hover:text-blue-400 focus:outline-none transition-colors"
+                        >
+                            {isFullscreen ? <Minimize size={22} /> : <Maximize size={22} />}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+};
 
 interface SecureVideoPlayerProps {
     videoId: string;
@@ -187,24 +381,28 @@ export function SecureVideoPlayer({ videoId, provider, title }: SecureVideoPlaye
                 />
             )}
 
-            {activeProvider === 'YOUTUBE' && (
-                <div className="relative w-full h-full bg-black select-none overflow-hidden">
-                    {/* YouTube Player cropped to hide top title, "More videos", Share, and Watch Later buttons */}
-                    <iframe
-                        src={playbackInfo?.url || `https://www.youtube.com/embed/${activeVideoId}?rel=0&fs=0&modestbranding=1`}
-                        className="absolute w-full h-[118%] -top-[18%] left-0"
+            {activeProvider === 'YOUTUBE' && (() => {
+                let ytUrl = playbackInfo?.url || activeVideoId;
+                
+                // If it's just an ID and not a full URL, make it a watch URL
+                if (ytUrl && !ytUrl.includes('http') && !ytUrl.includes('youtube.com') && !ytUrl.includes('youtu.be')) {
+                    ytUrl = `https://www.youtube.com/watch?v=${ytUrl}`;
+                } 
+                // If it's an embed URL, convert it to watch URL for ReactPlayer
+                else if (ytUrl && ytUrl.includes('/embed/')) {
+                    const id = ytUrl.split('/embed/')[1].split('?')[0];
+                    ytUrl = `https://www.youtube.com/watch?v=${id}`;
+                }
+
+                return (
+                    <CustomYoutubePlayer
+                        url={ytUrl}
                         title={title}
-                        sandbox="allow-scripts allow-same-origin allow-presentation"
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        isFullscreen={isFullscreen}
+                        toggleFullscreen={toggleFullscreen}
                     />
-                    
-                    {/* Top Overlay to block any mouse interaction in the cropped area just in case */}
-                    <div 
-                        className="absolute top-0 left-0 right-0 h-16 bg-transparent z-10 pointer-events-auto" 
-                        onContextMenu={(e) => e.preventDefault()} 
-                    />
-                </div>
-            )}
+                );
+            })()}
 
             {activeProvider === 'LOCAL' && (
                 <video
