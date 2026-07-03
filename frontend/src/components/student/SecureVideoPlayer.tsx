@@ -57,6 +57,38 @@ const CustomYoutubePlayer = ({ embedUrl, title, isFullscreen, toggleFullscreen }
     const [showSpeedMenu, setShowSpeedMenu] = useState(false);
     const speeds = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
+    const [currentTime, setCurrentTime] = useState(0);
+    const [duration, setDuration] = useState(0);
+
+    useEffect(() => {
+        const handleMessage = (e: MessageEvent) => {
+            try {
+                const data = JSON.parse(e.data);
+                if (data.event === 'infoDelivery' && data.info) {
+                    if (data.info.currentTime !== undefined) setCurrentTime(data.info.currentTime);
+                    if (data.info.duration !== undefined) setDuration(data.info.duration);
+                } else if (data.event === 'initialDelivery' && data.info) {
+                    if (data.info.duration !== undefined) setDuration(data.info.duration);
+                }
+            } catch (err) {}
+        };
+        window.addEventListener('message', handleMessage);
+        return () => window.removeEventListener('message', handleMessage);
+    }, []);
+
+    const formatTime = (seconds: number) => {
+        if (!seconds || isNaN(seconds)) return '0:00';
+        const m = Math.floor(seconds / 60);
+        const s = Math.floor(seconds % 60);
+        return `${m}:${s.toString().padStart(2, '0')}`;
+    };
+
+    const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const time = parseFloat(e.target.value);
+        setCurrentTime(time);
+        postToPlayer({ event: 'command', func: 'seekTo', args: [time, true] });
+    };
+
     const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const val = parseInt(e.target.value);
         setVolume(val);
@@ -113,13 +145,30 @@ const CustomYoutubePlayer = ({ embedUrl, title, isFullscreen, toggleFullscreen }
         if (!playing) setShowControls(true);
     }, [playing]);
 
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.code === 'Space') {
+                if (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'TEXTAREA') return;
+                e.preventDefault();
+                if (playing) {
+                    postToPlayer({ event: 'command', func: 'pauseVideo', args: [] });
+                    setPlaying(false);
+                } else {
+                    postToPlayer({ event: 'command', func: 'playVideo', args: [] });
+                    setPlaying(true);
+                }
+            }
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [playing]);
+
     return (
         <div
             className="relative w-full h-full bg-black select-none overflow-hidden"
             onMouseMove={handleMouseMove}
             onMouseLeave={() => playing && setShowControls(false)}
         >
-            {/* YouTube Iframe - controls=0 hides native controls */}
             <iframe
                 ref={iframeRef}
                 src={secureEmbedUrl}
@@ -127,17 +176,14 @@ const CustomYoutubePlayer = ({ embedUrl, title, isFullscreen, toggleFullscreen }
                 title={title}
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope"
                 sandbox="allow-scripts allow-same-origin allow-presentation"
+                onLoad={() => postToPlayer({ event: 'listening' })}
             />
-            {/* Thin black bar at top to cover any residual YouTube branding/title */}
-            <div className="absolute top-0 left-0 right-0 h-10 bg-black z-5 pointer-events-none" />
 
-            {/* Full overlay to block all clicks to youtube - but let our controls work */}
             <div
                 className="absolute inset-0 z-10 cursor-pointer"
                 onClick={handlePlayPause}
                 onContextMenu={(e) => e.preventDefault()}
             >
-                {/* Big play button when paused */}
                 {!playing && (
                     <div className="absolute inset-0 flex items-center justify-center bg-black/30">
                         <div className="bg-blue-600/90 hover:bg-blue-500 text-white rounded-full p-5 shadow-2xl transition-all transform hover:scale-110">
@@ -147,84 +193,93 @@ const CustomYoutubePlayer = ({ embedUrl, title, isFullscreen, toggleFullscreen }
                 )}
             </div>
 
-            {/* Custom Controls Bar */}
-            <div className={`absolute bottom-0 left-0 right-0 z-20 bg-gradient-to-t from-black/90 via-black/50 to-transparent px-4 pb-4 pt-8 transition-opacity duration-300 flex items-center justify-between gap-4 ${showControls ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
-                <div className="flex items-center gap-4 text-white">
-                    {/* Play / Pause */}
-                    <button onClick={handlePlayPause} className="hover:text-blue-400 transition-colors focus:outline-none">
-                        {playing ? <Pause size={24} className="fill-current" /> : <Play size={24} className="fill-current" />}
-                    </button>
-
-                    {/* Volume */}
-                    <div className="flex items-center gap-2 group/vol" onClick={(e) => e.stopPropagation()}>
-                        <button onClick={handleToggleMuted} className="hover:text-blue-400 transition-colors focus:outline-none">
-                            {muted || volume === 0 ? <VolumeX size={22} /> : <Volume2 size={22} />}
-                        </button>
-                        <input
-                            type="range"
-                            min={0}
-                            max={100}
-                            value={muted ? 0 : volume}
-                            onChange={handleVolumeChange}
-                            className="w-0 group-hover/vol:w-20 transition-all duration-300 h-1.5 accent-blue-500 cursor-pointer"
-                        />
-                    </div>
+            <div className={`absolute bottom-0 left-0 right-0 z-20 bg-gradient-to-t from-black/90 via-black/50 to-transparent px-4 pb-4 pt-8 transition-opacity duration-300 flex flex-col gap-3 ${showControls ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+                <div className="flex items-center gap-3 w-full" onClick={(e) => e.stopPropagation()}>
+                    <span className="text-white text-xs font-mono">{formatTime(currentTime)}</span>
+                    <input
+                        type="range"
+                        min={0}
+                        max={duration || 100}
+                        value={currentTime}
+                        onChange={handleSeek}
+                        className="w-full h-1.5 accent-blue-500 cursor-pointer"
+                    />
+                    <span className="text-white text-xs font-mono">{formatTime(duration)}</span>
                 </div>
 
-                <div className="flex items-center gap-3 text-white">
-                    {/* Quality */}
-                    <div className="relative" onClick={(e) => e.stopPropagation()}>
-                        <button
-                            onClick={(e) => { e.stopPropagation(); setShowQualityMenu(!showQualityMenu); setShowSpeedMenu(false); }}
-                            className="text-sm font-bold hover:text-blue-400 transition-colors focus:outline-none bg-white/10 px-2 py-0.5 rounded"
-                        >
-                            {qualities.find(q => q.value === quality)?.label || 'تلقائي'}
+                <div className="flex items-center justify-between w-full">
+                    <div className="flex items-center gap-4 text-white">
+                        <button onClick={handlePlayPause} className="hover:text-blue-400 transition-colors focus:outline-none">
+                            {playing ? <Pause size={24} className="fill-current" /> : <Play size={24} className="fill-current" />}
                         </button>
-                        {showQualityMenu && (
-                            <div className="absolute bottom-8 right-0 bg-black/90 border border-white/20 rounded-xl overflow-hidden flex flex-col min-w-[90px] shadow-2xl">
-                                {qualities.map(q => (
-                                    <button
-                                        key={q.value}
-                                        onClick={(e) => handleQualityChange(q.value, e)}
-                                        className={`px-4 py-2 text-sm text-right hover:bg-blue-600 transition-colors ${quality === q.value ? 'text-blue-400 font-bold' : ''}`}
-                                    >
-                                        {q.label}
-                                    </button>
-                                ))}
-                            </div>
-                        )}
+
+                        <div className="flex items-center gap-2 group/vol" onClick={(e) => e.stopPropagation()}>
+                            <button onClick={handleToggleMuted} className="hover:text-blue-400 transition-colors focus:outline-none">
+                                {muted || volume === 0 ? <VolumeX size={22} /> : <Volume2 size={22} />}
+                            </button>
+                            <input
+                                type="range"
+                                min={0}
+                                max={100}
+                                value={muted ? 0 : volume}
+                                onChange={handleVolumeChange}
+                                className="w-0 group-hover/vol:w-20 transition-all duration-300 h-1.5 accent-blue-500 cursor-pointer"
+                            />
+                        </div>
                     </div>
 
-                    {/* Speed */}
-                    <div className="relative" onClick={(e) => e.stopPropagation()}>
-                        <button
-                            onClick={(e) => { e.stopPropagation(); setShowSpeedMenu(!showSpeedMenu); setShowQualityMenu(false); }}
-                            className="text-sm font-bold hover:text-blue-400 transition-colors focus:outline-none bg-white/10 px-2 py-0.5 rounded"
-                        >
-                            {speed}x
-                        </button>
-                        {showSpeedMenu && (
-                            <div className="absolute bottom-8 right-0 bg-black/90 border border-white/20 rounded-xl overflow-hidden flex flex-col min-w-[80px] shadow-2xl">
-                                {speeds.map(s => (
-                                    <button
-                                        key={s}
-                                        onClick={(e) => handleSpeedChange(s, e)}
-                                        className={`px-4 py-2 text-sm text-left hover:bg-blue-600 transition-colors ${speed === s ? 'text-blue-400 font-bold' : ''}`}
-                                    >
-                                        {s}x
-                                    </button>
-                                ))}
-                            </div>
-                        )}
-                    </div>
+                    <div className="flex items-center gap-3 text-white">
+                        <div className="relative" onClick={(e) => e.stopPropagation()}>
+                            <button
+                                onClick={(e) => { e.stopPropagation(); setShowQualityMenu(!showQualityMenu); setShowSpeedMenu(false); }}
+                                className="text-sm font-bold hover:text-blue-400 transition-colors focus:outline-none bg-white/10 px-2 py-0.5 rounded"
+                            >
+                                {qualities.find(q => q.value === quality)?.label || 'تلقائي'}
+                            </button>
+                            {showQualityMenu && (
+                                <div className="absolute bottom-8 right-0 bg-black/90 border border-white/20 rounded-xl overflow-hidden flex flex-col min-w-[90px] shadow-2xl">
+                                    {qualities.map(q => (
+                                        <button
+                                            key={q.value}
+                                            onClick={(e) => handleQualityChange(q.value, e)}
+                                            className={`px-4 py-2 text-sm text-right hover:bg-blue-600 transition-colors ${quality === q.value ? 'text-blue-400 font-bold' : ''}`}
+                                        >
+                                            {q.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
 
-                    {/* Fullscreen */}
-                    <button
-                        onClick={(e) => { e.stopPropagation(); toggleFullscreen(); }}
-                        className="hover:text-blue-400 transition-colors focus:outline-none"
-                    >
-                        {isFullscreen ? <Minimize size={22} /> : <Maximize size={22} />}
-                    </button>
+                        <div className="relative" onClick={(e) => e.stopPropagation()}>
+                            <button
+                                onClick={(e) => { e.stopPropagation(); setShowSpeedMenu(!showSpeedMenu); setShowQualityMenu(false); }}
+                                className="text-sm font-bold hover:text-blue-400 transition-colors focus:outline-none bg-white/10 px-2 py-0.5 rounded"
+                            >
+                                {speed}x
+                            </button>
+                            {showSpeedMenu && (
+                                <div className="absolute bottom-8 right-0 bg-black/90 border border-white/20 rounded-xl overflow-hidden flex flex-col min-w-[80px] shadow-2xl">
+                                    {speeds.map(s => (
+                                        <button
+                                            key={s}
+                                            onClick={(e) => handleSpeedChange(s, e)}
+                                            className={`px-4 py-2 text-sm text-left hover:bg-blue-600 transition-colors ${speed === s ? 'text-blue-400 font-bold' : ''}`}
+                                        >
+                                            {s}x
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+
+                        <button
+                            onClick={(e) => { e.stopPropagation(); toggleFullscreen(); }}
+                            className="hover:text-blue-400 transition-colors focus:outline-none"
+                        >
+                            {isFullscreen ? <Minimize size={22} /> : <Maximize size={22} />}
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
