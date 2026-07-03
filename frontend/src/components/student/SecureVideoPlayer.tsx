@@ -109,7 +109,16 @@ const CustomYoutubePlayer = ({ url, title, isFullscreen, toggleFullscreen }: { u
                 className="absolute inset-0 z-10 cursor-pointer"
                 onClick={handlePlayPause}
                 onContextMenu={(e) => e.preventDefault()}
-            />
+            >
+                {/* Center Play Button Overlay */}
+                {!playing && (
+                    <div className="absolute inset-0 flex items-center justify-center">
+                        <div className="bg-blue-600/90 hover:bg-blue-500 text-white rounded-full p-4 drop-shadow-2xl backdrop-blur-sm transition-all transform hover:scale-110">
+                            <Play size={48} className="ml-1" />
+                        </div>
+                    </div>
+                )}
+            </div>
 
             {/* Controls */}
             <div className={`absolute bottom-0 left-0 right-0 z-20 bg-gradient-to-t from-black/90 to-transparent px-4 py-4 transition-opacity duration-300 flex flex-col gap-2 ${showControls ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
@@ -353,14 +362,21 @@ export function SecureVideoPlayer({ videoId, provider, title }: SecureVideoPlaye
                 />
             )}
 
-            {activeProvider === 'YOUTUBE' && (
-                <CustomYoutubePlayer
-                    url={playbackInfo?.url || `https://www.youtube.com/watch?v=${activeVideoId}`}
-                    title={title}
-                    isFullscreen={isFullscreen}
-                    toggleFullscreen={toggleFullscreen}
-                />
-            )}
+            {activeProvider === 'YOUTUBE' && (() => {
+                let ytUrl = playbackInfo?.url || `https://www.youtube.com/watch?v=${activeVideoId}`;
+                if (ytUrl.includes('/embed/')) {
+                    const id = ytUrl.split('/embed/')[1].split('?')[0];
+                    ytUrl = `https://www.youtube.com/watch?v=${id}`;
+                }
+                return (
+                    <CustomYoutubePlayer
+                        url={ytUrl}
+                        title={title}
+                        isFullscreen={isFullscreen}
+                        toggleFullscreen={toggleFullscreen}
+                    />
+                );
+            })()}
 
             {activeProvider === 'LOCAL' && (
                 <video
