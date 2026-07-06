@@ -131,6 +131,36 @@ function ParticipantTile({ participant, isTeacher = false }: { participant: any;
     );
 }
 
+interface FloatingReaction {
+    id: string;
+    emoji: string;
+    x: number;
+    senderName: string;
+}
+
+function ReactionBubble({ reaction, onDone }: { reaction: FloatingReaction; onDone: () => void }) {
+    useEffect(() => {
+        const t = setTimeout(onDone, 3500);
+        return () => clearTimeout(t);
+    }, [onDone]);
+
+    return (
+        <div
+            className="absolute pointer-events-none select-none z-30 flex flex-col items-center gap-0.5"
+            style={{
+                left: `${reaction.x}%`,
+                bottom: '80px',
+                animation: 'floatUp 3.5s ease-out forwards',
+            }}
+        >
+            <span style={{ fontSize: '2rem', lineHeight: 1 }}>{reaction.emoji}</span>
+            <span className="text-white/70 text-[9px] font-bold bg-black/30 px-1 rounded-full whitespace-nowrap">
+                {reaction.senderName}
+            </span>
+        </div>
+    );
+}
+
 // ─── Teacher Room View (inside LiveKitRoom context) ──────────────────────────
 interface RaiseHandMessage {
     type: 'raise_hand' | 'lower_hand';
@@ -146,16 +176,35 @@ function TeacherRoomView({ sessionId }: { sessionId: string }) {
     ]);
     const activeScreenShare = screenShareTracks[0];
 
+    // Local states for teacher media publishing
+    const [micEnabled, setMicEnabled] = useState(true);
+    const [camEnabled, setCamEnabled] = useState(true);
+    const [screenShared, setScreenShared] = useState(false);
+
     // Raised hands state
     const [raisedHands, setRaisedHands] = useState<Map<string, string>>(new Map());
     const [micGranted, setMicGranted] = useState<Set<string>>(new Set());
     const [grantingMic, setGrantingMic] = useState<string | null>(null);
 
-    // Listen for raise hand DataChannel messages
+    // Floating reactions state
+    const [floatingReactions, setFloatingReactions] = useState<FloatingReaction[]>([]);
+    const [reactCount, setReactCount] = useState(0);
+
+    const addFloatingReaction = useCallback((emoji: string, senderName: string) => {
+        const id = `${Date.now()}_${Math.random()}`;
+        const x = 5 + Math.random() * 85;
+        setFloatingReactions(prev => [...prev.slice(-20), { id, emoji, x, senderName }]);
+    }, []);
+
+    const removeReaction = useCallback((id: string) => {
+        setFloatingReactions(prev => prev.filter(r => r.id !== id));
+    }, []);
+
+    // Listen for raise hand & reaction messages
     useEffect(() => {
         const handleData = (payload: Uint8Array, participant?: Participant) => {
             try {
-                const msg: RaiseHandMessage = JSON.parse(new TextDecoder().decode(payload));
+                const msg: any = JSON.parse(new TextDecoder().decode(payload));
                 if (msg.type === 'raise_hand') {
                     setRaisedHands(prev => new Map(prev).set(msg.participantIdentity, msg.participantName));
                 } else if (msg.type === 'lower_hand') {
@@ -164,12 +213,15 @@ function TeacherRoomView({ sessionId }: { sessionId: string }) {
                         next.delete(msg.participantIdentity);
                         return next;
                     });
+                } else if (msg.type === 'reaction' && msg.emoji) {
+                    addFloatingReaction(msg.emoji, msg.participantName);
+                    setReactCount(c => c + 1);
                 }
             } catch { /* non-critical */ }
         };
         room.on(RoomEvent.DataReceived, handleData);
         return () => { room.off(RoomEvent.DataReceived, handleData); };
-    }, [room]);
+    }, [room, addFloatingReaction]);
 
     const handleGrantMic = useCallback(async (participantIdentity: string) => {
         setGrantingMic(participantIdentity);
@@ -219,15 +271,55 @@ function TeacherRoomView({ sessionId }: { sessionId: string }) {
         }
     }, [sessionId]);
 
+    // Teacher Media Toggles
+    const toggleMic = async () => {
+        try {
+            const newState = !micEnabled;
+            await room.localParticipant.setMicrophoneEnabled(newState);
+            setMicEnabled(newState);
+        } catch (e) {
+            console.error(e);
+        }
+    };
+
+    const toggleCamera = async () => {
+        try {
+            const newState = !camEnabled;
+            await room.localParticipant.setCameraEnabled(newState);
+            setCamEnabled(newState);
+        } catch (e) {
+            console.error(e);
+        }
+    };
+
+    const toggleScreenShare = async () => {
+        try {
+            const newState = !screenShared;
+            await room.localParticipant.setScreenShareEnabled(newState);
+            setScreenShared(newState);
+        } catch (e) {
+            console.error(e);
+        }
+    };
+
     // Teacher is the local participant (publisher)
     const localParticipant = room.localParticipant;
     const remoteParticipants = participants.filter(p => p.identity !== localParticipant.identity);
 
     return (
-        <div className="flex flex-col h-full gap-2 p-2" dir="rtl">
+        <div className="flex flex-col h-full gap-2 p-2 relative" dir="rtl">
+            {/* CSS styles for reactions */}
+            <style>{`
+                @keyframes floatUp {
+                    0%   { transform: translateY(0) scale(1); opacity: 1; }
+                    60%  { transform: translateY(-180px) scale(1.15); opacity: 0.9; }
+                    100% { transform: translateY(-300px) scale(0.7); opacity: 0; }
+                }
+            `}</style>
+
             {/* Raised Hands Banner */}
             {raisedHands.size > 0 && (
-                <div className="flex items-center gap-2 bg-amber-500/10 border border-amber-500/30 rounded-xl px-4 py-2.5 flex-wrap animate-in slide-in-from-top-2">
+                <div className="flex items-center gap-2 bg-amber-500/10 border border-amber-500/30 rounded-xl px-4 py-2.5 flex-wrap animate-in slide-in-from-top-2 z-10">
                     <Hand size={16} className="text-amber-400 shrink-0 animate-bounce" />
                     <span className="text-amber-300 text-sm font-bold shrink-0">طلاب رافعين إيدهم:</span>
                     {Array.from(raisedHands.entries()).map(([identity, name]) => (
@@ -247,7 +339,14 @@ function TeacherRoomView({ sessionId }: { sessionId: string }) {
             )}
 
             {/* Main Area */}
-            <div className="flex flex-1 gap-2 min-h-0">
+            <div className="flex flex-1 gap-2 min-h-0 relative">
+                {/* Floating Reactions view for Teacher */}
+                <div className="absolute inset-0 z-20 pointer-events-none overflow-hidden">
+                    {floatingReactions.map(r => (
+                        <ReactionBubble key={r.id} reaction={r} onDone={() => removeReaction(r.id)} />
+                    ))}
+                </div>
+
                 {/* Screen Share or Teacher Camera */}
                 <div className="flex-1 relative rounded-xl overflow-hidden bg-slate-900 border border-slate-800 min-h-0">
                     {activeScreenShare && isRealTrack(activeScreenShare) ? (
@@ -255,14 +354,14 @@ function TeacherRoomView({ sessionId }: { sessionId: string }) {
                     ) : (
                         <div className="flex h-full items-center justify-center text-slate-600 flex-col gap-3">
                             <MonitorPlay size={48} className="opacity-20" />
-                            <p className="text-sm text-slate-500">شارك شاشتك أو فعّل الكاميرا</p>
+                            <p className="text-sm text-slate-500">شارك شاشتك أو فعّل الكاميرا من لوحة التحكم بالأسفل</p>
                         </div>
                     )}
                 </div>
 
                 {/* Students Sidebar */}
                 {remoteParticipants.length > 0 && (
-                    <div className="w-44 flex flex-col gap-2 overflow-y-auto">
+                    <div className="w-44 flex flex-col gap-2 overflow-y-auto z-10 bg-slate-950/80 p-2 rounded-xl backdrop-blur-sm border border-slate-800">
                         <div className="flex items-center gap-1.5 text-slate-400 text-xs font-bold px-1">
                             <Users size={12} />
                             الطلاب ({remoteParticipants.length})
@@ -291,6 +390,42 @@ function TeacherRoomView({ sessionId }: { sessionId: string }) {
                             </div>
                         ))}
                     </div>
+                )}
+            </div>
+
+            {/* Media Control Toolbar for Teacher */}
+            <div className="flex items-center justify-center gap-4 bg-slate-900 border border-slate-800 p-3 rounded-xl shrink-0 z-10">
+                <button
+                    onClick={toggleMic}
+                    className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm transition-all ${
+                        micEnabled ? 'bg-indigo-600 hover:bg-indigo-700 text-white' : 'bg-slate-800 hover:bg-slate-700 text-slate-400 border border-slate-700'
+                    }`}
+                >
+                    {micEnabled ? <Mic size={16} /> : <MicOff size={16} />}
+                    {micEnabled ? 'إيقاف المايك' : 'تشغيل المايك'}
+                </button>
+
+                <button
+                    onClick={toggleCamera}
+                    className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm transition-all ${
+                        camEnabled ? 'bg-indigo-600 hover:bg-indigo-700 text-white' : 'bg-slate-800 hover:bg-slate-700 text-slate-400 border border-slate-700'
+                    }`}
+                >
+                    <Video size={16} />
+                    {camEnabled ? 'إيقاف الكاميرا' : 'تشغيل الكاميرا'}
+                </button>
+
+                <button
+                    onClick={toggleScreenShare}
+                    className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm transition-all ${
+                        screenShared ? 'bg-green-600 hover:bg-green-700 text-white' : 'bg-slate-800 hover:bg-slate-700 text-slate-400 border border-slate-700'
+                    }`}
+                >
+                    <MonitorPlay size={16} />
+                    {screenShared ? 'إيقاف المشاركة' : 'مشاركة الشاشة'}
+                </button>
+                {reactCount > 0 && (
+                    <span className="text-white/60 text-xs bg-white/10 px-2 py-1 rounded-lg">تفاعلات: {reactCount} ❤️</span>
                 )}
             </div>
         </div>

@@ -1,11 +1,12 @@
 'use client';
 
 /**
- * LiveRoomLayout - YouTube Live Style
+ * LiveRoomLayout - YouTube Live Style for Student
  * ✅ فيديو Full Screen
  * ✅ Floating Reactions (قلوب وإيموجيز تطير فوق الشاشة)
  * ✅ رفع الإيد
  * ✅ ميك بإذن المدرس
+ * ✅ محادثة مباشرة (Chat) جانبية مثل يوتيوب لايف
  */
 
 import { useEffect, useState, useCallback, useRef } from 'react';
@@ -16,10 +17,11 @@ import {
     useLocalParticipant,
     VideoTrack,
     AudioTrack,
+    useChat,
 } from '@livekit/components-react';
 import type { TrackReference } from '@livekit/components-react';
 import { Track, RoomEvent, Participant } from 'livekit-client';
-import { Hand, HandMetal, Mic, MicOff, Monitor } from 'lucide-react';
+import { Hand, Mic, MicOff, Monitor, MessageSquare, Send, X } from 'lucide-react';
 
 // ─── Types ─────────────────────────────────────────────────────
 function isRealTrack(t: any): t is TrackReference {
@@ -40,20 +42,20 @@ interface FloatingReaction {
     senderName: string;
 }
 
-// ── الإيموجيز المتاحة ──
+// ── إيموجيز التفاعل ──
 const REACTIONS = [
     { emoji: '❤️', label: 'قلب' },
     { emoji: '🔥', label: 'نار' },
     { emoji: '👏', label: 'تصفيق' },
-    { emoji: '😮', label: 'ده!' },
-    { emoji: '😂', label: 'هههه' },
-    { emoji: '💯', label: 'تمام' },
+    { emoji: '😮', label: 'واو' },
+    { emoji: '😂', label: 'ضحك' },
+    { emoji: '💯', label: '100' },
 ];
 
 // ─── Floating Reaction Bubble ───────────────────────────────────
 function ReactionBubble({ reaction, onDone }: { reaction: FloatingReaction; onDone: () => void }) {
     useEffect(() => {
-        const t = setTimeout(onDone, 3500);
+        const t = setTimeout(onDone, 3000);
         return () => clearTimeout(t);
     }, [onDone]);
 
@@ -62,12 +64,12 @@ function ReactionBubble({ reaction, onDone }: { reaction: FloatingReaction; onDo
             className="absolute pointer-events-none select-none z-30 flex flex-col items-center gap-0.5"
             style={{
                 left: `${reaction.x}%`,
-                bottom: '80px',
-                animation: 'floatUp 3.5s ease-out forwards',
+                bottom: '100px',
+                animation: 'floatUp 3s ease-out forwards',
             }}
         >
-            <span style={{ fontSize: '2rem', lineHeight: 1 }}>{reaction.emoji}</span>
-            <span className="text-white/70 text-[9px] font-bold bg-black/30 px-1 rounded-full whitespace-nowrap">
+            <span style={{ fontSize: '2.2rem', lineHeight: 1 }}>{reaction.emoji}</span>
+            <span className="text-white/80 text-[10px] font-bold bg-black/60 px-2 py-0.5 rounded-full shadow-md whitespace-nowrap">
                 {reaction.senderName}
             </span>
         </div>
@@ -91,15 +93,28 @@ export function LiveRoomLayout({ isTeacher = false, sessionId, userName }: LiveR
     const screenShareTracks = useTracks([{ source: Track.Source.ScreenShare, withPlaceholder: false }]);
     const activeScreenShare = screenShareTracks.find(isRealTrack) ?? null;
 
+    // Chat Hooks
+    const { chatMessages, send: sendChatMessage } = useChat();
+    const [chatInput, setChatInput] = useState('');
+    const [showChat, setShowChat] = useState(true);
+    const chatEndRef = useRef<HTMLDivElement>(null);
+
     // ── States ──
     const [handRaised, setHandRaised] = useState(false);
     const [raisedHands, setRaisedHands] = useState<Map<string, string>>(new Map());
     const [floatingReactions, setFloatingReactions] = useState<FloatingReaction[]>([]);
+    const [reactCount, setReactCount] = useState(0);
+    const reactionCooldown = useRef(false);
+
+    // ── Mic state للطالب ──
     const [micEnabled, setMicEnabled] = useState(false);
     const [micPermission, setMicPermission] = useState(false);
     const [showReactions, setShowReactions] = useState(false);
-    const [reactCount, setReactCount] = useState(0);
-    const reactionCooldown = useRef(false);
+
+    // Auto-scroll chat
+    useEffect(() => {
+        chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }, [chatMessages, showChat]);
 
     // ── استقبال DataChannel messages ──
     useEffect(() => {
@@ -131,8 +146,8 @@ export function LiveRoomLayout({ isTeacher = false, sessionId, userName }: LiveR
     // ── إضافة Floating Reaction ──
     const addFloatingReaction = useCallback((emoji: string, senderName: string) => {
         const id = `${Date.now()}_${Math.random()}`;
-        const x = 5 + Math.random() * 85; // random x 5-90%
-        setFloatingReactions(prev => [...prev.slice(-20), { id, emoji, x, senderName }]);
+        const x = 10 + Math.random() * 80; // 10% to 90%
+        setFloatingReactions(prev => [...prev.slice(-25), { id, emoji, x, senderName }]);
     }, []);
 
     const removeReaction = useCallback((id: string) => {
@@ -143,9 +158,9 @@ export function LiveRoomLayout({ isTeacher = false, sessionId, userName }: LiveR
     const sendReaction = useCallback(async (emoji: string) => {
         if (reactionCooldown.current) return;
         reactionCooldown.current = true;
-        setTimeout(() => { reactionCooldown.current = false; }, 500);
+        setTimeout(() => { reactionCooldown.current = false; }, 350);
 
-        const myName = userName || localParticipant.name || '...';
+        const myName = userName || localParticipant.name || 'طالب';
         addFloatingReaction(emoji, myName);
         setReactCount(c => c + 1);
 
@@ -157,7 +172,6 @@ export function LiveRoomLayout({ isTeacher = false, sessionId, userName }: LiveR
         };
         const encoded = new TextEncoder().encode(JSON.stringify(msg));
         await room.localParticipant.publishData(encoded, { reliable: false });
-        setShowReactions(false);
     }, [userName, localParticipant, room, addFloatingReaction]);
 
     // ── رفع الإيد ──
@@ -188,12 +202,18 @@ export function LiveRoomLayout({ isTeacher = false, sessionId, userName }: LiveR
     }, [sessionId]);
 
     // ── Mic toggle ──
-    const toggleMic = useCallback(async () => {
+    const toggleMic = async () => {
         try {
             await localParticipant.setMicrophoneEnabled(!micEnabled);
             setMicEnabled(v => !v);
         } catch (err) { console.error('[Mic]', err); }
-    }, [micEnabled, localParticipant]);
+    };
+
+    const handleSendChat = () => {
+        if (!chatInput.trim()) return;
+        sendChatMessage(chatInput.trim());
+        setChatInput('');
+    };
 
     // ─── Main Video Source ────────────────────────────────────────
     const mainParticipant = participants[0];
@@ -211,153 +231,200 @@ export function LiveRoomLayout({ isTeacher = false, sessionId, userName }: LiveR
             {/* ── CSS Animation ── */}
             <style>{`
                 @keyframes floatUp {
-                    0%   { transform: translateY(0) scale(1); opacity: 1; }
-                    60%  { transform: translateY(-180px) scale(1.15); opacity: 0.9; }
-                    100% { transform: translateY(-300px) scale(0.7); opacity: 0; }
+                    0%   { transform: translateY(0) scale(0.8) rotate(0deg); opacity: 1; }
+                    50%  { transform: translateY(-150px) scale(1.2) rotate(10deg); opacity: 0.95; }
+                    100% { transform: translateY(-280px) scale(0.8) rotate(-10deg); opacity: 0; }
                 }
                 @keyframes popIn {
                     0%   { transform: scale(0.5); opacity: 0; }
                     70%  { transform: scale(1.2); }
                     100% { transform: scale(1); opacity: 1; }
                 }
-                .reaction-btn { animation: popIn 0.25s ease-out; }
+                .reaction-btn { animation: popIn 0.2s ease-out; }
             `}</style>
 
-            <div className="relative w-full h-full bg-black overflow-hidden select-none">
+            <div className="flex h-full w-full bg-black select-none overflow-hidden" dir="rtl">
+                
+                {/* ══ Video & Controls Area (Left Side / Full Width on mobile) ══ */}
+                <div className="flex-1 relative flex flex-col min-w-0 h-full">
 
-                {/* ══ Main Video - Full Screen ══ */}
-                <div className="absolute inset-0">
-                    {activeScreenShare ? (
-                        <VideoTrack trackRef={activeScreenShare} className="w-full h-full object-contain" />
-                    ) : realCam ? (
-                        <VideoTrack trackRef={realCam} className="w-full h-full object-cover" />
-                    ) : (
-                        <div className="w-full h-full flex flex-col items-center justify-center bg-slate-950">
-                            <div className="w-24 h-24 rounded-full bg-slate-800 flex items-center justify-center mb-4">
-                                <Monitor size={40} className="text-slate-600" />
+                    {/* Main Video Screen */}
+                    <div className="flex-1 relative overflow-hidden bg-slate-950">
+                        {activeScreenShare ? (
+                            <VideoTrack trackRef={activeScreenShare} className="w-full h-full object-contain" />
+                        ) : realCam ? (
+                            <VideoTrack trackRef={realCam} className="w-full h-full object-cover" />
+                        ) : (
+                            <div className="w-full h-full flex flex-col items-center justify-center">
+                                <div className="w-20 h-20 rounded-full bg-slate-900 flex items-center justify-center mb-4 border border-slate-800">
+                                    <Monitor size={32} className="text-slate-600 animate-pulse" />
+                                </div>
+                                <p className="text-slate-400 text-sm font-medium">في انتظار المعلم وبدء البث...</p>
                             </div>
-                            <p className="text-slate-500 text-sm">في انتظار المعلم...</p>
+                        )}
+
+                        {realMic && <AudioTrack trackRef={realMic} />}
+                        {otherAudio.map(t => isRealTrack(t) ? <AudioTrack key={t.participant?.identity} trackRef={t} /> : null)}
+
+                        {/* Screen Share Badge */}
+                        {activeScreenShare && (
+                            <div className="absolute top-4 right-4 z-20 flex items-center gap-1.5 bg-blue-600/90 text-white text-[11px] font-bold px-3 py-1.5 rounded-full shadow-lg backdrop-blur-md">
+                                <Monitor size={12} /> مشاركة الشاشة
+                            </div>
+                        )}
+
+                        {/* Floating Reactions overlay */}
+                        <div className="absolute inset-0 z-20 pointer-events-none overflow-hidden">
+                            {floatingReactions.map(r => (
+                                <ReactionBubble key={r.id} reaction={r} onDone={() => removeReaction(r.id)} />
+                            ))}
                         </div>
-                    )}
-                    {realMic && <AudioTrack trackRef={realMic} />}
-                    {otherAudio.map(t => isRealTrack(t) ? <AudioTrack key={t.participant?.identity} trackRef={t} /> : null)}
+
+                        {/* Double tap zone for instant hearts */}
+                        {!isTeacher && !showReactions && (
+                            <div
+                                className="absolute inset-0 z-10"
+                                onDoubleClick={() => sendReaction('❤️')}
+                            />
+                        )}
+                    </div>
+
+                    {/* Controls Bar */}
+                    <div className="shrink-0 bg-slate-900/95 border-t border-slate-800 px-4 py-3 flex items-center justify-between gap-3 backdrop-blur-sm z-20">
+                        {/* Right: Info & Chat Toggle */}
+                        <div className="flex items-center gap-2">
+                            <span className="text-white/40 text-xs font-bold">{participants.length} مشارك</span>
+                            <button
+                                onClick={() => setShowChat(v => !v)}
+                                className={`p-2 rounded-xl flex items-center justify-center transition-all ${
+                                    showChat ? 'bg-indigo-600 text-white' : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
+                                }`}
+                                title="المحادثة المباشرة"
+                            >
+                                <MessageSquare size={18} />
+                            </button>
+                        </div>
+
+                        {/* Center: Main interaction tools */}
+                        <div className="flex items-center gap-3 relative">
+                            {/* Reaction Picker Popup */}
+                            {showReactions && (
+                                <div className="absolute bottom-16 left-1/2 -translate-x-1/2 z-30 flex gap-2 bg-slate-950/95 border border-slate-800 rounded-2xl px-3 py-2.5 shadow-2xl backdrop-blur-xl">
+                                    {REACTIONS.map(({ emoji, label }) => (
+                                        <button
+                                            key={emoji}
+                                            onClick={() => sendReaction(emoji)}
+                                            className="reaction-btn hover:scale-130 active:scale-90 transition-transform px-1"
+                                            title={label}
+                                        >
+                                            <span style={{ fontSize: '1.8rem', lineHeight: 1 }}>{emoji}</span>
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+
+                            {/* Emojis Button */}
+                            {!isTeacher && (
+                                <button
+                                    onClick={() => setShowReactions(v => !v)}
+                                    className={`w-11 h-11 rounded-full flex items-center justify-center text-xl transition-all ${
+                                        showReactions ? 'bg-pink-600 text-white scale-105' : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
+                                    }`}
+                                >
+                                    ❤️
+                                </button>
+                            )}
+
+                            {/* Raise Hand Button */}
+                            {!isTeacher && (
+                                <button
+                                    onClick={toggleRaiseHand}
+                                    className={`w-11 h-11 rounded-full flex items-center justify-center text-xl transition-all ${
+                                        handRaised ? 'bg-amber-500 text-white scale-105 animate-pulse' : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
+                                    }`}
+                                    title={handRaised ? 'خفض اليد' : 'رفع اليد'}
+                                >
+                                    ✋
+                                </button>
+                            )}
+
+                            {/* Teacher Mic Control */}
+                            {!isTeacher && micPermission && (
+                                <button
+                                    onClick={toggleMic}
+                                    className={`w-11 h-11 rounded-full flex items-center justify-center transition-all ${
+                                        micEnabled ? 'bg-green-600 text-white scale-105' : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
+                                    }`}
+                                    title={micEnabled ? 'قفل المايك' : 'فتح المايك'}
+                                >
+                                    {micEnabled ? <Mic size={18} /> : <MicOff size={18} />}
+                                </button>
+                            )}
+                        </div>
+
+                        {/* Left: Identity Fallback */}
+                        <div className="text-slate-500 text-xs truncate max-w-[120px] font-bold">
+                            {userName || ''}
+                        </div>
+                    </div>
                 </div>
 
-                {/* ══ Screen Share Badge ══ */}
-                {activeScreenShare && (
-                    <div className="absolute top-4 left-4 z-20 flex items-center gap-1.5 bg-blue-600/90 text-white text-xs font-bold px-3 py-1.5 rounded-full backdrop-blur-sm">
-                        <Monitor size={12} /> مشاركة الشاشة
-                    </div>
-                )}
+                {/* ══ YouTube style Live Chat (Right Side) ══ */}
+                {showChat && (
+                    <div className="w-80 shrink-0 bg-slate-900 border-r border-slate-800 flex flex-col h-full z-20">
+                        {/* Chat Header */}
+                        <div className="px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-slate-900/50">
+                            <span className="text-white font-bold text-sm flex items-center gap-1.5">
+                                <MessageSquare size={16} className="text-indigo-400" />
+                                المحادثة المباشرة
+                            </span>
+                            <button
+                                onClick={() => setShowChat(false)}
+                                className="p-1 rounded hover:bg-slate-800 text-slate-400"
+                            >
+                                <X size={16} />
+                            </button>
+                        </div>
 
-                {/* ══ Teacher: Raised Hands Banner ══ */}
-                {isTeacher && raisedHands.size > 0 && (
-                    <div className="absolute top-4 right-4 z-20 flex flex-col gap-2 max-w-xs" dir="rtl">
-                        {Array.from(raisedHands.entries()).map(([identity, name]) => (
-                            <div key={identity} className="flex items-center gap-2 bg-black/70 backdrop-blur-sm border border-amber-500/40 rounded-2xl px-3 py-2">
-                                <span className="text-lg">✋</span>
-                                <span className="text-white text-xs font-bold flex-1 truncate">{name}</span>
+                        {/* Message List */}
+                        <div className="flex-1 overflow-y-auto p-4 space-y-3 min-h-0 bg-slate-950/30">
+                            {chatMessages.length === 0 ? (
+                                <div className="h-full flex flex-col items-center justify-center text-slate-600 gap-1.5 p-4 text-center">
+                                    <MessageSquare size={24} className="opacity-20" />
+                                    <p className="text-xs">رحب بالجميع وابدأ الكتابة!</p>
+                                </div>
+                            ) : (
+                                chatMessages.map((msg, idx) => (
+                                    <div key={idx} className="text-xs break-words bg-slate-800/40 hover:bg-slate-800/80 p-2 rounded-xl border border-slate-800/20 transition-colors">
+                                        <span className="font-extrabold text-indigo-400 ml-1.5">{msg.from?.name || 'مشارك'}</span>
+                                        <span className="text-slate-300">{msg.message}</span>
+                                    </div>
+                                ))
+                            )}
+                            <div ref={chatEndRef} />
+                        </div>
+
+                        {/* Message Send Form */}
+                        <div className="p-3 border-t border-slate-800 bg-slate-900">
+                            <div className="flex gap-2">
+                                <input
+                                    type="text"
+                                    placeholder="ارسل رسالة للمحادثة..."
+                                    value={chatInput}
+                                    onChange={e => setChatInput(e.target.value)}
+                                    onKeyDown={e => e.key === 'Enter' && handleSendChat()}
+                                    className="flex-1 bg-slate-950 border border-slate-800 hover:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 outline-none focus:border-indigo-500 transition-colors"
+                                />
                                 <button
-                                    onClick={() => handleGrantMic(identity)}
-                                    className="flex items-center gap-1 text-[10px] bg-green-600 hover:bg-green-700 text-white px-2 py-1 rounded-xl font-bold transition-colors whitespace-nowrap"
+                                    onClick={handleSendChat}
+                                    disabled={!chatInput.trim()}
+                                    className="p-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl disabled:opacity-40 disabled:hover:bg-indigo-600 transition-all shrink-0"
                                 >
-                                    <Mic size={9} /> فتح الميك
+                                    <Send size={14} />
                                 </button>
                             </div>
-                        ))}
+                        </div>
                     </div>
-                )}
-
-                {/* ══ Floating Reactions ══ */}
-                <div className="absolute inset-0 z-20 pointer-events-none overflow-hidden">
-                    {floatingReactions.map(r => (
-                        <ReactionBubble key={r.id} reaction={r} onDone={() => removeReaction(r.id)} />
-                    ))}
-                </div>
-
-                {/* ══ Reaction Picker Popup ══ */}
-                {showReactions && (
-                    <div
-                        className="absolute bottom-20 left-1/2 -translate-x-1/2 z-30 flex gap-3 bg-black/70 backdrop-blur-xl border border-white/10 rounded-3xl px-4 py-3"
-                        dir="ltr"
-                    >
-                        {REACTIONS.map(({ emoji, label }) => (
-                            <button
-                                key={emoji}
-                                onClick={() => sendReaction(emoji)}
-                                className="reaction-btn flex flex-col items-center gap-1 hover:scale-125 active:scale-90 transition-transform"
-                                title={label}
-                            >
-                                <span style={{ fontSize: '1.8rem', lineHeight: 1 }}>{emoji}</span>
-                            </button>
-                        ))}
-                    </div>
-                )}
-
-                {/* ══ Bottom Bar ══ */}
-                <div className="absolute bottom-0 left-0 right-0 z-20 flex items-center justify-between px-4 py-3 bg-linear-to-t from-black/80 to-transparent" dir="rtl">
-
-                    {/* Right: Reaction count */}
-                    <div className="flex items-center gap-1.5 text-white/60 text-xs font-bold">
-                        {reactCount > 0 && <span className="bg-white/10 rounded-full px-2 py-0.5">{reactCount} ❤️</span>}
-                        <span className="text-white/40">{participants.length} مشارك</span>
-                    </div>
-
-                    {/* Center: Action Buttons */}
-                    <div className="flex items-center gap-3">
-
-                        {/* ❤️ زرار الـ Reaction */}
-                        {!isTeacher && (
-                            <button
-                                onClick={() => setShowReactions(v => !v)}
-                                className={`flex flex-col items-center transition-all active:scale-90 ${showReactions ? 'scale-110' : ''}`}
-                            >
-                                <div className={`w-12 h-12 rounded-full flex items-center justify-center text-2xl transition-all ${showReactions ? 'bg-pink-500/40 border-2 border-pink-400' : 'bg-white/10 hover:bg-white/20'}`}>
-                                    ❤️
-                                </div>
-                                <span className="text-white/60 text-[9px] mt-0.5">تفاعل</span>
-                            </button>
-                        )}
-
-                        {/* ✋ رفع الإيد */}
-                        {!isTeacher && (
-                            <button
-                                onClick={toggleRaiseHand}
-                                className="flex flex-col items-center transition-all active:scale-90"
-                            >
-                                <div className={`w-12 h-12 rounded-full flex items-center justify-center text-2xl transition-all ${handRaised ? 'bg-amber-500/40 border-2 border-amber-400 scale-110' : 'bg-white/10 hover:bg-white/20'}`}>
-                                    {handRaised ? '✋' : '🤚'}
-                                </div>
-                                <span className="text-white/60 text-[9px] mt-0.5">{handRaised ? 'إيدك مرفوعة' : 'ارفع إيدك'}</span>
-                            </button>
-                        )}
-
-                        {/* 🎤 ميك (بعد إذن المدرس) */}
-                        {!isTeacher && micPermission && (
-                            <button
-                                onClick={toggleMic}
-                                className="flex flex-col items-center transition-all active:scale-90"
-                            >
-                                <div className={`w-12 h-12 rounded-full flex items-center justify-center transition-all ${micEnabled ? 'bg-green-600/60 border-2 border-green-400 scale-110' : 'bg-white/10 hover:bg-white/20'}`}>
-                                    {micEnabled ? <Mic size={22} className="text-white" /> : <MicOff size={22} className="text-white/60" />}
-                                </div>
-                                <span className="text-white/60 text-[9px] mt-0.5">{micEnabled ? 'ميك شغال' : 'شغّل الميك'}</span>
-                            </button>
-                        )}
-                    </div>
-
-                    {/* Left: Teacher name / session info */}
-                    <div className="text-white/50 text-xs truncate max-w-[100px]">
-                        {mainParticipant?.name || ''}
-                    </div>
-                </div>
-
-                {/* ══ Tap anywhere on video to send ❤️ (like YouTube) ══ */}
-                {!isTeacher && !showReactions && (
-                    <div
-                        className="absolute inset-0 z-10"
-                        onDoubleClick={() => sendReaction('❤️')}
-                    />
                 )}
             </div>
         </>
