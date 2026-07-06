@@ -22,6 +22,7 @@ import {
 import type { TrackReference } from '@livekit/components-react';
 import { Track, RoomEvent, Participant } from 'livekit-client';
 import { Hand, Mic, MicOff, Monitor, MessageSquare, Send, X } from 'lucide-react';
+import { ReactionOverlay, ReactionOverlayRef } from './ReactionOverlay';
 
 // ─── Types ─────────────────────────────────────────────────────
 function isRealTrack(t: any): t is TrackReference {
@@ -35,13 +36,6 @@ interface DataMessage {
     emoji?: string;
 }
 
-interface FloatingReaction {
-    id: string;
-    emoji: string;
-    x: number; // % position left
-    senderName: string;
-}
-
 // ── إيموجيز التفاعل ──
 const REACTIONS = [
     { emoji: '❤️', label: 'قلب' },
@@ -51,30 +45,6 @@ const REACTIONS = [
     { emoji: '😂', label: 'ضحك' },
     { emoji: '💯', label: '100' },
 ];
-
-// ─── Floating Reaction Bubble ───────────────────────────────────
-function ReactionBubble({ reaction, onDone }: { reaction: FloatingReaction; onDone: () => void }) {
-    useEffect(() => {
-        const t = setTimeout(onDone, 3000);
-        return () => clearTimeout(t);
-    }, [onDone]);
-
-    return (
-        <div
-            className="absolute pointer-events-none select-none z-30 flex flex-col items-center gap-0.5"
-            style={{
-                left: `${reaction.x}%`,
-                bottom: '100px',
-                animation: 'floatUp 3s ease-out forwards',
-            }}
-        >
-            <span style={{ fontSize: '2.2rem', lineHeight: 1 }}>{reaction.emoji}</span>
-            <span className="text-white/80 text-[10px] font-bold bg-black/60 px-2 py-0.5 rounded-full shadow-md whitespace-nowrap">
-                {reaction.senderName}
-            </span>
-        </div>
-    );
-}
 
 // ─── Main Layout ────────────────────────────────────────────────
 interface LiveRoomLayoutProps {
@@ -102,9 +72,9 @@ export function LiveRoomLayout({ isTeacher = false, sessionId, userName }: LiveR
     // ── States ──
     const [handRaised, setHandRaised] = useState(false);
     const [raisedHands, setRaisedHands] = useState<Map<string, string>>(new Map());
-    const [floatingReactions, setFloatingReactions] = useState<FloatingReaction[]>([]);
     const [reactCount, setReactCount] = useState(0);
     const reactionCooldown = useRef(false);
+    const reactionOverlayRef = useRef<ReactionOverlayRef>(null);
 
     // ── Mic state للطالب ──
     const [micEnabled, setMicEnabled] = useState(false);
@@ -125,9 +95,6 @@ export function LiveRoomLayout({ isTeacher = false, sessionId, userName }: LiveR
                     setRaisedHands(prev => new Map(prev).set(msg.participantIdentity, msg.participantName));
                 } else if (msg.type === 'lower_hand') {
                     setRaisedHands(prev => { const next = new Map(prev); next.delete(msg.participantIdentity); return next; });
-                } else if (msg.type === 'reaction' && msg.emoji) {
-                    addFloatingReaction(msg.emoji, msg.participantName);
-                    setReactCount(c => c + 1);
                 }
             } catch { /* non-critical */ }
         };
@@ -143,17 +110,6 @@ export function LiveRoomLayout({ isTeacher = false, sessionId, userName }: LiveR
         return () => { room.off(RoomEvent.ParticipantPermissionsChanged, check); };
     }, [room, localParticipant]);
 
-    // ── إضافة Floating Reaction ──
-    const addFloatingReaction = useCallback((emoji: string, senderName: string) => {
-        const id = `${Date.now()}_${Math.random()}`;
-        const x = 10 + Math.random() * 80; // 10% to 90%
-        setFloatingReactions(prev => [...prev.slice(-25), { id, emoji, x, senderName }]);
-    }, []);
-
-    const removeReaction = useCallback((id: string) => {
-        setFloatingReactions(prev => prev.filter(r => r.id !== id));
-    }, []);
-
     // ── إرسال Reaction ──
     const sendReaction = useCallback(async (emoji: string) => {
         if (reactionCooldown.current) return;
@@ -161,7 +117,7 @@ export function LiveRoomLayout({ isTeacher = false, sessionId, userName }: LiveR
         setTimeout(() => { reactionCooldown.current = false; }, 350);
 
         const myName = userName || localParticipant.name || 'طالب';
-        addFloatingReaction(emoji, myName);
+        reactionOverlayRef.current?.addReaction(emoji, myName);
         setReactCount(c => c + 1);
 
         const msg: DataMessage = {
@@ -172,7 +128,7 @@ export function LiveRoomLayout({ isTeacher = false, sessionId, userName }: LiveR
         };
         const encoded = new TextEncoder().encode(JSON.stringify(msg));
         await room.localParticipant.publishData(encoded, { reliable: false });
-    }, [userName, localParticipant, room, addFloatingReaction]);
+    }, [userName, localParticipant, room]);
 
     // ── رفع الإيد ──
     const toggleRaiseHand = useCallback(async () => {
@@ -274,11 +230,7 @@ export function LiveRoomLayout({ isTeacher = false, sessionId, userName }: LiveR
                         )}
 
                         {/* Floating Reactions overlay */}
-                        <div className="absolute inset-0 z-20 pointer-events-none overflow-hidden">
-                            {floatingReactions.map(r => (
-                                <ReactionBubble key={r.id} reaction={r} onDone={() => removeReaction(r.id)} />
-                            ))}
-                        </div>
+                        <ReactionOverlay ref={reactionOverlayRef} onReactReceived={() => setReactCount(c => c + 1)} />
 
                         {/* Double tap zone for instant hearts */}
                         {!isTeacher && !showReactions && (
