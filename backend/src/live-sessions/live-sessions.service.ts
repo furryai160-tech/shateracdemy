@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException, ForbiddenException, InternalServerErrorException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { AccessToken, IngressClient, IngressInput, RoomServiceClient } from 'livekit-server-sdk';
+import { AccessToken, IngressClient, IngressInput } from 'livekit-server-sdk';
 
 @Injectable()
 export class LiveSessionsService {
@@ -217,76 +217,6 @@ export class LiveSessionsService {
             throw new InternalServerErrorException(
                 `Failed to communicate with LiveKit: ${err?.message ?? 'Unknown error'}. Check Railway logs for details.`
             );
-        }
-    }
-
-    /**
-     * جيب اسم المستخدم الحقيقي من قاعدة البيانات
-     */
-    async getUserName(userId: string): Promise<string | null> {
-        try {
-            const user = await (this.prisma as any).user.findUnique({
-                where: { id: userId },
-                select: { name: true, email: true, phone: true },
-            });
-            return user?.name || user?.email || user?.phone || null;
-        } catch {
-            return null;
-        }
-    }
-
-    /**
-     * فتح الميكروفون لطالب معين من المدرس
-     * بيستخدم LiveKit RoomServiceClient لتحديث صلاحيات المشارك
-     */
-    async grantMicAccess(roomName: string, participantIdentity: string): Promise<void> {
-        const apiKey = process.env.LIVEKIT_API_KEY;
-        const apiSecret = process.env.LIVEKIT_API_SECRET;
-        const wsUrl = process.env.LIVEKIT_URL;
-
-        if (!apiKey || !apiSecret || !wsUrl) {
-            throw new InternalServerErrorException('LiveKit is not configured on the server.');
-        }
-
-        const httpUrl = wsUrl.replace('wss://', 'https://').replace('ws://', 'http://');
-        const roomService = new RoomServiceClient(httpUrl, apiKey, apiSecret);
-
-        try {
-            await roomService.updateParticipant(roomName, participantIdentity, undefined, {
-                canPublish: true,
-                canSubscribe: true,
-                canPublishData: true,
-            });
-        } catch (err: any) {
-            console.error(`[GrantMic] Failed for participant=${participantIdentity} room=${roomName}:`, err?.message);
-            throw new InternalServerErrorException(`Failed to grant mic access: ${err?.message ?? 'Unknown error'}`);
-        }
-    }
-
-    /**
-     * إلغاء الميكروفون لطالب معين
-     */
-    async revokeMicAccess(roomName: string, participantIdentity: string): Promise<void> {
-        const apiKey = process.env.LIVEKIT_API_KEY;
-        const apiSecret = process.env.LIVEKIT_API_SECRET;
-        const wsUrl = process.env.LIVEKIT_URL;
-
-        if (!apiKey || !apiSecret || !wsUrl) {
-            throw new InternalServerErrorException('LiveKit is not configured on the server.');
-        }
-
-        const httpUrl = wsUrl.replace('wss://', 'https://').replace('ws://', 'http://');
-        const roomService = new RoomServiceClient(httpUrl, apiKey, apiSecret);
-
-        try {
-            await roomService.updateParticipant(roomName, participantIdentity, undefined, {
-                canPublish: false,
-                canSubscribe: true,
-                canPublishData: true,
-            });
-        } catch (err: any) {
-            console.error(`[RevokeMic] Failed for participant=${participantIdentity} room=${roomName}:`, err?.message);
-            throw new InternalServerErrorException(`Failed to revoke mic access: ${err?.message ?? 'Unknown error'}`);
         }
     }
 }
