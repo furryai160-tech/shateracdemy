@@ -2,9 +2,10 @@
 
 import { use, useState, useEffect, useRef } from 'react';
 import { fetchAPI } from '../../../../lib/api';
-import { LiveKitRoom, VideoConference } from '@livekit/components-react';
+import { LiveKitRoom } from '@livekit/components-react';
 import '@livekit/components-styles';
 import { Loader2, Radio, AlertCircle, CalendarClock } from 'lucide-react';
+import { LiveRoomLayout } from '../../../../components/student/LiveRoomLayout';
 
 export default function StudentLiveRoomPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = use(params);
@@ -13,6 +14,8 @@ export default function StudentLiveRoomPage({ params }: { params: Promise<{ id: 
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [user, setUser] = useState<any>(null);
+    const [userName, setUserName] = useState<string>('');
+    const [isTeacher, setIsTeacher] = useState(false);
     const watermarkPosRef = useRef({ top: '15%', left: '15%' });
     const [watermarkPos, setWatermarkPos] = useState({ top: '15%', left: '15%' });
 
@@ -36,16 +39,18 @@ export default function StudentLiveRoomPage({ params }: { params: Promise<{ id: 
                 const data = await fetchAPI(`/live-sessions/${id}`);
                 setSession(data);
 
-                // Load user for watermark
+                // Load user profile for watermark + teacher detection
                 try {
                     const u = await fetchAPI('/auth/profile');
                     setUser(u);
+                    setIsTeacher(u.role === 'TEACHER' || u.role === 'SUPER_ADMIN');
                 } catch { /* non-critical */ }
 
                 // Only fetch token if session is currently LIVE
                 if (data.status === 'LIVE') {
                     const tokenRes = await fetchAPI(`/live-sessions/${id}/token`, { method: 'POST' });
                     setToken(tokenRes.token);
+                    setUserName(tokenRes.userName || '');
                 }
             } catch (err: any) {
                 setError(err?.message || 'فشل تحميل الجلسة');
@@ -121,7 +126,7 @@ export default function StudentLiveRoomPage({ params }: { params: Promise<{ id: 
         );
     }
 
-    // --- LIVE: Show LiveKit Room ---
+    // --- LIVE: Show Custom LiveKit Room ---
     const liveKitUrl = process.env.NEXT_PUBLIC_LIVEKIT_URL || 'wss://alshateracademy-w7j40mk4.livekit.cloud';
 
     return (
@@ -135,10 +140,17 @@ export default function StudentLiveRoomPage({ params }: { params: Promise<{ id: 
                     </span>
                     <h1 className="text-white font-bold truncate">{session.title}</h1>
                 </div>
-                <span className="text-slate-500 text-sm">{session.teacher?.name}</span>
+                <div className="flex items-center gap-3">
+                    {user && (
+                        <span className="text-slate-400 text-sm">
+                            {isTeacher ? '🎓 ' : '👤 '}{userName || user.name || user.email}
+                        </span>
+                    )}
+                    <span className="text-slate-500 text-sm">{session.teacher?.name}</span>
+                </div>
             </div>
 
-            {/* LiveKit Room */}
+            {/* LiveKit Room with Custom Layout */}
             <div className="flex-1 relative overflow-hidden">
                 {liveKitUrl ? (
                     <LiveKitRoom
@@ -150,7 +162,12 @@ export default function StudentLiveRoomPage({ params }: { params: Promise<{ id: 
                         style={{ height: '100%', width: '100%' }}
                         onDisconnected={() => setToken('')}
                     >
-                        <VideoConference />
+                        {/* Custom Layout - يحل مشكلة الـ Screen Share والـ Grid */}
+                        <LiveRoomLayout
+                            isTeacher={isTeacher}
+                            sessionId={id}
+                            userName={userName || user?.name}
+                        />
                     </LiveKitRoom>
                 ) : (
                     <div className="flex items-center justify-center h-full text-slate-400">
@@ -158,7 +175,7 @@ export default function StudentLiveRoomPage({ params }: { params: Promise<{ id: 
                     </div>
                 )}
 
-                {/* Floating Watermark */}
+                {/* Floating Watermark - Anti Screen Recording */}
                 {user && (
                     <div
                         className="absolute pointer-events-none select-none z-50 text-white/30 text-base font-bold font-mono tracking-widest drop-shadow-md transition-all duration-1000 ease-in-out bg-black/20 px-3 py-1 rounded-xl"
