@@ -130,60 +130,39 @@ export default function StudentLiveRoomPage({ params }: { params: Promise<{ id: 
     const liveKitUrl = process.env.NEXT_PUBLIC_LIVEKIT_URL || 'wss://alshateracademy-w7j40mk4.livekit.cloud';
 
     return (
-        <div className="h-screen bg-slate-950 flex flex-col relative overflow-hidden" dir="rtl">
-            {/* Header */}
-            <div className="flex items-center justify-between px-6 py-3 bg-slate-900 border-b border-slate-800 shrink-0 z-10">
-                <div className="flex items-center gap-3">
-                    <span className="flex items-center gap-2 bg-red-500/20 text-red-400 text-xs font-bold px-3 py-1.5 rounded-full border border-red-500/30">
-                        <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-                        مباشر الآن
-                    </span>
-                    <h1 className="text-white font-bold truncate">{session.title}</h1>
-                </div>
-                <div className="flex items-center gap-3">
-                    {user && (
-                        <span className="text-slate-400 text-sm">
-                            {isTeacher ? '🎓 ' : '👤 '}{userName || user.name || user.email}
-                        </span>
-                    )}
-                    <span className="text-slate-500 text-sm">{session.teacher?.name}</span>
-                </div>
-            </div>
+        <div className="h-screen w-screen bg-black overflow-hidden fixed inset-0" dir="rtl">
 
-            {/* LiveKit Room with Custom Layout */}
-            <div className="flex-1 relative overflow-hidden">
-                {liveKitUrl ? (
-                    <LiveKitRoom
-                        video={false}
-                        audio={true}
-                        token={token}
-                        serverUrl={liveKitUrl}
-                        data-lk-theme="default"
-                        style={{ height: '100%', width: '100%' }}
-                        onDisconnected={() => setToken('')}
-                    >
-                        {/* Custom Layout - يحل مشكلة الـ Screen Share والـ Grid */}
-                        <LiveRoomLayout
-                            isTeacher={isTeacher}
-                            sessionId={id}
-                            userName={userName || user?.name}
-                        />
-                    </LiveKitRoom>
-                ) : (
-                    <div className="flex items-center justify-center h-full text-slate-400">
-                        <p>NEXT_PUBLIC_LIVEKIT_URL غير مضبوطة في المشروع</p>
-                    </div>
-                )}
+            {/* LiveKit Room - Full Screen بدون header */}
+            <LiveKitRoom
+                video={false}
+                audio={true}
+                token={token}
+                serverUrl={liveKitUrl}
+                data-lk-theme="default"
+                style={{ height: '100%', width: '100%' }}
+                onDisconnected={() => setToken('')}
+            >
+                <LiveRoomLayout
+                    isTeacher={isTeacher}
+                    sessionId={id}
+                    userName={userName || user?.name}
+                />
+            </LiveKitRoom>
 
-                {/* Floating Watermark - Anti Screen Recording */}
-                {user && (
-                    <div
-                        className="absolute pointer-events-none select-none z-50 text-white/30 text-base font-bold font-mono tracking-widest drop-shadow-md transition-all duration-1000 ease-in-out bg-black/20 px-3 py-1 rounded-xl"
-                        style={{ top: watermarkPos.top, left: watermarkPos.left }}
-                    >
-                        {user.name}<br />{user.phone}
-                    </div>
-                )}
+            {/* Floating Watermark - Anti Screen Recording */}
+            {user && (
+                <div
+                    className="absolute pointer-events-none select-none z-50 text-white/25 text-sm font-bold font-mono tracking-widest drop-shadow-md transition-all duration-1000 ease-in-out"
+                    style={{ top: watermarkPos.top, left: watermarkPos.left }}
+                >
+                    {user.name}<br />{user.phone}
+                </div>
+            )}
+
+            {/* Session title overlay - بيختفي بعد 3 ثواني */}
+            <div className="absolute top-4 right-4 z-30 flex items-center gap-2 bg-black/60 backdrop-blur-sm rounded-2xl px-4 py-2 pointer-events-none">
+                <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse shrink-0" />
+                <span className="text-white text-sm font-bold truncate max-w-[200px]">{session.title}</span>
             </div>
         </div>
     );
