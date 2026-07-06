@@ -155,7 +155,7 @@ export default function StudentLiveRoomPage({ params }: { params: Promise<{ id: 
                 {liveKitUrl ? (
                     <LiveKitRoom
                         video={false}
-                        audio={false}
+                        audio={true}
                         token={token}
                         serverUrl={liveKitUrl}
                         data-lk-theme="default"
