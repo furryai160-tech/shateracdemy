@@ -10,13 +10,8 @@ export default function StudentWalletPage() {
     const [loading, setLoading] = useState(true);
     const [uploading, setUploading] = useState(false);
     const [amount, setAmount] = useState('');
-    const [file, setFile] = useState<File | null>(null);
     const [message, setMessage] = useState('');
     const [mounted, setMounted] = useState(false);
-    const [vodafoneNumber, setVodafoneNumber] = useState('');
-    const [teacherCode, setTeacherCode] = useState('');
-    const [chargeMethod, setChargeMethod] = useState<'vodafone' | 'fawaterk' | 'fawry'>('vodafone');
-    const [vodafoneSender, setVodafoneSender] = useState('');
     const [showFawaterkOverlay, setShowFawaterkOverlay] = useState(false);
     
     const [isRechargeModalOpen, setIsRechargeModalOpen] = useState(false);
@@ -35,89 +30,38 @@ export default function StudentWalletPage() {
             console.error("Failed to load wallet balance/history", error);
         }
 
-        try {
-            const numberData = await fetchAPI('/wallet/settings/vodafone/me');
-            setVodafoneNumber(numberData?.number || '');
-        } catch (error) {
-            console.error("Failed to load vodafone settings", error);
-        }
-
         setLoading(false);
     };
 
     const handleDeposit = async (e: React.FormEvent) => {
         e.preventDefault();
         
-        if (chargeMethod === 'fawaterk' || chargeMethod === 'fawry') {
-            if (!amount) return;
-            setUploading(true);
-            try {
-                const token = localStorage.getItem('token');
-                const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
-                const apiUrl = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
-                
-                const res = await fetch(`${apiUrl}/wallet/fawaterk/pay`, {
-                    method: 'POST',
-                    headers: {
-                        'Authorization': `Bearer ${token}`,
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({ amount })
-                });
-
-                const data = await res.json();
-                if (data.paymentUrl) {
-                    // Redirect to Fawaterk payment page
-                    window.location.href = data.paymentUrl;
-                } else {
-                    setMessage('فشل في إنشاء فاتورة الدفع. حاول مرة أخرى.');
-                }
-            } catch (error: any) {
-                console.error('Fawaterk Error:', error);
-                setMessage(`حدث خطأ: ${error?.message || 'Unknown error'}`);
-            } finally {
-                setUploading(false);
-            }
-            return;
-        }
-
-        if (chargeMethod === 'vodafone' && (!amount || !file)) return;
-
+        if (!amount) return;
         setUploading(true);
-        const formData = new FormData();
-        formData.append('amount', amount);
-        if (file) formData.append('proof', file);
-        formData.append('method', chargeMethod);
-        if (chargeMethod === 'vodafone' && vodafoneSender) formData.append('senderPhone', vodafoneSender);
-        if (teacherCode) formData.append('tenantCode', teacherCode);
-
         try {
             const token = localStorage.getItem('token');
             const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
             const apiUrl = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
-            const response = await fetch(`${apiUrl}/wallet/deposit`, {
+            
+            const res = await fetch(`${apiUrl}/wallet/fawaterk/pay`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${token}`
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
                 },
-                body: formData
+                body: JSON.stringify({ amount })
             });
 
-            if (response.ok) {
-                setMessage('تم إرسال طلب الشحن بنجاح. سيتم مراجعة الطلب قريباً.');
-                setAmount('');
-                setFile(null);
-                loadWalletData(); 
-                setTimeout(() => {
-                    setIsRechargeModalOpen(false);
-                    setMessage('');
-                }, 3000);
+            const data = await res.json();
+            if (data.paymentUrl) {
+                // Redirect to Fawaterk payment page where user can select method
+                window.location.href = data.paymentUrl;
             } else {
-                setMessage('فشل في إرسال الطلب. حاول مرة أخرى.');
+                setMessage('فشل في إنشاء فاتورة الدفع. حاول مرة أخرى.');
             }
-        } catch (error) {
-            console.error(error);
-            setMessage('حدث خطأ أثناء الرفع.');
+        } catch (error: any) {
+            console.error('Fawaterk Error:', error);
+            setMessage(`حدث خطأ: ${error?.message || 'Unknown error'}`);
         } finally {
             setUploading(false);
         }
@@ -254,37 +198,11 @@ export default function StudentWalletPage() {
                                 </div>
                             )}
 
-                            <div className="flex flex-wrap gap-2 mb-6">
-                                <button type="button" onClick={() => setChargeMethod('vodafone')} className={`flex-1 min-w-[100px] py-2.5 rounded-lg font-bold text-[13px] border transition-colors ${chargeMethod === 'vodafone' ? 'bg-red-50 border-red-200 text-red-700' : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100'}`}>فودافون كاش مباشر</button>
-                                <button type="button" onClick={() => setChargeMethod('fawaterk')} className={`flex-1 min-w-[100px] py-2.5 rounded-lg font-bold text-[13px] border transition-colors ${chargeMethod === 'fawaterk' ? 'bg-blue-50 border-blue-200 text-blue-700' : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100'}`}>بطاقة بنكية (فيزا/ميزة)</button>
-                                <button type="button" onClick={() => setChargeMethod('fawry')} className={`flex-1 min-w-[100px] flex justify-center items-center gap-1.5 py-2.5 rounded-lg font-bold text-[13px] border transition-colors ${chargeMethod === 'fawry' ? 'bg-yellow-50 border-yellow-200 text-yellow-700' : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100'}`}>
-                                    ماكينات فوري (Fawry)
-                                </button>
-                            </div>
-
-                            <div className="bg-slate-50 border border-slate-100 rounded-xl p-4 mb-6 text-sm text-slate-600 leading-relaxed">
-                                {chargeMethod === 'vodafone' 
-                                    ? <p>حول المبلغ كاش على رقم <span className="font-bold text-red-700 mx-1">{vodafoneNumber || '...'}</span> ثم ارفع صورة شاشة (Screenshot) لعملية التحويل هنا.</p>
-                                    : chargeMethod === 'fawaterk'
-                                    ? <p>سيتم فتح نافذة الدفع الإلكتروني (فيزا، ماستركارد، ميزة، وغيرها) بأمان عبر بوابات فواتيرك.</p>
-                                    : <p>سيتم توليد كود فوري عبر بوابة فواتيرك لدفع المبلغ عبر أي ماكينة فوري.</p>
-                                }
+                            <div className="bg-slate-50 border border-slate-100 rounded-xl p-4 mb-6 text-sm text-slate-600 leading-relaxed text-center">
+                                <p>أدخل المبلغ الذي ترغب بشحنه في محفظتك، وسيتم توجيهك لصفحة الدفع الآمنة لاختيار وسيلة الدفع المناسبة لك.</p>
                             </div>
 
                             <form onSubmit={handleDeposit} className="space-y-4">
-                                    {chargeMethod === 'vodafone' && (
-                                        <div>
-                                            <label className="block text-[13px] font-bold text-slate-700 mb-1.5">رقم الموبايل المحول منه <span className="text-red-500">*</span></label>
-                                            <input
-                                                type="text"
-                                                className="w-full px-4 py-2.5 rounded-lg border border-slate-200 bg-white focus:border-red-500 focus:ring-1 focus:ring-red-500 outline-none transition-all text-sm"
-                                                placeholder="رقم الفودافون كاش الخاص بك"
-                                                value={vodafoneSender}
-                                                onChange={(e) => setVodafoneSender(e.target.value)}
-                                                required={chargeMethod === 'vodafone'}
-                                            />
-                                        </div>
-                                    )}
                                     <div>
                                         <label className="block text-[13px] font-bold text-slate-700 mb-1.5">المبلغ المراد شحنه (ج.م) <span className="text-red-500">*</span></label>
                                         <input
@@ -294,41 +212,17 @@ export default function StudentWalletPage() {
                                             value={amount}
                                             onChange={(e) => setAmount(e.target.value)}
                                             required
+                                            min="10"
                                         />
                                     </div>
-                                    
-                                    {chargeMethod === 'vodafone' && (
-                                        <div className="grid grid-cols-2 gap-3">
-                                            <div>
-                                                <label className="block text-[13px] font-bold text-slate-700 mb-1.5">صورة الإيصال <span className="text-red-500">*</span></label>
-                                                <input
-                                                    type="file"
-                                                    accept="image/*"
-                                                    className="w-full text-sm text-slate-500 file:mr-0 file:ml-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100 transition-colors border border-slate-200 p-1.5 rounded-lg bg-white"
-                                                    onChange={(e) => setFile(e.target.files?.[0] || null)}
-                                                    required={chargeMethod === 'vodafone'}
-                                                />
-                                            </div>
-                                            <div>
-                                                <label className="block text-[13px] font-bold text-slate-700 mb-1.5">كود المدرس <span className="text-slate-400 font-normal text-xs">(اختياري)</span></label>
-                                                <input
-                                                    type="text"
-                                                    className="w-full px-4 py-2.5 rounded-lg border border-slate-200 bg-white focus:border-teal-500 focus:ring-1 focus:ring-teal-500 outline-none transition-all text-[13px]"
-                                                    placeholder="أدخل الكود"
-                                                    value={teacherCode}
-                                                    onChange={(e) => setTeacherCode(e.target.value)}
-                                                />
-                                            </div>
-                                        </div>
-                                    )}
 
                                     <div className="pt-2">
                                         <button
                                             type="submit"
                                             disabled={uploading}
-                                            className={`w-full py-3 text-white rounded-lg font-bold transition-colors flex items-center justify-center gap-2 shadow-sm disabled:opacity-70 ${chargeMethod === 'vodafone' ? 'bg-teal-600 hover:bg-teal-700' : chargeMethod === 'fawaterk' ? 'bg-blue-600 hover:bg-blue-700' : 'bg-yellow-600 hover:bg-yellow-700'}`}
+                                            className="w-full py-3 bg-teal-600 hover:bg-teal-700 text-white rounded-lg font-bold transition-colors flex items-center justify-center gap-2 shadow-sm disabled:opacity-70"
                                         >
-                                            {uploading ? <Loader2 className="animate-spin w-5 h-5" /> : (chargeMethod === 'fawry' ? 'متابعة للدفع عبر فوري' : chargeMethod === 'fawaterk' ? 'متابعة للدفع بالبطاقة' : 'تأكيد وإرسال الإيصال')}
+                                            {uploading ? <Loader2 className="animate-spin w-5 h-5" /> : 'متابعة للدفع'}
                                         </button>
                                     </div>
                                 </form>
