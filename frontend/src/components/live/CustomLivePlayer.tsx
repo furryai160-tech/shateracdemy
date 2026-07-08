@@ -1,6 +1,6 @@
 'use client';
 
-import { useTracks, VideoTrack, RoomAudioRenderer, useLocalParticipant } from '@livekit/components-react';
+import { useTracks, VideoTrack, useLocalParticipant, AudioTrack } from '@livekit/components-react';
 import { Track } from 'livekit-client';
 import { Mic, MicOff, MessageSquare, Radio, Maximize, Minimize } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
@@ -22,6 +22,9 @@ export default function CustomLivePlayer({
     
     // Filter to show ONLY the teacher's tracks (OBS publisher)
     const teacherTracks = tracks.filter(t => t.participant.identity.startsWith('teacher_'));
+
+    // Get all audio tracks
+    const audioTracks = useTracks([Track.Source.Microphone, Track.Source.ScreenShareAudio, Track.Source.Unknown]).filter(t => t.publication.kind === 'audio');
 
     const { isMicrophoneEnabled, localParticipant } = useLocalParticipant();
 
@@ -77,8 +80,15 @@ export default function CustomLivePlayer({
                 </div>
             )}
 
-            {/* Audio Renderer - plays all audio in the room automatically */}
-            <RoomAudioRenderer />
+            {/* Custom Audio Renderer - Prevents echo for teacher by muting OBS track locally */}
+            {audioTracks.map((trackRef) => {
+                const isOBSTrack = trackRef.participant.identity.startsWith('teacher_');
+                // If it's the teacher's dashboard, do NOT play the teacher's own OBS audio!
+                if (isTeacher && isOBSTrack) {
+                    return null;
+                }
+                return <AudioTrack key={trackRef.publication.trackSid} trackRef={trackRef} />;
+            })}
 
             {/* Floating Top Indicator */}
             <div className="absolute top-4 left-4 z-10 flex gap-2 pointer-events-none">

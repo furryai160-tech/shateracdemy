@@ -116,6 +116,91 @@ export default function StreamStudio({ params }: { params: Promise<{ id: string 
 
     const LIVEKIT_URL = process.env.NEXT_PUBLIC_LIVEKIT_URL || 'wss://alshateracademy-w7j40mk4.livekit.cloud';
 
+    const renderMainContent = () => (
+        <div className="flex flex-1 overflow-hidden relative w-full h-full">
+            {/* Center: Video + Controls */}
+            <div className="flex-1 flex flex-col overflow-hidden">
+                {/* LiveKit video */}
+                <div className="flex-1 bg-black relative overflow-hidden flex items-center justify-center">
+                    {liveKitToken ? (
+                        <CustomLivePlayer 
+                            onToggleChat={() => setShowChat(v => !v)}
+                            isTeacher={true}
+                            showChat={showChat}
+                        />
+                    ) : (
+                        <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-600 space-y-4">
+                            <MonitorPlay size={64} className="opacity-30" />
+                            <p className="font-bold text-slate-500">افتح الغرفة لبدء البث عبر OBS</p>
+                        </div>
+                    )}
+                </div>
+
+                {/* Bottom controls */}
+                <div className="bg-slate-900 border-t border-slate-800 p-4 grid grid-cols-1 md:grid-cols-3 gap-4 shrink-0">
+                    {/* Go Live button */}
+                    <button
+                        onClick={toggleLiveStatus}
+                        disabled={submitting}
+                        className={`py-3 rounded-xl font-black text-base transition-all flex items-center justify-center gap-2 ${isLive ? 'bg-red-500/20 text-red-400 border border-red-500/40 hover:bg-red-500/30' : 'bg-green-500 text-white hover:bg-green-600 shadow-xl shadow-green-500/20'}`}
+                    >
+                        <Play size={18} />
+                        {isLive ? 'إيقاف الغرفة' : 'فتح الغرفة (Go Live)'}
+                    </button>
+
+                    {/* OBS Keys */}
+                    <div className="md:col-span-2">
+                        {!ingressData ? (
+                            <button
+                                onClick={generateOBSKeys}
+                                disabled={submitting || !isLive}
+                                className={`w-full flex items-center justify-center gap-2 py-3 rounded-xl font-bold transition-all border ${!isLive ? 'bg-slate-900 text-slate-600 border-slate-800 cursor-not-allowed' : 'bg-slate-800 hover:bg-slate-700 text-white border-slate-700'}`}
+                            >
+                                <Key size={16} />
+                                {isLive ? 'إظهار مفاتيح OBS (Server & Key)' : 'افتح الغرفة أولاً لإظهار المفاتيح'}
+                            </button>
+                        ) : (
+                            <div className="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-500 mb-1">Server URL</label>
+                                    <div className="flex gap-1">
+                                        <input type="text" readOnly value={ingressData.url} className="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-mono text-slate-300 min-w-0" dir="ltr" />
+                                        <button onClick={() => copyToClipboard(ingressData.url, 'url')} className="p-1.5 bg-indigo-500/20 text-indigo-400 hover:bg-indigo-500/30 rounded-lg">
+                                            {copiedUrl ? <CheckCircle2 size={14} /> : <Copy size={14} />}
+                                        </button>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-500 mb-1">Stream Key</label>
+                                    <div className="flex gap-1">
+                                        <input type="password" readOnly value={ingressData.streamKey} className="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-mono text-slate-300 min-w-0" dir="ltr" />
+                                        <button onClick={() => copyToClipboard(ingressData.streamKey, 'key')} className="p-1.5 bg-indigo-500/20 text-indigo-400 hover:bg-indigo-500/30 rounded-lg">
+                                            {copiedKey ? <CheckCircle2 size={14} /> : <Copy size={14} />}
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </div>
+
+            {/* Chat sidebar */}
+            {showChat && (
+                <div className="w-80 shrink-0 flex flex-col border-r border-slate-800 bg-[#0f0f0f] z-20 shadow-2xl md:relative absolute inset-y-0 right-0">
+                    {liveKitToken ? (
+                        <YouTubeLiveChat onClose={() => setShowChat(false)} />
+                    ) : (
+                        <div className="flex flex-col h-full items-center justify-center text-slate-500 gap-2 p-4">
+                            <MessageSquare size={32} className="opacity-30" />
+                            <p className="text-sm text-center">افتح الغرفة لتفعيل المحادثة</p>
+                        </div>
+                    )}
+                </div>
+            )}
+        </div>
+    );
+
     return (
         <div className="min-h-[calc(100vh-5rem)] bg-slate-950 flex flex-col" dir="rtl">
             {/* Top bar */}
@@ -150,101 +235,21 @@ export default function StreamStudio({ params }: { params: Promise<{ id: string 
                 </div>
             )}
 
-            {/* Main content */}
-            <div className="flex flex-1 overflow-hidden relative">
-
-                {/* Center: Video + Controls */}
-                <div className="flex-1 flex flex-col overflow-hidden">
-                    {/* LiveKit video */}
-                    <div className="flex-1 bg-black relative overflow-hidden flex items-center justify-center">
-                        {liveKitToken ? (
-                            <LiveKitRoom
-                                video={false} // Teacher uses OBS, no local camera capture!
-                                audio={false}
-                                token={liveKitToken}
-                                serverUrl={LIVEKIT_URL}
-                                data-lk-theme="default"
-                                style={{ height: '100%', width: '100%' }}
-                            >
-                                <CustomLivePlayer 
-                                    onToggleChat={() => setShowChat(v => !v)}
-                                    isTeacher={true}
-                                    showChat={showChat}
-                                />
-                            </LiveKitRoom>
-                        ) : (
-                            <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-600 space-y-4">
-                                <MonitorPlay size={64} className="opacity-30" />
-                                <p className="font-bold text-slate-500">افتح الغرفة لبدء البث عبر OBS</p>
-                            </div>
-                        )}
-                    </div>
-
-                    {/* Bottom controls */}
-                    <div className="bg-slate-900 border-t border-slate-800 p-4 grid grid-cols-1 md:grid-cols-3 gap-4 shrink-0">
-                        {/* Go Live button */}
-                        <button
-                            onClick={toggleLiveStatus}
-                            disabled={submitting}
-                            className={`py-3 rounded-xl font-black text-base transition-all flex items-center justify-center gap-2 ${isLive ? 'bg-red-500/20 text-red-400 border border-red-500/40 hover:bg-red-500/30' : 'bg-green-500 text-white hover:bg-green-600 shadow-xl shadow-green-500/20'}`}
-                        >
-                            <Play size={18} />
-                            {isLive ? 'إيقاف الغرفة' : 'فتح الغرفة (Go Live)'}
-                        </button>
-
-                        {/* OBS Keys */}
-                        <div className="md:col-span-2">
-                            {!ingressData ? (
-                                <button
-                                    onClick={generateOBSKeys}
-                                    disabled={submitting || !isLive}
-                                    className={`w-full flex items-center justify-center gap-2 py-3 rounded-xl font-bold transition-all border ${!isLive ? 'bg-slate-900 text-slate-600 border-slate-800 cursor-not-allowed' : 'bg-slate-800 hover:bg-slate-700 text-white border-slate-700'}`}
-                                >
-                                    <Key size={16} />
-                                    {isLive ? 'إظهار مفاتيح OBS (Server & Key)' : 'افتح الغرفة أولاً لإظهار المفاتيح'}
-                                </button>
-                            ) : (
-                                <div className="grid grid-cols-2 gap-3">
-                                    <div>
-                                        <label className="block text-xs font-bold text-slate-500 mb-1">Server URL</label>
-                                        <div className="flex gap-1">
-                                            <input type="text" readOnly value={ingressData.url} className="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-mono text-slate-300 min-w-0" dir="ltr" />
-                                            <button onClick={() => copyToClipboard(ingressData.url, 'url')} className="p-1.5 bg-indigo-500/20 text-indigo-400 hover:bg-indigo-500/30 rounded-lg">
-                                                {copiedUrl ? <CheckCircle2 size={14} /> : <Copy size={14} />}
-                                            </button>
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-bold text-slate-500 mb-1">Stream Key</label>
-                                        <div className="flex gap-1">
-                                            <input type="password" readOnly value={ingressData.streamKey} className="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-mono text-slate-300 min-w-0" dir="ltr" />
-                                            <button onClick={() => copyToClipboard(ingressData.streamKey, 'key')} className="p-1.5 bg-indigo-500/20 text-indigo-400 hover:bg-indigo-500/30 rounded-lg">
-                                                {copiedKey ? <CheckCircle2 size={14} /> : <Copy size={14} />}
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                </div>
-
-                {/* Chat sidebar */}
-                {showChat && (
-                    <div className="w-80 shrink-0 flex flex-col border-r border-slate-800 bg-[#0f0f0f] z-20 shadow-2xl md:relative absolute inset-y-0 right-0">
-                        {liveKitToken ? (
-                            <LiveKitRoom token={liveKitToken} serverUrl={LIVEKIT_URL} connect={true} audio={false} video={false}>
-                                <YouTubeLiveChat onClose={() => setShowChat(false)} />
-                            </LiveKitRoom>
-                        ) : (
-                            <div className="flex flex-col h-full items-center justify-center text-slate-500 gap-2 p-4">
-                                <MessageSquare size={32} className="opacity-30" />
-                                <p className="text-sm text-center">افتح الغرفة لتفعيل المحادثة</p>
-                            </div>
-                        )}
-                    </div>
-                )}
-            </div>
+            {/* Main content wrapped in LiveKitRoom if live */}
+            {liveKitToken ? (
+                <LiveKitRoom
+                    video={false} // Teacher uses OBS, no local camera capture!
+                    audio={false}
+                    token={liveKitToken}
+                    serverUrl={LIVEKIT_URL}
+                    data-lk-theme="default"
+                    className="flex flex-1 overflow-hidden"
+                >
+                    {renderMainContent()}
+                </LiveKitRoom>
+            ) : (
+                renderMainContent()
+            )}
         </div>
     );
 }
