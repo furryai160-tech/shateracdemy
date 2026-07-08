@@ -16,6 +16,7 @@ export default function StudentLiveRoomPage({ params }: { params: Promise<{ id: 
     const [user, setUser] = useState<any>(null);
     const watermarkPosRef = useRef({ top: '15%', left: '15%' });
     const [watermarkPos, setWatermarkPos] = useState({ top: '15%', left: '15%' });
+    const [showChat, setShowChat] = useState(true);
 
     // Move watermark every 7s for anti-screen-recording
     useEffect(() => {
@@ -124,7 +125,6 @@ export default function StudentLiveRoomPage({ params }: { params: Promise<{ id: 
 
     // --- LIVE: Show LiveKit Room ---
     const liveKitUrl = process.env.NEXT_PUBLIC_LIVEKIT_URL || 'wss://alshateracademy-w7j40mk4.livekit.cloud';
-    const [showChat, setShowChat] = useState(true);
 
     return (
         <div className="h-screen bg-slate-950 flex flex-col relative overflow-hidden" dir="rtl">
