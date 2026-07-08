@@ -5,6 +5,7 @@ import { fetchAPI } from '../../../../lib/api';
 import { LiveKitRoom, VideoConference } from '@livekit/components-react';
 import '@livekit/components-styles';
 import { Loader2, Radio, AlertCircle, CalendarClock } from 'lucide-react';
+import YouTubeLiveChat from '@/components/live/YouTubeLiveChat';
 
 export default function StudentLiveRoomPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = use(params);
@@ -123,23 +124,33 @@ export default function StudentLiveRoomPage({ params }: { params: Promise<{ id: 
 
     // --- LIVE: Show LiveKit Room ---
     const liveKitUrl = process.env.NEXT_PUBLIC_LIVEKIT_URL || 'wss://alshateracademy-w7j40mk4.livekit.cloud';
+    const [showChat, setShowChat] = useState(true);
 
     return (
         <div className="h-screen bg-slate-950 flex flex-col relative overflow-hidden" dir="rtl">
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-3 bg-slate-900 border-b border-slate-800 shrink-0 z-10">
-                <div className="flex items-center gap-3">
-                    <span className="flex items-center gap-2 bg-red-500/20 text-red-400 text-xs font-bold px-3 py-1.5 rounded-full border border-red-500/30">
+                <div className="flex items-center gap-3 min-w-0">
+                    <span className="flex items-center gap-2 bg-red-500/20 text-red-400 text-xs font-bold px-3 py-1.5 rounded-full border border-red-500/30 shrink-0">
                         <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
                         مباشر الآن
                     </span>
-                    <h1 className="text-white font-bold truncate">{session.title}</h1>
+                    <h1 className="text-white font-bold truncate text-sm md:text-base">{session.title}</h1>
                 </div>
-                <span className="text-slate-500 text-sm">{session.teacher?.name}</span>
+                <div className="flex items-center gap-4 shrink-0">
+                    <span className="hidden md:inline-block text-slate-500 text-sm">{session.teacher?.name}</span>
+                    <button
+                        onClick={() => setShowChat(v => !v)}
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm font-bold transition-colors ${showChat ? 'bg-teal-600 text-white' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                        <span className="hidden sm:inline">المحادثة</span>
+                    </button>
+                </div>
             </div>
 
-            {/* LiveKit Room */}
-            <div className="flex-1 relative overflow-hidden">
+            {/* Main Content */}
+            <div className="flex-1 flex overflow-hidden relative">
                 {liveKitUrl ? (
                     <LiveKitRoom
                         video={false}
@@ -147,24 +158,34 @@ export default function StudentLiveRoomPage({ params }: { params: Promise<{ id: 
                         token={token}
                         serverUrl={liveKitUrl}
                         data-lk-theme="default"
-                        style={{ height: '100%', width: '100%' }}
+                        style={{ height: '100%', width: '100%', display: 'flex' }}
                         onDisconnected={() => setToken('')}
                     >
-                        <VideoConference />
+                        {/* Video Area */}
+                        <div className="flex-1 relative bg-black overflow-hidden">
+                            <VideoConference />
+                            
+                            {/* Floating Watermark */}
+                            {user && (
+                                <div
+                                    className="absolute pointer-events-none select-none z-50 text-white/30 text-base font-bold font-mono tracking-widest drop-shadow-md transition-all duration-1000 ease-in-out bg-black/20 px-3 py-1 rounded-xl"
+                                    style={{ top: watermarkPos.top, left: watermarkPos.left }}
+                                >
+                                    {user.name}<br />{user.phone}
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Chat Sidebar */}
+                        {showChat && (
+                            <div className="w-80 shrink-0 flex flex-col border-r border-slate-800 bg-[#0f0f0f] z-20 shadow-2xl md:relative absolute inset-y-0 right-0">
+                                <YouTubeLiveChat onClose={() => setShowChat(false)} />
+                            </div>
+                        )}
                     </LiveKitRoom>
                 ) : (
-                    <div className="flex items-center justify-center h-full text-slate-400">
+                    <div className="flex-1 flex items-center justify-center text-slate-400 bg-black">
                         <p>NEXT_PUBLIC_LIVEKIT_URL غير مضبوطة في المشروع</p>
-                    </div>
-                )}
-
-                {/* Floating Watermark */}
-                {user && (
-                    <div
-                        className="absolute pointer-events-none select-none z-50 text-white/30 text-base font-bold font-mono tracking-widest drop-shadow-md transition-all duration-1000 ease-in-out bg-black/20 px-3 py-1 rounded-xl"
-                        style={{ top: watermarkPos.top, left: watermarkPos.left }}
-                    >
-                        {user.name}<br />{user.phone}
                     </div>
                 )}
             </div>

@@ -1,85 +1,19 @@
 'use client';
 
-import { use, useState, useEffect, useRef } from 'react';
+import { use, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { fetchAPI } from '@/lib/api';
 import {
     Video, Play, Copy, CheckCircle2, ArrowRight,
-    MonitorPlay, Key, MessageSquare, Send, X
+    MonitorPlay, Key, MessageSquare
 } from 'lucide-react';
 import Link from 'next/link';
 import {
     LiveKitRoom,
     VideoConference,
-    useChat,
-    useRoomContext,
 } from '@livekit/components-react';
 import '@livekit/components-styles';
-
-// ─── Chat panel (inside LiveKitRoom context) ─────────────────────────────────
-function ChatPanel({ onClose }: { onClose: () => void }) {
-    const { chatMessages, send } = useChat();
-    const [input, setInput] = useState('');
-    const bottomRef = useRef<HTMLDivElement>(null);
-
-    useEffect(() => {
-        bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }, [chatMessages]);
-
-    const handleSend = () => {
-        if (!input.trim()) return;
-        send(input.trim());
-        setInput('');
-    };
-
-    return (
-        <div className="flex flex-col h-full bg-slate-900 border-r border-slate-800" dir="rtl">
-            <div className="flex items-center justify-between px-4 py-3 border-b border-slate-800 shrink-0">
-                <div className="flex items-center gap-2 text-white font-bold">
-                    <MessageSquare size={16} className="text-teal-400" />
-                    <span>الشات</span>
-                </div>
-                <button onClick={onClose} className="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:bg-slate-700">
-                    <X size={14} />
-                </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-3 space-y-3 min-h-0">
-                {chatMessages.length === 0 && (
-                    <p className="text-slate-500 text-xs text-center pt-8">لا توجد رسائل بعد...</p>
-                )}
-                {chatMessages.map((msg, i) => (
-                    <div key={i} className="flex flex-col gap-0.5">
-                        <span className="text-xs font-bold text-teal-400">{msg.from?.name || 'مجهول'}</span>
-                        <div className="bg-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200 break-words">
-                            {msg.message}
-                        </div>
-                    </div>
-                ))}
-                <div ref={bottomRef} />
-            </div>
-
-            <div className="p-3 border-t border-slate-800 shrink-0">
-                <div className="flex gap-2">
-                    <input
-                        value={input}
-                        onChange={e => setInput(e.target.value)}
-                        onKeyDown={e => e.key === 'Enter' && handleSend()}
-                        placeholder="اكتب رسالة..."
-                        className="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 outline-none focus:border-teal-500"
-                    />
-                    <button
-                        onClick={handleSend}
-                        disabled={!input.trim()}
-                        className="p-2 bg-teal-600 hover:bg-teal-700 disabled:opacity-40 text-white rounded-xl transition-colors"
-                    >
-                        <Send size={16} />
-                    </button>
-                </div>
-            </div>
-        </div>
-    );
-}
+import YouTubeLiveChat from '@/components/live/YouTubeLiveChat';
 
 // ─── Main Studio Page ─────────────────────────────────────────────────────────
 export default function StreamStudio({ params }: { params: Promise<{ id: string }> }) {
@@ -107,7 +41,13 @@ export default function StreamStudio({ params }: { params: Promise<{ id: string 
                     try {
                         const tokenRes = await fetchAPI(`/live-sessions/${id}/token`, { method: 'POST' });
                         setLiveKitToken(tokenRes.token);
-                    } catch (e) { console.warn(e); }
+                    } catch (e) { console.warn('Failed to fetch token', e); }
+                    
+                    // Auto-fetch ingress if live to ensure stability on refresh
+                    try {
+                        const ingressRes = await fetchAPI(`/live-sessions/${id}/ingress`, { method: 'POST' });
+                        setIngressData(ingressRes);
+                    } catch (e) { console.warn('Failed to auto-fetch ingress', e); }
                 }
             } catch (err) {
                 setMessage({ text: 'حدث خطأ في تحميل البيانات', type: 'error' });
@@ -148,8 +88,14 @@ export default function StreamStudio({ params }: { params: Promise<{ id: string 
                     const tokenRes = await fetchAPI(`/live-sessions/${id}/token`, { method: 'POST' });
                     setLiveKitToken(tokenRes.token);
                 } catch (e) { console.warn(e); }
+                
+                // Auto-generate/fetch keys when starting
+                if (!ingressData) {
+                    generateOBSKeys();
+                }
             } else {
                 setLiveKitToken('');
+                setIngressData(null);
             }
         } catch (err: any) {
             setMessage({ text: err.message || 'حدث خطأ', type: 'error' });
@@ -165,7 +111,7 @@ export default function StreamStudio({ params }: { params: Promise<{ id: string 
     };
 
     if (loading) {
-        return <div className="min-h-screen flex items-center justify-center"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600" /></div>;
+        return <div className="min-h-screen flex items-center justify-center bg-slate-950"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600" /></div>;
     }
 
     const LIVEKIT_URL = process.env.NEXT_PUBLIC_LIVEKIT_URL || 'wss://alshateracademy-w7j40mk4.livekit.cloud';
@@ -193,7 +139,7 @@ export default function StreamStudio({ params }: { params: Promise<{ id: string 
                         className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-bold transition-colors ${showChat ? 'bg-teal-600 text-white' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}
                     >
                         <MessageSquare size={15} />
-                        الشات
+                        المحادثة
                     </button>
                 </div>
             </div>
@@ -205,32 +151,16 @@ export default function StreamStudio({ params }: { params: Promise<{ id: string 
             )}
 
             {/* Main content */}
-            <div className="flex flex-1 overflow-hidden">
-
-                {/* Chat sidebar */}
-                {showChat && (
-                    <div className="w-72 shrink-0 flex flex-col border-r border-slate-800 overflow-hidden">
-                        {liveKitToken ? (
-                            <LiveKitRoom token={liveKitToken} serverUrl={LIVEKIT_URL} connect={true} audio={false} video={false}>
-                                <ChatPanel onClose={() => setShowChat(false)} />
-                            </LiveKitRoom>
-                        ) : (
-                            <div className="flex flex-col h-full bg-slate-900 p-4 items-center justify-center text-slate-500 gap-2">
-                                <MessageSquare size={32} className="opacity-30" />
-                                <p className="text-xs text-center">افتح الغرفة لتفعيل الشات</p>
-                            </div>
-                        )}
-                    </div>
-                )}
+            <div className="flex flex-1 overflow-hidden relative">
 
                 {/* Center: Video + Controls */}
                 <div className="flex-1 flex flex-col overflow-hidden">
                     {/* LiveKit video */}
-                    <div className="flex-1 bg-black relative overflow-hidden">
+                    <div className="flex-1 bg-black relative overflow-hidden flex items-center justify-center">
                         {liveKitToken ? (
                             <LiveKitRoom
-                                video={true}
-                                audio={true}
+                                video={false} // Teacher uses OBS, no local camera capture!
+                                audio={false}
                                 token={liveKitToken}
                                 serverUrl={LIVEKIT_URL}
                                 data-lk-theme="default"
@@ -241,7 +171,7 @@ export default function StreamStudio({ params }: { params: Promise<{ id: string 
                         ) : (
                             <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-600 space-y-4">
                                 <MonitorPlay size={64} className="opacity-30" />
-                                <p className="font-bold text-slate-500">افتح الغرفة لبدء البث</p>
+                                <p className="font-bold text-slate-500">افتح الغرفة لبدء البث عبر OBS</p>
                             </div>
                         )}
                     </div>
@@ -263,11 +193,11 @@ export default function StreamStudio({ params }: { params: Promise<{ id: string 
                             {!ingressData ? (
                                 <button
                                     onClick={generateOBSKeys}
-                                    disabled={submitting}
-                                    className="w-full flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 text-white py-3 rounded-xl font-bold transition-all border border-slate-700"
+                                    disabled={submitting || !isLive}
+                                    className={`w-full flex items-center justify-center gap-2 py-3 rounded-xl font-bold transition-all border ${!isLive ? 'bg-slate-900 text-slate-600 border-slate-800 cursor-not-allowed' : 'bg-slate-800 hover:bg-slate-700 text-white border-slate-700'}`}
                                 >
                                     <Key size={16} />
-                                    إنشاء مفاتيح OBS (Server & Key)
+                                    {isLive ? 'إظهار مفاتيح OBS (Server & Key)' : 'افتح الغرفة أولاً لإظهار المفاتيح'}
                                 </button>
                             ) : (
                                 <div className="grid grid-cols-2 gap-3">
@@ -294,6 +224,22 @@ export default function StreamStudio({ params }: { params: Promise<{ id: string 
                         </div>
                     </div>
                 </div>
+
+                {/* Chat sidebar */}
+                {showChat && (
+                    <div className="w-80 shrink-0 flex flex-col border-r border-slate-800 bg-[#0f0f0f] z-20 shadow-2xl md:relative absolute inset-y-0 right-0">
+                        {liveKitToken ? (
+                            <LiveKitRoom token={liveKitToken} serverUrl={LIVEKIT_URL} connect={true} audio={false} video={false}>
+                                <YouTubeLiveChat onClose={() => setShowChat(false)} />
+                            </LiveKitRoom>
+                        ) : (
+                            <div className="flex flex-col h-full items-center justify-center text-slate-500 gap-2 p-4">
+                                <MessageSquare size={32} className="opacity-30" />
+                                <p className="text-sm text-center">افتح الغرفة لتفعيل المحادثة</p>
+                            </div>
+                        )}
+                    </div>
+                )}
             </div>
         </div>
     );
