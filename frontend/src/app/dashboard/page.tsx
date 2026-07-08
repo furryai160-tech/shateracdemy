@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Users, BookOpen, CreditCard, TrendingUp, Activity, UserPlus, FileCheck, Loader2, Plus, Video, Wallet, ChevronLeft } from 'lucide-react';
+import { Users, BookOpen, TrendingUp, Activity, UserPlus, FileCheck, Loader2, Plus, Video, Wallet, ChevronLeft } from 'lucide-react';
 import { fetchAPI } from '../../lib/api';
 import Link from 'next/link';
 
@@ -127,7 +127,6 @@ export default function DashboardPage() {
                     <div className="bg-white rounded-[1.5rem] border border-slate-200 shadow-sm p-4 flex flex-col gap-3">
                         <ShortcutCard title="إدارة الكورسات" icon={BookOpen} href="/dashboard/courses" color="text-indigo-600" bg="bg-indigo-50" />
                         <ShortcutCard title="متابعة الطلاب" icon={Users} href="/dashboard/students" color="text-blue-600" bg="bg-blue-50" />
-                        <ShortcutCard title="المحفظة والفواتير" icon={CreditCard} href="/dashboard/wallet" color="text-teal-600" bg="bg-teal-50" />
                         <ShortcutCard title="التقارير" icon={TrendingUp} href="/dashboard/analytics" color="text-orange-600" bg="bg-orange-50" />
                     </div>
                 </div>
