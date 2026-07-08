@@ -1,8 +1,8 @@
 'use client';
 
-import { useTracks, VideoTrack, useLocalParticipant, AudioTrack } from '@livekit/components-react';
+import { useTracks, VideoTrack, useLocalParticipant, AudioTrack, useParticipants } from '@livekit/components-react';
 import { Track } from 'livekit-client';
-import { Mic, MicOff, MessageSquare, Radio, Maximize, Minimize } from 'lucide-react';
+import { Mic, MicOff, MessageSquare, Radio, Maximize, Minimize, Users } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 
 export default function CustomLivePlayer({
@@ -25,6 +25,9 @@ export default function CustomLivePlayer({
 
     // Get all audio tracks
     const audioTracks = useTracks([Track.Source.Microphone, Track.Source.ScreenShareAudio, Track.Source.Unknown]).filter(t => t.publication.kind === 'audio');
+
+    const participants = useParticipants();
+    const studentCount = participants.filter(p => p.identity.startsWith('student_')).length;
 
     const { isMicrophoneEnabled, localParticipant } = useLocalParticipant();
 
@@ -92,6 +95,12 @@ export default function CustomLivePlayer({
 
             {/* Floating Top Indicator */}
             <div className="absolute top-4 left-4 z-10 flex gap-2 pointer-events-none">
+                {isTeacher && (
+                    <span className="flex items-center gap-1.5 bg-black/60 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-lg backdrop-blur-sm border border-slate-700/50">
+                        <Users size={14} className="text-indigo-400" />
+                        {studentCount} {studentCount === 1 ? 'طالب' : 'طلاب'}
+                    </span>
+                )}
                 <span className="flex items-center gap-2 bg-red-600/90 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-lg backdrop-blur-sm">
                     <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
                     مباشر

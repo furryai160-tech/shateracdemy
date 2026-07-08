@@ -186,18 +186,16 @@ export default function StreamStudio({ params }: { params: Promise<{ id: string 
             </div>
 
             {/* Chat sidebar */}
-            {showChat && (
-                <div className="w-80 shrink-0 flex flex-col border-r border-slate-800 bg-[#0f0f0f] z-20 shadow-2xl md:relative absolute inset-y-0 right-0">
-                    {liveKitToken ? (
-                        <YouTubeLiveChat onClose={() => setShowChat(false)} />
-                    ) : (
-                        <div className="flex flex-col h-full items-center justify-center text-slate-500 gap-2 p-4">
-                            <MessageSquare size={32} className="opacity-30" />
-                            <p className="text-sm text-center">افتح الغرفة لتفعيل المحادثة</p>
-                        </div>
-                    )}
-                </div>
-            )}
+            <div className={`w-80 shrink-0 flex flex-col border-r border-slate-800 bg-[#0f0f0f] z-20 shadow-2xl md:relative absolute inset-y-0 right-0 ${!showChat ? 'hidden' : ''}`}>
+                {liveKitToken ? (
+                    <YouTubeLiveChat onClose={() => setShowChat(false)} />
+                ) : (
+                    <div className="flex flex-col h-full items-center justify-center text-slate-500 gap-2 p-4">
+                        <MessageSquare size={32} className="opacity-30" />
+                        <p className="text-sm text-center">افتح الغرفة لتفعيل المحادثة</p>
+                    </div>
+                )}
+            </div>
         </div>
     );
 
@@ -244,6 +242,7 @@ export default function StreamStudio({ params }: { params: Promise<{ id: string 
                     serverUrl={LIVEKIT_URL}
                     data-lk-theme="default"
                     className="flex flex-1 overflow-hidden"
+                    style={{ flex: 1, display: 'flex', height: '100%', width: '100%' }}
                 >
                     {renderMainContent()}
                 </LiveKitRoom>

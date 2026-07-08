@@ -182,12 +182,10 @@ export default function StudentLiveRoomPage({ params }: { params: Promise<{ id: 
                             )}
                         </div>
 
-                        {/* Chat Sidebar */}
-                        {showChat && (
-                            <div className="w-full md:w-80 shrink-0 flex flex-col md:border-r border-t md:border-t-0 border-slate-800 bg-[#0f0f0f] z-20 flex-1 md:flex-none">
-                                <YouTubeLiveChat onClose={() => setShowChat(false)} />
-                            </div>
-                        )}
+                        {/* Chat sidebar */}
+                        <div className={`w-full md:w-80 h-[50vh] md:h-auto shrink-0 flex flex-col border-t md:border-t-0 md:border-r border-slate-800 bg-[#0f0f0f] z-20 md:relative absolute inset-0 md:inset-auto mt-auto md:mt-0 transition-transform ${!showChat ? 'hidden' : ''}`}>
+                            <YouTubeLiveChat onClose={() => setShowChat(false)} />
+                        </div>
                     </LiveKitRoom>
                 ) : (
                     <div className="flex-1 flex items-center justify-center text-slate-400 bg-black">
