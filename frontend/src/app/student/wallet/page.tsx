@@ -39,20 +39,11 @@ export default function StudentWalletPage() {
         if (!amount) return;
         setUploading(true);
         try {
-            const token = localStorage.getItem('token');
-            const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
-            const apiUrl = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
-            
-            const res = await fetch(`${apiUrl}/wallet/fawaterk/pay`, {
+            const data = await fetchAPI('/wallet/fawaterk/pay', {
                 method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${token}`,
-                    'Content-Type': 'application/json'
-                },
                 body: JSON.stringify({ amount })
             });
 
-            const data = await res.json();
             if (data.paymentUrl) {
                 // Redirect to Fawaterk payment page where user can select method
                 window.location.href = data.paymentUrl;
