@@ -159,10 +159,11 @@ export default function StudentLiveRoomPage({ params }: { params: Promise<{ id: 
                         serverUrl={liveKitUrl}
                         data-lk-theme="default"
                         style={{ height: '100%', width: '100%', display: 'flex' }}
+                        className="flex-col md:flex-row"
                         onDisconnected={() => setToken('')}
                     >
                         {/* Video Area */}
-                        <div className="flex-1 relative bg-black overflow-hidden">
+                        <div className="flex-1 relative bg-black overflow-hidden min-h-[30vh] md:min-h-0">
                             <VideoConference />
                             
                             {/* Floating Watermark */}
@@ -178,7 +179,7 @@ export default function StudentLiveRoomPage({ params }: { params: Promise<{ id: 
 
                         {/* Chat Sidebar */}
                         {showChat && (
-                            <div className="w-80 shrink-0 flex flex-col border-r border-slate-800 bg-[#0f0f0f] z-20 shadow-2xl md:relative absolute inset-y-0 right-0">
+                            <div className="w-full md:w-80 shrink-0 flex flex-col md:border-r border-t md:border-t-0 border-slate-800 bg-[#0f0f0f] z-20 flex-1 md:flex-none">
                                 <YouTubeLiveChat onClose={() => setShowChat(false)} />
                             </div>
                         )}

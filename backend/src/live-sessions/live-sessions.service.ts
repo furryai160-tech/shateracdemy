@@ -126,7 +126,7 @@ export class LiveSessionsService {
         at.addGrant({
             roomJoin: true,
             room: roomName,
-            canPublish: role === 'publisher',
+            canPublish: true, // Allow students to open mic
             canSubscribe: true,
             canPublishData: true, // للشات
         });
