@@ -2,7 +2,7 @@
 
 import { useTracks, VideoTrack, useLocalParticipant, AudioTrack, useParticipants } from '@livekit/components-react';
 import { Track } from 'livekit-client';
-import { Mic, MicOff, MessageSquare, Radio, Maximize, Minimize, Users } from 'lucide-react';
+import { Mic, MicOff, MessageSquare, Radio, Maximize, Minimize, Users, EyeOff } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 
 export default function CustomLivePlayer({
@@ -16,6 +16,7 @@ export default function CustomLivePlayer({
 }) {
     const containerRef = useRef<HTMLDivElement>(null);
     const [isFullscreen, setIsFullscreen] = useState(false);
+    const [hidePreview, setHidePreview] = useState(false);
     
     // Get all camera and screen share tracks
     const tracks = useTracks([Track.Source.Camera, Track.Source.ScreenShare]);
@@ -65,15 +66,31 @@ export default function CustomLivePlayer({
         >
             {/* Video Renderer */}
             {teacherTracks.length > 0 ? (
-                <div className="relative w-full h-full flex items-center justify-center">
-                    {teacherTracks.map((trackRef) => (
-                        <VideoTrack 
-                            key={trackRef.publication.trackSid}
-                            trackRef={trackRef}
-                            className="w-full h-full object-contain"
-                        />
-                    ))}
-                </div>
+                hidePreview ? (
+                    <div className="flex flex-col items-center justify-center text-slate-500 gap-4 w-full h-full bg-[#0a0a0a]">
+                        <EyeOff size={48} className="text-slate-700" />
+                        <p className="text-base font-bold text-center px-4 leading-relaxed text-slate-400">
+                            تم إخفاء المعاينة لتجنب تكرار الشاشة (تأثير المرايا).<br/>
+                            الطلاب يرون البث الخاص بك بوضوح الآن.
+                        </p>
+                        <button 
+                            onClick={() => setHidePreview(false)}
+                            className="mt-4 px-5 py-2.5 bg-slate-800 hover:bg-slate-700 rounded-xl text-sm text-white font-bold transition-colors shadow-lg border border-slate-700"
+                        >
+                            إظهار المعاينة
+                        </button>
+                    </div>
+                ) : (
+                    <div className="relative w-full h-full flex items-center justify-center">
+                        {teacherTracks.map((trackRef) => (
+                            <VideoTrack 
+                                key={trackRef.publication.trackSid}
+                                trackRef={trackRef}
+                                className="w-full h-full object-contain"
+                            />
+                        ))}
+                    </div>
+                )
             ) : (
                 <div className="flex flex-col items-center justify-center text-slate-500 gap-4">
                     <Radio size={48} className="animate-pulse text-slate-600" />
@@ -138,6 +155,17 @@ export default function CustomLivePlayer({
                     >
                         {isFullscreen ? <Minimize size={22} /> : <Maximize size={22} />}
                     </button>
+
+                    {/* Hide Preview Toggle (Teacher Only) */}
+                    {isTeacher && teacherTracks.length > 0 && !hidePreview && (
+                        <button 
+                            onClick={() => setHidePreview(true)}
+                            title="إخفاء المعاينة (لتجنب التكرار)"
+                            className="p-3 bg-slate-800/80 hover:bg-slate-700 text-slate-300 rounded-full flex items-center justify-center transition-all shadow-lg backdrop-blur-md"
+                        >
+                            <EyeOff size={22} />
+                        </button>
+                    )}
                 </div>
             </div>
         </div>
