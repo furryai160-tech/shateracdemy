@@ -10,10 +10,10 @@ import {
 import Link from 'next/link';
 import {
     LiveKitRoom,
-    VideoConference,
 } from '@livekit/components-react';
 import '@livekit/components-styles';
 import YouTubeLiveChat from '@/components/live/YouTubeLiveChat';
+import CustomLivePlayer from '@/components/live/CustomLivePlayer';
 
 // ─── Main Studio Page ─────────────────────────────────────────────────────────
 export default function StreamStudio({ params }: { params: Promise<{ id: string }> }) {
@@ -166,7 +166,11 @@ export default function StreamStudio({ params }: { params: Promise<{ id: string 
                                 data-lk-theme="default"
                                 style={{ height: '100%', width: '100%' }}
                             >
-                                <VideoConference />
+                                <CustomLivePlayer 
+                                    onToggleChat={() => setShowChat(v => !v)}
+                                    isTeacher={true}
+                                    showChat={showChat}
+                                />
                             </LiveKitRoom>
                         ) : (
                             <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-600 space-y-4">

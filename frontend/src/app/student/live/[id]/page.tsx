@@ -2,10 +2,11 @@
 
 import { use, useState, useEffect, useRef } from 'react';
 import { fetchAPI } from '../../../../lib/api';
-import { LiveKitRoom, VideoConference } from '@livekit/components-react';
+import { LiveKitRoom } from '@livekit/components-react';
 import '@livekit/components-styles';
 import { Loader2, Radio, AlertCircle, CalendarClock } from 'lucide-react';
 import YouTubeLiveChat from '@/components/live/YouTubeLiveChat';
+import CustomLivePlayer from '@/components/live/CustomLivePlayer';
 
 export default function StudentLiveRoomPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = use(params);
@@ -164,7 +165,11 @@ export default function StudentLiveRoomPage({ params }: { params: Promise<{ id: 
                     >
                         {/* Video Area */}
                         <div className="flex-1 relative bg-black overflow-hidden min-h-[30vh] md:min-h-0">
-                            <VideoConference />
+                            <CustomLivePlayer 
+                                onToggleChat={() => setShowChat(v => !v)}
+                                isTeacher={false}
+                                showChat={showChat}
+                            />
                             
                             {/* Floating Watermark */}
                             {user && (
