@@ -63,7 +63,9 @@ export default function ForgotPasswordPage() {
                 <div className="text-center mb-8">
                     <h1 className="text-2xl font-bold mb-2">استعادة كلمة المرور</h1>
                     <p className="text-slate-500 dark:text-slate-400">
-                        {!isSubmitted ? 'أدخل بريدك الإلكتروني ليصلك كود الاستعادة' : 'أدخل الكود الذي وصلك وكلمة المرور الجديدة'}
+                        {!isSubmitted 
+                            ? 'أدخل بريدك الإلكتروني ليصلك كود الاستعادة' 
+                            : 'تحقق من بريدك الإلكتروني — تم إرسال الكود إليه'}
                     </p>
                 </div>
 
@@ -95,8 +97,11 @@ export default function ForgotPasswordPage() {
                 ) : (
                     <form onSubmit={handleReset} className="space-y-6" dir="rtl">
                         <div className="text-center bg-green-50 dark:bg-green-900/20 p-4 rounded-xl border border-green-200 dark:border-green-800 mb-6">
-                            <p className="text-green-700 dark:text-green-300 text-sm">
-                                تم إرسال كود الاستعادة إلى رقم الواتساب الخاص بك والمرتبط بهذا الحساب.
+                            <p className="text-green-700 dark:text-green-300 text-sm font-medium mb-1">
+                                ✅ تم إرسال كود الاستعادة!
+                            </p>
+                            <p className="text-green-600 dark:text-green-400 text-xs">
+                                📧 تحقق من بريدك الإلكتروني (راجع مجلد Spam إذا لم يصل)
                             </p>
                         </div>
                         

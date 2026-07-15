@@ -3,12 +3,14 @@ import { Controller, Post, Body, UseGuards, Request, Get, UnauthorizedException,
 import { AuthService } from './auth.service';
 import { AuthGuard } from '@nestjs/passport';
 import { WhatsappService } from '../whatsapp/whatsapp.service';
+import { EmailService } from '../email/email.service';
 
 @Controller('auth')
 export class AuthController {
     constructor(
         private authService: AuthService,
-        private whatsappService: WhatsappService
+        private whatsappService: WhatsappService,
+        private emailService: EmailService,
     ) { }
 
     @Post('forgot-password')
@@ -17,14 +19,21 @@ export class AuthController {
         
         const result = await this.authService.requestPasswordReset(body.email);
         
-        if (result.otp && result.phone) {
-            const message = `🔒 *أكاديمية الشاطر - استعادة كلمة المرور*\n\nكود الاستعادة الخاص بك هو:\n\n*${result.otp}*\n\nهذا الكود صالح لمدة 15 دقيقة فقط. \nلا تشارك هذا الكود مع أحد.`;
-            // Attempt to send whatsapp message. 
-            // We do not wait or fail if whatsapp is disconnected so it doesn't break the UI.
-            this.whatsappService.sendMessageToParent(result.phone, message).catch(err => console.log('WhatsApp send error during forgot-password', err));
+        if (result.otp) {
+            const otpMessage = `🔒 *أكاديمية الشاطر - استعادة كلمة المرور*\n\nكود الاستعادة الخاص بك هو:\n\n*${result.otp}*\n\nهذا الكود صالح لمدة 15 دقيقة فقط. \nلا تشارك هذا الكود مع أحد.`;
+
+            // 1️⃣ حاول الواتساب
+            if (result.phone) {
+                this.whatsappService.sendMessageToParent(result.phone, otpMessage)
+                    .catch(err => console.log('⚠️ WhatsApp send error during forgot-password', err));
+            }
+
+            // 2️⃣ بعت على الإيميل (دايماً يشتغل)
+            this.emailService.sendOtpEmail(body.email, result.otp, result.name)
+                .catch(err => console.log('⚠️ Email send error during forgot-password', err));
         }
         
-        return { message: 'تم إرسال كود الاستعادة' };
+        return { message: 'تم إرسال كود الاستعادة على بريدك الإلكتروني والواتساب' };
     }
 
     @Post('reset-password')

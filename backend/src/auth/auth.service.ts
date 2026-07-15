@@ -69,7 +69,7 @@ export class AuthService {
         const otp = Math.floor(100000 + Math.random() * 900000).toString();
         this.otpStore.set(otp, { email: user.email, expiresAt: Date.now() + 15 * 60 * 1000 });
 
-        return { otp, phone: user.phone }; // OTP is returned here for the controller to dispatch
+        return { otp, phone: user.phone, name: user.name }; // OTP is returned here for the controller to dispatch
     }
 
     async resetPassword(email: string, otp: string, newPassword: string) {
