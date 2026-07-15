@@ -12,15 +12,13 @@ async function bootstrap() {
     const allowedOrigins = [
       'https://www.alshateracademy.com',
       'https://alshateracademy.com',
-      'https://shateracdemy1.vercel.app'
+      'http://localhost:3000',
     ];
 
     const origin = req.headers.origin || '';
     const isSubdomain = /\.alshateracademy\.com$/.test(origin);
-    const isLocalhost = /^http:\/\/localhost:\d+$/.test(origin);
-    const isVercel = /\.vercel\.app$/.test(origin);
 
-    if (allowedOrigins.includes(origin) || isSubdomain || isLocalhost || isVercel) {
+    if (allowedOrigins.includes(origin) || isSubdomain) {
       res.setHeader('Access-Control-Allow-Origin', origin);
     }
 

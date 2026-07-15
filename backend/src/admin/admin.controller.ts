@@ -1,5 +1,5 @@
 
-import { Controller, Get, Post, Body, UseGuards, Query, Param, Req, Delete, ForbiddenException } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Body, UseGuards, Query, Param, Req, Delete, ForbiddenException } from '@nestjs/common';
 import { AdminService } from './admin.service';
 import { AuthGuard } from '@nestjs/passport';
 import { RolesGuard } from '../common/guards/roles.guard';
@@ -29,6 +29,18 @@ export class AdminController {
     @Delete('users/:id')
     deleteUser(@Param('id') id: string, @Req() req: any) {
         return this.adminService.deleteUser(id, req.user);
+    }
+
+    @Patch('users/:id/change-password')
+    changeUserPassword(
+        @Param('id') id: string,
+        @Body('newPassword') newPassword: string,
+        @Req() req: any
+    ) {
+        if (!newPassword || newPassword.length < 6) {
+            throw new ForbiddenException('كلمة المرور يجب أن تكون 6 أحرف على الأقل');
+        }
+        return this.adminService.changeUserPassword(id, newPassword, req.user);
     }
 
     @Get('courses')

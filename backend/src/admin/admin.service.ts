@@ -157,6 +157,23 @@ export class AdminService {
         });
     }
 
+    async changeUserPassword(userId: string, newPassword: string, currentUser?: any) {
+        const user = await this.prisma.user.findUnique({ where: { id: userId } });
+        if (!user) {
+            throw new BadRequestException('المستخدم غير موجود');
+        }
+        // Teachers can only change passwords within their own tenant
+        if (currentUser?.role === 'TEACHER' && user.tenantId !== currentUser.tenantId) {
+            throw new BadRequestException('غير مسموح لك بتغيير باسورد هذا المستخدم');
+        }
+        const hashedPassword = await bcrypt.hash(newPassword, 10);
+        await this.prisma.user.update({
+            where: { id: userId },
+            data: { password: hashedPassword },
+        });
+        return { message: `تم تغيير كلمة المرور لـ "${user.name || user.email}" بنجاح` };
+    }
+
     async getAllCourses(currentUser?: any) {
         const where: any = {};
 

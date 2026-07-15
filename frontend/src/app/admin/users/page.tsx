@@ -4,7 +4,7 @@
 import { useState, useEffect } from 'react';
 import {
     Search, UserPlus, Filter, MoreVertical,
-    Trash, Edit, Shield, Mail, Loader2, ChevronDown, MessageCircle
+    Trash, Edit, Shield, Mail, Loader2, ChevronDown, MessageCircle, KeyRound
 } from 'lucide-react';
 import { fetchAPI } from '../../../lib/api';
 
@@ -58,6 +58,30 @@ export default function AdminUsersPage() {
         gradeLevel: 'SECONDARY'
     });
     const [submitting, setSubmitting] = useState(false);
+
+    // Change Password Modal State
+    const [changePwModal, setChangePwModal] = useState<{ open: boolean; user: any | null }>({ open: false, user: null });
+    const [newPassword, setNewPassword] = useState('');
+    const [changingPw, setChangingPw] = useState(false);
+
+    const handleChangePassword = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!changePwModal.user) return;
+        setChangingPw(true);
+        try {
+            const res = await fetchAPI(`/admin/users/${changePwModal.user.id}/change-password`, {
+                method: 'PATCH',
+                body: JSON.stringify({ newPassword })
+            });
+            alert(res.message || 'تم تغيير كلمة المرور بنجاح');
+            setChangePwModal({ open: false, user: null });
+            setNewPassword('');
+        } catch (error: any) {
+            alert(error.message || 'فشل تغيير كلمة المرور');
+        } finally {
+            setChangingPw(false);
+        }
+    };
 
     const handleCreateUser = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -249,6 +273,13 @@ export default function AdminUsersPage() {
                                                                 <Edit size={16} />
                                                             </button>
                                                             <button
+                                                                onClick={() => { setChangePwModal({ open: true, user }); setNewPassword(''); }}
+                                                                className="p-2 text-slate-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/20 rounded-lg transition-colors"
+                                                                title="تغيير كلمة المرور"
+                                                            >
+                                                                <KeyRound size={16} />
+                                                            </button>
+                                                            <button
                                                                 onClick={() => handleSendWelcome(user)}
                                                                 className="p-2 text-slate-400 hover:text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20 rounded-lg transition-colors"
                                                                 title="إرسال رسالة ترحيب عبر الواتساب"
@@ -264,6 +295,7 @@ export default function AdminUsersPage() {
                                                             </button>
                                                         </div>
                                                     </td>
+
                                                 </tr>
                                             ))}
                                         </tbody>
@@ -348,6 +380,55 @@ export default function AdminUsersPage() {
                                     className="flex-1 py-2.5 bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700 flex justify-center items-center gap-2 transition-colors disabled:opacity-70"
                                 >
                                     {submitting ? <Loader2 className="animate-spin" size={18} /> : 'إنشاء المستخدم'}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+
+            {/* Change Password Modal */}
+            {changePwModal.open && changePwModal.user && (
+                <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+                    <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden" dir="rtl">
+                        <div className="p-5 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-amber-50 dark:bg-amber-900/20">
+                            <div className="flex items-center gap-2">
+                                <KeyRound className="text-amber-600" size={20} />
+                                <h3 className="text-lg font-bold text-slate-800 dark:text-white">تغيير كلمة المرور</h3>
+                            </div>
+                            <button onClick={() => setChangePwModal({ open: false, user: null })} className="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+                        </div>
+                        <form onSubmit={handleChangePassword} className="p-6 space-y-4">
+                            <div className="bg-slate-50 dark:bg-slate-800 rounded-xl p-3 text-sm text-slate-600 dark:text-slate-300">
+                                المستخدم: <span className="font-bold text-slate-800 dark:text-white">{changePwModal.user.name || changePwModal.user.email}</span>
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium mb-1.5 text-slate-700 dark:text-slate-300">كلمة المرور الجديدة</label>
+                                <input
+                                    type="password"
+                                    required
+                                    minLength={6}
+                                    className="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none transition-all"
+                                    placeholder="أدخل كلمة مرور جديدة (6 أحرف على الأقل)"
+                                    value={newPassword}
+                                    onChange={(e) => setNewPassword(e.target.value)}
+                                    autoFocus
+                                />
+                            </div>
+                            <div className="pt-2 flex gap-3">
+                                <button
+                                    type="button"
+                                    onClick={() => setChangePwModal({ open: false, user: null })}
+                                    className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                                >
+                                    إلغاء
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={changingPw}
+                                    className="flex-1 py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-bold flex justify-center items-center gap-2 transition-colors disabled:opacity-70"
+                                >
+                                    {changingPw ? <Loader2 className="animate-spin" size={18} /> : <><KeyRound size={16} /> حفظ كلمة المرور</>}
                                 </button>
                             </div>
                         </form>

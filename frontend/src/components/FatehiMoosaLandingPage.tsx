@@ -3,8 +3,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-    BookOpen, Search, PlayCircle, Star, Users, ChevronLeft, 
+import {
+    BookOpen, Search, PlayCircle, Star, Users, ChevronLeft,
     Award, BookMarked, ScrollText, CheckCircle2, Moon, LibraryBig, MessageCircle,
     Copy, Check, Sparkles, AlertCircle,
     Volume2, Compass, RefreshCw
@@ -54,20 +54,20 @@ const GRADES = [
 ];
 
 const FEATURES = [
-    { 
-        icon: <BookMarked className="w-8 h-8 text-amber-400" />, 
-        title: "مناهج أزهرية متكاملة", 
-        desc: "شرح شامل لجميع العلوم الشرعية المقررة على طلاب الأزهر الشريف بمختلف المذاهب الفقهية الأربعة مع تبسيط الاستدلال." 
+    {
+        icon: <BookMarked className="w-8 h-8 text-amber-400" />,
+        title: "مناهج أزهرية متكاملة",
+        desc: "شرح شامل لجميع العلوم الشرعية المقررة على طلاب الأزهر الشريف بمختلف المذاهب الفقهية الأربعة مع تبسيط الاستدلال."
     },
-    { 
-        icon: <ScrollText className="w-8 h-8 text-amber-400" />, 
-        title: "تأصيل شرعي وتيسير فقهي", 
-        desc: "نربط فروع الفقه بأصولها بأسلوب تعليمي حديث يجمع بين الرصانة العلمية والسهولة التوضيحية لضمان رسوخ الفهم." 
+    {
+        icon: <ScrollText className="w-8 h-8 text-amber-400" />,
+        title: "تأصيل شرعي وتيسير فقهي",
+        desc: "نربط فروع الفقه بأصولها بأسلوب تعليمي حديث يجمع بين الرصانة العلمية والسهولة التوضيحية لضمان رسوخ الفهم."
     },
-    { 
-        icon: <CheckCircle2 className="w-8 h-8 text-amber-400" />, 
-        title: "تدريب مستمر وامتحانات مكثفة", 
-        desc: "تطبيقات ونماذج تحاكي تماماً امتحانات الشهادة الثانوية والإعدادية الأزهرية لتمكين الطلاب من نيل الدرجة النهائية." 
+    {
+        icon: <CheckCircle2 className="w-8 h-8 text-amber-400" />,
+        title: "تدريب مستمر وامتحانات مكثفة",
+        desc: "تطبيقات ونماذج تحاكي تماماً امتحانات الشهادة الثانوية والإعدادية الأزهرية لتمكين الطلاب من نيل الدرجة النهائية."
     },
 ];
 
@@ -175,10 +175,10 @@ export default function FatehiMoosaLandingPage({ tenant, subdomain }: { tenant: 
         }
 
         const quote = currentQuote;
-        
+
         // Use real Mp3 URL (like Alafasy Quran recitation) or Google TTS for high-quality Arabic pronunciation
         const audioUrl = quote.audioUrl || `https://translate.google.com/translate_tts?ie=UTF-8&tl=ar&client=tw-ob&q=${encodeURIComponent(quote.text)}`;
-        
+
         try {
             const audio = new Audio(audioUrl);
             audio.onplay = () => setIsPlayingSound(true);
@@ -249,7 +249,8 @@ export default function FatehiMoosaLandingPage({ tenant, subdomain }: { tenant: 
     return (
         <div className="min-h-screen bg-[#031410] font-sans text-emerald-50 selection:bg-amber-500/30 overflow-x-hidden" dir="rtl">
             {/* Inject Google Fonts */}
-            <style dangerouslySetInnerHTML={{ __html: `
+            <style dangerouslySetInnerHTML={{
+                __html: `
                 @import url('https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400;1,700&family=Cairo:wght@200..1000&family=Tajawal:wght@200..900&display=swap');
                 
                 .font-amiri {
@@ -303,7 +304,7 @@ export default function FatehiMoosaLandingPage({ tenant, subdomain }: { tenant: 
             {/* Premium Hero Section */}
             <header className="relative pt-32 pb-20 lg:pt-56 lg:pb-40 overflow-hidden arabesque-bg bg-blend-overlay opacity-95">
                 <div className="absolute inset-0 bg-gradient-to-b from-emerald-950/40 via-[#031410] to-[#031410] z-0"></div>
-                
+
                 {/* Glowing Orbs */}
                 <div className="absolute top-[10%] right-[10%] w-[500px] h-[500px] rounded-full bg-emerald-600/10 blur-[150px] mix-blend-screen pointer-events-none"></div>
                 <div className="absolute bottom-[10%] left-[5%] w-[600px] h-[600px] rounded-full bg-amber-500/5 blur-[150px] mix-blend-screen pointer-events-none"></div>
@@ -319,13 +320,13 @@ export default function FatehiMoosaLandingPage({ tenant, subdomain }: { tenant: 
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
                     <div className="flex flex-col lg:flex-row items-center gap-16">
                         {/* Text Content */}
-                        <motion.div 
+                        <motion.div
                             className="w-full lg:w-3/5 text-center lg:text-right"
                             initial={{ opacity: 0, x: 50 }}
                             animate={{ opacity: 1, x: 0 }}
                             transition={{ duration: 0.8, ease: "easeOut" }}
                         >
-                            <motion.div 
+                            <motion.div
                                 initial={{ opacity: 0, scale: 0.8 }}
                                 animate={{ opacity: 1, scale: 1 }}
                                 transition={{ delay: 0.3 }}
@@ -333,18 +334,18 @@ export default function FatehiMoosaLandingPage({ tenant, subdomain }: { tenant: 
                             >
                                 <Award size={18} className="text-amber-500" /> البوابة الذهبية لطلاب الأزهر الشريف
                             </motion.div>
-                            
+
                             <h2 className="text-4xl lg:text-7xl font-bold font-amiri mb-8 leading-[1.3] text-white">
-                                تفقه في دينك مع <br/>
+                                تفقه في دينك مع <br />
                                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-amber-400 to-amber-200 drop-shadow-[0_0_20px_rgba(245,158,11,0.25)]">
                                     الأستاذ فتحي موسى
                                 </span>
                             </h2>
-                            
+
                             <p className="text-lg sm:text-xl text-emerald-100/90 mb-10 leading-relaxed font-tajawal max-w-2xl mx-auto lg:mx-0 font-medium">
                                 رحلتك لإتقان علوم الشريعة وتأصيل العقيدة والفقه والمواريث بأرقى أسلوب تعليمي أزهري. شروحات مفصلة، تطبيقات عملية، وخبرة أكاديمية طويلة تضمن لك الدرجة النهائية.
                             </p>
-                            
+
                             <div className="flex flex-col sm:flex-row gap-5 justify-center lg:justify-start font-tajawal">
                                 <a href="#courses" className="relative group px-8 py-4 bg-gradient-to-r from-amber-500 to-amber-600 text-[#031410] font-black text-lg rounded-2xl transition-all hover:scale-105 shadow-[0_0_30px_rgba(245,158,11,0.25)] overflow-hidden">
                                     <span className="relative z-10 flex items-center justify-center gap-2">تصفح المناهج والكتب <ChevronLeft size={20} /></span>
@@ -352,9 +353,9 @@ export default function FatehiMoosaLandingPage({ tenant, subdomain }: { tenant: 
                                 </a>
                                 <div className="flex items-center gap-4 px-6 py-4 bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl">
                                     <div className="flex -space-x-3 -space-x-reverse">
-                                        {[1,2,3,4].map(i => (
+                                        {[1, 2, 3, 4].map(i => (
                                             <div key={i} className={`w-10 h-10 rounded-full border-2 border-[#031410] bg-emerald-700 flex items-center justify-center overflow-hidden shadow-lg`}>
-                                                <img src={`https://i.pravatar.cc/100?img=${i+25}`} alt="Student" className="w-full h-full object-cover" />
+                                                <img src={`https://i.pravatar.cc/100?img=${i + 25}`} alt="Student" className="w-full h-full object-cover" />
                                             </div>
                                         ))}
                                     </div>
@@ -367,7 +368,7 @@ export default function FatehiMoosaLandingPage({ tenant, subdomain }: { tenant: 
                         </motion.div>
 
                         {/* Image Showcase */}
-                        <motion.div 
+                        <motion.div
                             className="w-full lg:w-2/5 relative"
                             initial={{ opacity: 0, x: -50 }}
                             animate={{ opacity: 1, x: 0 }}
@@ -376,15 +377,15 @@ export default function FatehiMoosaLandingPage({ tenant, subdomain }: { tenant: 
                             <div className="relative rounded-[2.5rem] overflow-hidden p-1.5">
                                 {/* Gold glowing border */}
                                 <div className="absolute inset-0 bg-gradient-to-br from-amber-400 via-emerald-600 to-[#031410] opacity-40 animate-pulse rounded-[2.5rem]"></div>
-                                
+
                                 <div className="relative bg-[#05261e] rounded-[2.4rem] overflow-hidden aspect-[4/5] shadow-2xl">
-                                    <img 
-                                        src="/fathy-moosa.jpg" 
-                                        alt="الأستاذ فتحي موسى" 
-                                        className="w-full h-full object-cover object-top opacity-95 transition-all duration-700 hover:scale-[1.03]" 
+                                    <img
+                                        src="/fathy-moosa.jpg"
+                                        alt="الأستاذ فتحي موسى"
+                                        className="w-full h-full object-cover object-top opacity-95 transition-all duration-700 hover:scale-[1.03]"
                                     />
                                     <div className="absolute inset-0 bg-gradient-to-t from-[#031410] via-[#031410]/40 to-transparent"></div>
-                                    
+
                                     {/* Overlay Badge */}
                                     <div className="absolute bottom-8 right-8 left-8">
                                         <div className="bg-[#031410]/95 backdrop-blur-2xl border border-amber-500/20 p-6 rounded-2xl shadow-2xl">
@@ -401,10 +402,10 @@ export default function FatehiMoosaLandingPage({ tenant, subdomain }: { tenant: 
                                     </div>
                                 </div>
                             </div>
-                            
+
                             {/* Floating Curriculums Stats */}
-                            <motion.div 
-                                animate={{ y: [0, -15, 0] }} 
+                            <motion.div
+                                animate={{ y: [0, -15, 0] }}
                                 transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
                                 className="absolute -left-6 top-20 bg-[#05261e]/90 backdrop-blur-xl border border-amber-500/10 p-4 rounded-2xl shadow-2xl items-center gap-4 hidden sm:flex font-tajawal"
                             >
@@ -425,7 +426,7 @@ export default function FatehiMoosaLandingPage({ tenant, subdomain }: { tenant: 
             <section className="relative py-24 bg-[#020e0b] border-t border-b border-amber-500/5">
                 <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-emerald-950/20 via-transparent to-transparent pointer-events-none"></div>
                 <div className="max-w-3xl mx-auto px-4 sm:px-6 relative z-10 text-center">
-                    
+
                     <div>
                         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/10 text-amber-400 font-bold text-sm mb-6 border border-amber-500/20 font-tajawal">
                             <Compass className="w-4 h-4" /> قبسات ونفحات إيمانية
@@ -438,20 +439,20 @@ export default function FatehiMoosaLandingPage({ tenant, subdomain }: { tenant: 
 
                     <div className="bg-[#031410] border border-amber-500/10 rounded-3xl p-8 relative overflow-hidden shadow-2xl text-right">
                         <div className="absolute top-0 left-0 w-24 h-24 bg-amber-500/5 rounded-br-full pointer-events-none"></div>
-                        
+
                         <div className="flex justify-between items-center mb-6">
                             <span className="px-4 py-1 rounded-full bg-emerald-500/10 text-emerald-400 font-bold text-xs font-tajawal border border-emerald-500/20">
                                 {currentQuote.type}
                             </span>
                             <div className="flex gap-2">
-                                <button 
+                                <button
                                     onClick={handlePlayAudio}
                                     className="w-10 h-10 rounded-xl bg-white/5 hover:bg-white/10 text-emerald-400 hover:text-white flex items-center justify-center transition-all border border-white/5"
                                     title="استماع للآية/الحديث"
                                 >
                                     <Volume2 className={`w-5 h-5 ${isPlayingSound ? 'animate-bounce' : ''}`} />
                                 </button>
-                                <button 
+                                <button
                                     onClick={() => handleCopyQuote(currentQuote.text, currentQuote.source)}
                                     className="w-10 h-10 rounded-xl bg-white/5 hover:bg-white/10 text-amber-400 hover:text-white flex items-center justify-center transition-all border border-white/5"
                                     title="نسخ النص"
@@ -481,7 +482,7 @@ export default function FatehiMoosaLandingPage({ tenant, subdomain }: { tenant: 
                         </div>
 
                         <div className="mt-8 flex justify-center">
-                            <button 
+                            <button
                                 onClick={() => {
                                     if (activeAudioRef.current) {
                                         activeAudioRef.current.pause();
@@ -512,7 +513,7 @@ export default function FatehiMoosaLandingPage({ tenant, subdomain }: { tenant: 
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                         {FEATURES.map((feat, idx) => (
-                            <motion.div 
+                            <motion.div
                                 key={idx}
                                 initial={{ opacity: 0, y: 20 }}
                                 whileInView={{ opacity: 1, y: 0 }}
@@ -546,7 +547,7 @@ export default function FatehiMoosaLandingPage({ tenant, subdomain }: { tenant: 
                     <div className="flex flex-col lg:flex-row gap-6">
                         <div className="flex-1 relative">
                             <Search className="absolute right-4 top-4 text-emerald-400/50 w-6 h-6" />
-                            <input 
+                            <input
                                 type="text"
                                 placeholder="ابحث عن مادة أو كورس شرعي..."
                                 className="w-full pr-14 pl-4 py-4 bg-[#031410]/80 border border-white/5 rounded-2xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-all text-white placeholder-emerald-100/30 text-lg"
@@ -555,7 +556,7 @@ export default function FatehiMoosaLandingPage({ tenant, subdomain }: { tenant: 
                             />
                         </div>
                         <div className="w-full lg:w-80">
-                            <select 
+                            <select
                                 className="w-full px-5 py-4 bg-[#031410]/80 border border-white/5 rounded-2xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none text-white text-lg font-bold appearance-none cursor-pointer"
                                 value={activeGrade}
                                 onChange={(e) => setActiveGrade(e.target.value)}
@@ -576,11 +577,10 @@ export default function FatehiMoosaLandingPage({ tenant, subdomain }: { tenant: 
                                 <button
                                     key={subj.id}
                                     onClick={() => setActiveSubject(subj.id)}
-                                    className={`px-6 py-2.5 rounded-xl font-bold text-sm transition-all duration-300 ${
-                                        activeSubject === subj.id 
-                                        ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-[#031410] shadow-[0_0_15px_rgba(245,158,11,0.4)] scale-105' 
+                                    className={`px-6 py-2.5 rounded-xl font-bold text-sm transition-all duration-300 ${activeSubject === subj.id
+                                        ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-[#031410] shadow-[0_0_15px_rgba(245,158,11,0.4)] scale-105'
                                         : 'bg-white/5 text-emerald-100/70 hover:bg-white/10 border border-white/5 hover:border-white/10'
-                                    }`}
+                                        }`}
                                 >
                                     {subj.name}
                                 </button>
@@ -605,7 +605,7 @@ export default function FatehiMoosaLandingPage({ tenant, subdomain }: { tenant: 
                         </div>
                         <h3 className="text-2xl font-bold text-white mb-3">لا توجد كورسات مطابقة حالياً</h3>
                         <p className="text-emerald-100/50 text-lg font-cairo">لم نعثر على ما يطابق بحثك، جرب تغيير اختياراتك الفقهية أو الدراسية.</p>
-                        <button 
+                        <button
                             onClick={() => { setActiveSubject('all'); setActiveGrade('all'); setSearchQuery(''); }}
                             className="mt-8 px-8 py-3 bg-white/5 text-white font-bold rounded-xl hover:bg-white/10 border border-white/10 transition-colors"
                         >
@@ -627,20 +627,20 @@ export default function FatehiMoosaLandingPage({ tenant, subdomain }: { tenant: 
                                 >
                                     <div className="relative aspect-[4/3] overflow-hidden">
                                         <div className="absolute inset-0 bg-[#031410] animate-pulse"></div>
-                                        <img 
-                                            src={course.thumbnail || 'https://images.unsplash.com/photo-1585036156171-384164a8c675?q=80&w=2070&auto=format&fit=crop'} 
+                                        <img
+                                            src={course.thumbnail || 'https://images.unsplash.com/photo-1585036156171-384164a8c675?q=80&w=2070&auto=format&fit=crop'}
                                             alt={course.title}
                                             className="relative z-10 w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 opacity-90 group-hover:opacity-100 mix-blend-luminosity group-hover:mix-blend-normal"
                                         />
                                         <div className="absolute inset-0 bg-gradient-to-t from-[#05261e] via-[#05261e]/50 to-transparent z-10"></div>
-                                        
+
                                         {/* Subject Badge */}
                                         {course.subject && (
                                             <div className="absolute top-5 right-5 z-20 px-4 py-1.5 bg-amber-500 text-[#031410] text-xs font-black rounded-full shadow-lg">
                                                 {course.subject}
                                             </div>
                                         )}
-                                        
+
                                         {/* Price Tag */}
                                         <div className="absolute bottom-5 right-5 z-20 flex items-center gap-2">
                                             <div className="bg-[#031410]/90 backdrop-blur-md border border-amber-500/20 text-amber-400 font-black text-xl px-4 py-2 rounded-xl shadow-2xl font-cairo">
@@ -656,7 +656,7 @@ export default function FatehiMoosaLandingPage({ tenant, subdomain }: { tenant: 
                                         <p className="text-emerald-100/80 text-sm mb-8 line-clamp-3 leading-relaxed grow font-medium font-cairo">
                                             {course.description || 'دورة شاملة لشرح وتأصيل مواد العلوم الشرعية لطلاب الأزهر الشريف مع المذكرات والتدريبات العملية.'}
                                         </p>
-                                        
+
                                         <div className="flex items-center justify-between pt-5 border-t border-white/5 mb-8 text-xs sm:text-sm">
                                             <div className="flex items-center gap-2 text-amber-400/80 font-bold">
                                                 <PlayCircle size={18} />
@@ -667,8 +667,8 @@ export default function FatehiMoosaLandingPage({ tenant, subdomain }: { tenant: 
                                                 <span>متاح للتسجيل</span>
                                             </div>
                                         </div>
-                                        
-                                        <Link 
+
+                                        <Link
                                             href={`/login?redirect=/student/courses/${course.id}`}
                                             className="w-full py-4 bg-white/5 hover:bg-gradient-to-r hover:from-amber-500 hover:to-amber-600 text-white hover:text-[#031410] font-black rounded-xl text-center transition-all duration-300 flex justify-center items-center gap-2 border border-white/10 hover:border-amber-500"
                                         >
@@ -687,10 +687,10 @@ export default function FatehiMoosaLandingPage({ tenant, subdomain }: { tenant: 
             {/* Premium Multi-Column Footer */}
             <footer className="relative bg-[#010907] pt-24 pb-8 border-t border-emerald-900/30 overflow-hidden font-tajawal">
                 <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/arabesque.png')] opacity-[0.02] mix-blend-overlay pointer-events-none"></div>
-                
+
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-12 lg:gap-20 mb-16 text-right">
-                        
+
                         {/* Column 1: About */}
                         <div>
                             <div className="flex items-center gap-3 mb-6">
@@ -735,9 +735,9 @@ export default function FatehiMoosaLandingPage({ tenant, subdomain }: { tenant: 
                             <p className="text-emerald-100/60 text-sm mb-6 leading-relaxed font-cairo">
                                 فريق الإشراف والمتابعة العلمي جاهز للرد على أسئلة الطلاب وحل استفساراتهم التقنية على مدار الساعة.
                             </p>
-                            <a 
-                                href="https://wa.me/201066898007" 
-                                target="_blank" 
+                            <a
+                                href="https://wa.me/201066898007"
+                                target="_blank"
                                 rel="noreferrer"
                                 className="flex items-center gap-4 bg-emerald-500/5 border border-emerald-500/10 hover:bg-emerald-500/15 hover:border-emerald-500/30 transition-colors p-4 rounded-2xl group"
                             >
