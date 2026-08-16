@@ -17,6 +17,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     const router = useRouter();
     const [authChecked, setAuthChecked] = useState(false);
     const [authorized, setAuthorized] = useState(false);
+    const [currentUser, setCurrentUser] = useState<any>(null);
 
     useEffect(() => {
         const token = localStorage.getItem('token');
@@ -29,10 +30,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
         try {
             const user = JSON.parse(userRaw);
-            if (user?.role !== 'SUPER_ADMIN') {
+            if (user?.role !== 'SUPER_ADMIN' && user?.role !== 'EMPLOYEE') {
                 router.replace('/login');
                 return;
             }
+            setCurrentUser(user);
             setAuthorized(true);
         } catch {
             router.replace('/login');
@@ -154,11 +156,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
                     <div className="flex items-center gap-4">
                         <div className="text-right hidden md:block">
-                            <p className="text-sm font-bold text-slate-800">المدير العام</p>
-                            <p className="text-xs font-medium text-slate-500 mt-0.5">Super Admin</p>
+                            <p className="text-sm font-bold text-slate-800">{currentUser?.name || 'المدير العام'}</p>
+                            <p className="text-xs font-medium text-slate-500 mt-0.5">
+                                {currentUser?.role === 'SUPER_ADMIN' ? 'المدير العام (Super Admin)' : 'فريق العمل (Staff)'}
+                            </p>
                         </div>
                         <div className="w-11 h-11 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold text-lg border-2 border-indigo-200 shadow-inner">
-                            A
+                            {currentUser?.name?.[0] || 'A'}
                         </div>
                     </div>
                 </header>
