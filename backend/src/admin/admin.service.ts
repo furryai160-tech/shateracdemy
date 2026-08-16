@@ -24,9 +24,8 @@ export class AdminService {
             };
         }
 
-        // For SUPER_ADMIN: count students and teachers separately
-        // For TEACHER: totalUsers = their students only
         const isTeacher = currentUser && currentUser.role === 'TEACHER';
+        const isEmployee = currentUser && currentUser.role === 'EMPLOYEE';
 
         const totalUsers = await this.prisma.user.count({
             where: isTeacher ? whereStudent : { role: 'STUDENT' }
@@ -39,42 +38,40 @@ export class AdminService {
         const totalCourses = await this.prisma.course.count({ where: whereCourse });
         const totalEnrollments = await this.prisma.enrollment.count({ where: whereEnrollment });
 
-        // Revenue would be tracked via Stripe or an Order model which we don't have yet.
-        // We can estimate based on Enrollments x Course Price
-        const enrollments = await this.prisma.enrollment.findMany({
-            where: whereEnrollment,
-            include: { course: true }
-        });
-
-        // This is a naive revenue calc assuming all enrollments paid full price
-        const estimatedRevenue = enrollments.reduce((sum: number, e: any) => sum + Number(e.course.price || 0), 0);
-
-        // Generate Chart Data for the last 6 months
+        // Revenue calculation
+        let estimatedRevenue = 0;
         const chartData: any[] = [];
         const monthNames = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
-        
-        // Fetch students to group by month
-        const users = await this.prisma.user.findMany({
-            where: isTeacher ? whereStudent : { role: 'STUDENT' },
-            select: { createdAt: true }
-        });
 
-        for (let i = 5; i >= 0; i--) {
-            const date = new Date();
-            date.setMonth(date.getMonth() - i);
-            const monthStart = new Date(date.getFullYear(), date.getMonth(), 1);
-            const monthEnd = new Date(date.getFullYear(), date.getMonth() + 1, 0, 23, 59, 59);
-
-            const monthEnrollments = enrollments.filter(e => new Date(e.createdAt) >= monthStart && new Date(e.createdAt) <= monthEnd);
-            const monthRevenue = monthEnrollments.reduce((sum: number, e: any) => sum + Number(e.course.price || 0), 0);
-            
-            const monthUsers = users.filter(u => new Date(u.createdAt) >= monthStart && new Date(u.createdAt) <= monthEnd).length;
-
-            chartData.push({
-                name: monthNames[date.getMonth()],
-                revenue: monthRevenue,
-                students: monthUsers
+        // Only calculate full revenue if not restricted employee without teacher management
+        if (!isEmployee || currentUser?.canApproveTeachers) {
+            const enrollments = await this.prisma.enrollment.findMany({
+                where: whereEnrollment,
+                include: { course: true }
             });
+            estimatedRevenue = enrollments.reduce((sum: number, e: any) => sum + Number(e.course.price || 0), 0);
+
+            const users = await this.prisma.user.findMany({
+                where: isTeacher ? whereStudent : { role: 'STUDENT' },
+                select: { createdAt: true }
+            });
+
+            for (let i = 5; i >= 0; i--) {
+                const date = new Date();
+                date.setMonth(date.getMonth() - i);
+                const monthStart = new Date(date.getFullYear(), date.getMonth(), 1);
+                const monthEnd = new Date(date.getFullYear(), date.getMonth() + 1, 0, 23, 59, 59);
+
+                const monthEnrollments = enrollments.filter(e => new Date(e.createdAt) >= monthStart && new Date(e.createdAt) <= monthEnd);
+                const monthRev = monthEnrollments.reduce((sum: number, e: any) => sum + Number(e.course.price || 0), 0);
+                const monthUsers = users.filter(u => new Date(u.createdAt) >= monthStart && new Date(u.createdAt) <= monthEnd).length;
+
+                chartData.push({
+                    name: monthNames[date.getMonth()],
+                    revenue: monthRev,
+                    students: monthUsers
+                });
+            }
         }
 
         return {
@@ -93,7 +90,6 @@ export class AdminService {
         if (currentUser && currentUser.role === 'TEACHER') {
             where.tenantId = currentUser.tenantId;
             where.role = 'STUDENT';
-            // Optional: Filter by grade level if needed, but tenant isolation is the primary requirement.
         }
 
         const users = await this.prisma.user.findMany({
@@ -142,7 +138,31 @@ export class AdminService {
         });
     }
 
+    async getTeamMembers() {
+        return this.prisma.user.findMany({
+            where: {
+                role: { in: ['SUPER_ADMIN', 'EMPLOYEE' as any] }
+            },
+            orderBy: { createdAt: 'desc' },
+            select: {
+                id: true,
+                name: true,
+                email: true,
+                phone: true,
+                role: true,
+                createdAt: true
+            }
+        });
+    }
+
     async createUser(data: any, currentUser?: any) {
+        // Enforce employee creation rules
+        if (data.role === 'EMPLOYEE') {
+            if (currentUser && currentUser.role !== 'SUPER_ADMIN') {
+                throw new BadRequestException('فقط المدير العام يمكنه إضافة موظفين للإدارة');
+            }
+        }
+
         const hashedPassword = await bcrypt.hash(data.password, 10);
         return this.prisma.user.create({
             data: {

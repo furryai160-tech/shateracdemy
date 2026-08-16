@@ -35,7 +35,7 @@ function LoginForm() {
             // If there's a redirect param (e.g. came from /learn/course/xxx), go there
             if (redirectTo) {
                 router.push(redirectTo);
-            } else if (data.user.role === 'SUPER_ADMIN') {
+            } else if (data.user.role === 'SUPER_ADMIN' || data.user.role === 'EMPLOYEE') {
                 router.push('/admin');
             } else if (data.user.role === 'STUDENT') {
                 router.push('/student/dashboard');          // ← الطالب يرجع للوحة تحكم الطالب

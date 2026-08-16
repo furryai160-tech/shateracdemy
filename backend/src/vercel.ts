@@ -14,16 +14,15 @@ export const bootstrap = async () => {
 
   // Apply CORS middleware (same as main.ts)
   app.use((req: Request, res: Response, next: NextFunction) => {
-    const allowedOrigins = [
-      'https://www.alshateracademy.com',
-      'https://alshateracademy.com',
-      'http://localhost:3000',
-    ];
-
     const origin = req.headers.origin || '';
-    const isSubdomain = /\.alshateracademy\.com$/.test(origin);
+    const isAllowed = 
+      !origin ||
+      origin.includes('localhost') ||
+      origin.includes('127.0.0.1') ||
+      origin.includes('alshateracademy.com') ||
+      origin.includes('vercel.app');
 
-    if (allowedOrigins.includes(origin) || isSubdomain) {
+    if (isAllowed && origin) {
       res.setHeader('Access-Control-Allow-Origin', origin);
     }
 

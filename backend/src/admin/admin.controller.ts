@@ -7,9 +7,17 @@ import { Roles } from '../common/decorators/roles.decorator';
 
 @Controller('admin')
 @UseGuards(AuthGuard('jwt'), RolesGuard)
-@Roles('SUPER_ADMIN', 'TEACHER') // For now, let teachers see this too, or strict to SUPER_ADMIN
+@Roles('SUPER_ADMIN', 'TEACHER', 'EMPLOYEE')
 export class AdminController {
     constructor(private readonly adminService: AdminService) { }
+
+    @Get('team')
+    getTeamMembers(@Req() req: any) {
+        if (req.user.role !== 'SUPER_ADMIN') {
+            throw new ForbiddenException('فقط المدير العام يمكنه استعراض وإدارة فريق العمل');
+        }
+        return this.adminService.getTeamMembers();
+    }
 
     @Get('stats')
     getStats(@Req() req: any) {

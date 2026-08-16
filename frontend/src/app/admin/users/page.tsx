@@ -237,10 +237,11 @@ export default function AdminUsersPage() {
                                                                 <div className="flex items-center gap-2">
                                                                     <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold border
                                                                         ${user.role === 'SUPER_ADMIN' ? 'bg-red-100 text-red-700 border-red-200 dark:bg-red-900/20 dark:text-red-400 dark:border-red-900' :
+                                                                            user.role === 'EMPLOYEE' ? 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-900/20 dark:text-amber-400 dark:border-amber-900' :
                                                                             user.role === 'TEACHER' ? 'bg-violet-100 text-violet-700 border-violet-200 dark:bg-violet-900/20 dark:text-violet-400 dark:border-violet-900' :
                                                                                 'bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-900'}
                                                                     `}>
-                                                                        {user.role === 'SUPER_ADMIN' ? 'مسؤول' : user.role === 'TEACHER' ? 'معلم' : 'طالب'}
+                                                                        {user.role === 'SUPER_ADMIN' ? 'المدير العام' : user.role === 'EMPLOYEE' ? 'موظف / مشرف' : user.role === 'TEACHER' ? 'معلم' : 'طالب'}
                                                                     </span>
                                                                     <p className="text-xs text-slate-500">{user.email}</p>
                                                                 </div>

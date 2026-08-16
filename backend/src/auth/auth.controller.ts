@@ -29,7 +29,7 @@ export class AuthController {
             }
 
             // 2️⃣ بعت على الإيميل (دايماً يشتغل)
-            this.emailService.sendOtpEmail(body.email, result.otp, result.name)
+            this.emailService.sendOtpEmail(body.email, result.otp, result.name || undefined)
                 .catch(err => console.log('⚠️ Email send error during forgot-password', err));
         }
         
@@ -47,38 +47,35 @@ export class AuthController {
     @Post('login')
     async login(@Body() loginDto: any) {
         try {
-            let emailToUse = loginDto.email?.trim();
-            console.log('[LOGIN] Input:', { raw: loginDto.email, hasPass: !!loginDto.password });
+            const rawIdentifier = (loginDto.email || loginDto.identifier || loginDto.phone || '').trim();
+            console.log('[LOGIN] Input:', { raw: rawIdentifier, hasPass: !!loginDto.password });
 
-            // لو المستخدم كتب رقم تليفون (بدون @)
-            if (emailToUse && !emailToUse.includes('@')) {
-                const normalized = emailToUse.replace(/^(\+2|002)/, '').replace(/\D/g, '');
-
-                // أولاً: جرّب الرقم مباشرة (أدمن / مدرس محفوظ بالـ phone)
-                const directUser = await this.authService.validateUser(normalized, loginDto.password);
-                if (directUser) {
-                    console.log('[LOGIN] Found by raw phone, role:', directUser.role);
-                    return this.authService.login(directUser);
-                }
-
-                // ثانياً: جرّب بالإيميل التلقائي للطالب
-                emailToUse = `student_${normalized}@alshateracademy.com`;
-                console.log('[LOGIN] Trying student email:', emailToUse);
+            if (!rawIdentifier || !loginDto.password) {
+                throw new BadRequestException('يرجى إدخال البريد الإلكتروني / رقم الهاتف وكلمة المرور');
             }
 
-            const user = await this.authService.validateUser(emailToUse, loginDto.password);
-            console.log('[LOGIN] Result:', user ? `OK role=${user.role}` : 'FAIL 401');
+            // فحص المستخدم المباشر (سواء كتب إيميل أو رقم هاتف مباشر)
+            let user = await this.authService.validateUser(rawIdentifier, loginDto.password);
+
+            // لو لم يجد المستخدم وكان المدخل رقم هاتف (بدون @) نجرب بصيغة الطالب التلقائية
+            if (!user && !rawIdentifier.includes('@')) {
+                const normalized = rawIdentifier.replace(/^(\+2|002|00)/, '').replace(/\D/g, '');
+                const studentEmail = `student_${normalized}@alshateracademy.com`;
+                user = await this.authService.validateUser(studentEmail, loginDto.password);
+            }
 
             if (!user) {
-                throw new UnauthorizedException('فشل تسجيل الدخول، تأكد من رقم الهاتف وكلمة المرور');
+                throw new UnauthorizedException('بيانات الدخول غير صحيحة، يرجى التأكد من البريد الإلكتروني / الهاتف وكلمة المرور');
             }
+
+            console.log('[LOGIN] Success for role:', user.role);
             return this.authService.login(user);
         } catch (error: any) {
             console.error('[LOGIN] Error:', error.message);
             if (error instanceof HttpException) {
                 throw error;
             }
-            throw new HttpException(error.message + ' \n ' + error.stack, 500);
+            throw new HttpException(error.message || 'حدث خطأ أثناء تسجيل الدخول', 500);
         }
     }
 

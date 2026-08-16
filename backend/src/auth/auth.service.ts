@@ -48,8 +48,9 @@ export class AuthService {
                 name: user.name,
                 email: user.email,
                 phone: user.phone,
-                parentPhone: user.parentPhone, 
-                governorate: user.governorate, 
+                parentPhone: user.parentPhone,
+                governorate: user.governorate,
+                nationality: user.nationality,
                 role: user.role,
                 tenantId: user.tenantId,
                 gradeLevel: user.gradeLevel,
@@ -107,7 +108,7 @@ export class AuthService {
             }
         }
 
-        const { subdomain, tenantId: _ignore, nationality: _ignoreNationality, ...userData } = registerDto;
+        const { subdomain, tenantId: _ignore, ...userData } = registerDto;
 
         // Build the Prisma create input
         const createData: any = { ...userData };

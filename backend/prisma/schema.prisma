@@ -14,6 +14,7 @@ enum Role {
   SUPER_ADMIN
   TEACHER
   STUDENT
+  EMPLOYEE
 }
 
 enum Theme {
@@ -82,6 +83,7 @@ model User {
   phone       String?
   parentPhone String? // رقم ولي الأمر
   governorate String? // المحافظة
+  nationality String? // الجنسية (egyptian / sudanese)
   gradeLevel  String? // e.g. "PREPARATORY_1", "SECONDARY_2", etc.
   role        Role    @default(STUDENT)
 
