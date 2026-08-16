@@ -18,7 +18,17 @@ echo "📥 سحب أحدث كود..."
 cd $APP_DIR
 git pull origin main
 
-# ─── 2. بناء وتشغيل الـ Docker ───────────────────────────
+# ─── 2. نسخ nginx config ──────────────────────────────────
+echo ""
+echo "🔧 تحديث Nginx config..."
+cp $APP_DIR/hostinger/nginx.conf /etc/nginx/sites-available/shater-academy
+ln -sf /etc/nginx/sites-available/shater-academy /etc/nginx/sites-enabled/shater-academy
+
+# اختبار وإعادة تشغيل Nginx
+nginx -t && systemctl reload nginx
+echo "✅ Nginx محدّث"
+
+# ─── 3. بناء وتشغيل الـ Docker ───────────────────────────
 echo ""
 echo "🔨 بناء الـ Docker Image..."
 docker-compose -f $COMPOSE_FILE build --no-cache
@@ -27,31 +37,34 @@ echo ""
 echo "🔄 إعادة تشغيل الخدمات..."
 docker-compose -f $COMPOSE_FILE up -d
 
-# ─── 3. انتظر حتى يشتغل الباك إند ────────────────────────
+# ─── 4. انتظر حتى يشتغل الباك إند ────────────────────────
 echo ""
-echo "⏳ انتظار تشغيل الباك إند..."
-sleep 15
+echo "⏳ انتظار تشغيل الباك إند (30 ثانية)..."
+sleep 30
 
-# ─── 4. تحقق من الحالة ───────────────────────────────────
+# ─── 5. تحقق من الحالة ───────────────────────────────────
 echo ""
-echo "🏥 التحقق من حالة الخدمات:"
+echo "🏥 حالة الخدمات:"
 docker-compose -f $COMPOSE_FILE ps
 
-# ─── 5. اختبار الـ API ───────────────────────────────────
+# ─── 6. اختبار الـ API ───────────────────────────────────
 echo ""
 echo "🔍 اختبار الـ API..."
 if curl -sf http://localhost:4000/health > /dev/null 2>&1; then
     echo "✅ الباك إند شغّال بنجاح!"
+    echo "🌐 متاح على: https://api.alshateracademy.com"
 else
-    echo "⚠️  الباك إند لسه بيشتغل - انتظر 30 ثانية وتحقق يدوياً"
+    echo "⚠️  الباك إند لسه بيشتغل — شيل اللوجز:"
+    docker-compose -f $COMPOSE_FILE logs --tail=50 backend
 fi
 
-# ─── 6. تنظيف الـ Images القديمة ─────────────────────────
+# ─── 7. تنظيف الـ Images القديمة ─────────────────────────
 echo ""
 echo "🧹 تنظيف Docker images القديمة..."
 docker image prune -f
 
 echo ""
 echo "✅ النشر اكتمل!"
-echo "📊 لمتابعة السجلات: docker-compose -f $COMPOSE_FILE logs -f"
+echo "📊 للوجز: docker-compose -f $COMPOSE_FILE logs -f"
+echo "🔍 Health: curl https://api.alshateracademy.com/health"
 echo ""

@@ -1,16 +1,5 @@
 {
-  "version": 2,
-  "builds": [
-    {
-      "src": "src/vercel.ts",
-      "use": "@vercel/node"
-    }
-  ],
-  "routes": [
-    {
-      "src": "/(.*)",
-      "dest": "src/vercel.ts",
-      "methods": ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"]
-    }
-  ]
+  "_DISABLED": "Backend moved to Hostinger VPS. This file is kept for reference only.",
+  "_note": "Backend now runs on https://api.alshateracademy.com via Docker + PM2",
+  "_hosting": "Hostinger VPS — see /hostinger/ folder for deployment files"
 }
