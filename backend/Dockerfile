@@ -38,11 +38,11 @@ RUN npm install -g pm2 --no-audit --no-fund
 
 WORKDIR /app
 
-# ─── نسخ package.json أولاً (cache layer) ──────────────────
-COPY backend/package.json ./
+# ─── نسخ package.json و package-lock.json ──────────────────
+COPY backend/package*.json ./
 
 # ─── تثبيت الـ dependencies ───────────────────────────────
-RUN npm install --no-audit --no-fund --prefer-offline --ignore-scripts
+RUN npm install --no-audit --no-fund --legacy-peer-deps
 
 # ─── نسخ الـ prisma schema ─────────────────────────────────
 COPY backend/prisma ./prisma/
