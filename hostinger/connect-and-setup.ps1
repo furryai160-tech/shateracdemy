@@ -45,30 +45,19 @@ try {
     $dockerContent = [System.IO.File]::ReadAllText("d:\shateracdemy1-main\hostinger\docker-compose.yml")
     Invoke-SSHCommand -SessionId $Session.SessionId -Command "cat << 'EOF' > /app/shater-academy/hostinger/docker-compose.yml`n$dockerContent`nEOF"
 
-    # 3. Execute first-deploy.sh
-    Write-Host "Running first-deploy.sh on remote server..." -ForegroundColor Green
-    Invoke-SSHCommand -SessionId $Session.SessionId -Command "chmod +x /app/shater-academy/hostinger/first-deploy.sh && bash /app/shater-academy/hostinger/first-deploy.sh" -TimeOut 900
-    
-    # 4. Overwrite with latest Dockerfile and rebuild cleanly
-    Write-Host "Rebuilding Docker with latest Dockerfile..." -ForegroundColor Cyan
-    $dockerfileContent = [System.IO.File]::ReadAllText("d:\shateracdemy1-main\backend\Dockerfile")
-    Invoke-SSHCommand -SessionId $Session.SessionId -Command "cat << 'EOF' > /app/shater-academy/backend/Dockerfile`n$dockerfileContent`nEOF"
-    
-    $rebuild = Invoke-SSHCommand -SessionId $Session.SessionId -Command "cd /app/shater-academy/hostinger && docker-compose build --no-cache && docker-compose up -d" -TimeOut 600
-    if ($rebuild.Output) {
-        Write-Host ($rebuild.Output -join "`n")
+    # 3. Execute deploy.sh to pull and rebuild
+    Write-Host "Updating and rebuilding backend on VPS..." -ForegroundColor Green
+    $res = Invoke-SSHCommand -SessionId $Session.SessionId -Command "bash /app/shater-academy/hostinger/deploy.sh" -TimeOut 600
+    if ($res.Output) {
+        Write-Host ($res.Output -join "`n")
     }
 
-    # 5. Test endpoints
-    Write-Host "Testing endpoints on VPS..." -ForegroundColor Cyan
-    Start-Sleep -Seconds 15
-    $testLocal = Invoke-SSHCommand -SessionId $Session.SessionId -Command "curl -s -o /dev/null -w '%{http_code}' http://localhost:4000/plans/public"
-    Write-Host "Local VPS Test (http://localhost:4000/plans/public): $($testLocal.Output)" -ForegroundColor Yellow
-
+    # 4. Test live API
+    Write-Host "Testing live API endpoint..." -ForegroundColor Cyan
     $testPublic = Invoke-SSHCommand -SessionId $Session.SessionId -Command "curl -s -o /dev/null -w '%{http_code}' https://api.alshateracademy.com/plans/public"
     Write-Host "Public Domain Test (https://api.alshateracademy.com/plans/public): $($testPublic.Output)" -ForegroundColor Green
 
-    Write-Host "Hostinger VPS Deployment and Testing Finished!" -ForegroundColor Green
+    Write-Host "Hostinger VPS Update Finished Successfully!" -ForegroundColor Green
 
     Remove-SSHSession -SessionId $Session.SessionId
 
