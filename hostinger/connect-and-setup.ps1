@@ -1,77 +1,77 @@
-# ═══════════════════════════════════════════════════════════
-# connect-and-setup.ps1 — إعداد سيرفر Hostinger VPS
-# شغّل الملف ده من PowerShell كـ Administrator:
-# powershell -ExecutionPolicy Bypass -File connect-and-setup.ps1
-# ═══════════════════════════════════════════════════════════
+# =======================================================
+# connect-and-setup.ps1 - Deploy Backend to Hostinger VPS
+# =======================================================
 
 $SERVER_IP = "72.60.47.174"
 $SERVER_PASS = "2081049Yy#12"
-$GITHUB_REPO = "https://github.com/furryai160-tech/shateracdemy1.git"
 
-Write-Host "🚀 بدء إعداد سيرفر Hostinger..." -ForegroundColor Green
+Write-Host "Connecting to Hostinger VPS ($SERVER_IP)..." -ForegroundColor Green
 
-# تثبيت Posh-SSH لو مش موجود
 if (-not (Get-Module -ListAvailable -Name Posh-SSH)) {
-    Write-Host "📦 تثبيت Posh-SSH module..." -ForegroundColor Yellow
+    Write-Host "Installing Posh-SSH module..." -ForegroundColor Yellow
     Install-Module -Name Posh-SSH -Force -Scope CurrentUser
 }
 
 Import-Module Posh-SSH
 
-# إنشاء الـ credentials
 $Password = ConvertTo-SecureString $SERVER_PASS -AsPlainText -Force
 $Credential = New-Object System.Management.Automation.PSCredential("root", $Password)
 
-Write-Host "🔗 الاتصال بالسيرفر $SERVER_IP ..." -ForegroundColor Yellow
-
 try {
-    # الاتصال بالسيرفر
     $Session = New-SSHSession -ComputerName $SERVER_IP -Credential $Credential -AcceptKey -Force
 
-    Write-Host "✅ متصل بالسيرفر!" -ForegroundColor Green
-
-    function Run-SSH {
-        param($cmd, $desc)
-        Write-Host "`n⏳ $desc ..." -ForegroundColor Cyan
-        $result = Invoke-SSHCommand -SessionId $Session.SessionId -Command $cmd -TimeOut 300
-        if ($result.ExitStatus -eq 0) {
-            Write-Host "✅ تم!" -ForegroundColor Green
-        } else {
-            Write-Host "⚠️ ربما في خطأ - تابع:" -ForegroundColor Yellow
-        }
-        Write-Host $result.Output
+    if (-not $Session) {
+        Write-Host "Failed to create SSH session" -ForegroundColor Red
+        exit 1
     }
 
-    # 1. تحديث النظام
-    Run-SSH "apt-get update -y" "تحديث النظام"
+    Write-Host "Connected to VPS successfully!" -ForegroundColor Green
 
-    # 2. تثبيت الأدوات
-    Run-SSH "apt-get install -y curl git nginx certbot python3-certbot-nginx ufw htop nano 2>&1" "تثبيت الأدوات الأساسية"
+    # 1. Create Directories
+    Write-Host "Creating project directories..." -ForegroundColor Cyan
+    Invoke-SSHCommand -SessionId $Session.SessionId -Command "mkdir -p /app/shater-academy/hostinger"
 
-    # 3. تثبيت Docker
-    Run-SSH "curl -fsSL https://get.docker.com | bash 2>&1" "تثبيت Docker"
-    Run-SSH "systemctl enable docker && systemctl start docker" "تشغيل Docker"
+    # 2. Upload files
+    Write-Host "Uploading configuration files..." -ForegroundColor Cyan
+    $envContent = [System.IO.File]::ReadAllText("d:\shateracdemy1-main\hostinger\.env")
+    Invoke-SSHCommand -SessionId $Session.SessionId -Command "cat << 'EOF' > /app/shater-academy/hostinger/.env`n$envContent`nEOF"
 
-    # 4. تثبيت Docker Compose
-    Run-SSH 'curl -L "https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose && chmod +x /usr/local/bin/docker-compose' "تثبيت Docker Compose"
+    $deployContent = [System.IO.File]::ReadAllText("d:\shateracdemy1-main\hostinger\first-deploy.sh")
+    Invoke-SSHCommand -SessionId $Session.SessionId -Command "cat << 'EOF' > /app/shater-academy/hostinger/first-deploy.sh`n$deployContent`nEOF"
 
-    # 5. إعداد Firewall
-    Run-SSH "ufw allow OpenSSH && ufw allow 'Nginx Full' && ufw --force enable" "إعداد Firewall"
+    $nginxContent = [System.IO.File]::ReadAllText("d:\shateracdemy1-main\hostinger\nginx.conf")
+    Invoke-SSHCommand -SessionId $Session.SessionId -Command "cat << 'EOF' > /app/shater-academy/hostinger/nginx.conf`n$nginxContent`nEOF"
 
-    # 6. كلون المشروع
-    Run-SSH "mkdir -p /app/shater-academy" "إنشاء مجلد المشروع"
-    Run-SSH "cd /app/shater-academy && git clone $GITHUB_REPO . 2>&1" "تحميل المشروع من GitHub"
+    $dockerContent = [System.IO.File]::ReadAllText("d:\shateracdemy1-main\hostinger\docker-compose.yml")
+    Invoke-SSHCommand -SessionId $Session.SessionId -Command "cat << 'EOF' > /app/shater-academy/hostinger/docker-compose.yml`n$dockerContent`nEOF"
 
-    # 7. التحقق
-    Run-SSH "docker --version && docker-compose --version && ls /app/shater-academy/" "التحقق من الإعداد"
+    # 3. Execute first-deploy.sh
+    Write-Host "Running first-deploy.sh on remote server..." -ForegroundColor Green
+    Invoke-SSHCommand -SessionId $Session.SessionId -Command "chmod +x /app/shater-academy/hostinger/first-deploy.sh && bash /app/shater-academy/hostinger/first-deploy.sh" -TimeOut 900
+    
+    # 4. Overwrite with latest Dockerfile and rebuild cleanly
+    Write-Host "Rebuilding Docker with latest Dockerfile..." -ForegroundColor Cyan
+    $dockerfileContent = [System.IO.File]::ReadAllText("d:\shateracdemy1-main\backend\Dockerfile")
+    Invoke-SSHCommand -SessionId $Session.SessionId -Command "cat << 'EOF' > /app/shater-academy/backend/Dockerfile`n$dockerfileContent`nEOF"
+    
+    $rebuild = Invoke-SSHCommand -SessionId $Session.SessionId -Command "cd /app/shater-academy/hostinger && docker-compose build --no-cache && docker-compose up -d" -TimeOut 600
+    if ($rebuild.Output) {
+        Write-Host ($rebuild.Output -join "`n")
+    }
 
-    Write-Host "`n✅ الإعداد اكتمل بنجاح!" -ForegroundColor Green
-    Write-Host "السيرفر جاهز على: $SERVER_IP" -ForegroundColor Green
+    # 5. Test endpoints
+    Write-Host "Testing endpoints on VPS..." -ForegroundColor Cyan
+    Start-Sleep -Seconds 15
+    $testLocal = Invoke-SSHCommand -SessionId $Session.SessionId -Command "curl -s -o /dev/null -w '%{http_code}' http://localhost:4000/plans/public"
+    Write-Host "Local VPS Test (http://localhost:4000/plans/public): $($testLocal.Output)" -ForegroundColor Yellow
 
-    # إغلاق الجلسة
+    $testPublic = Invoke-SSHCommand -SessionId $Session.SessionId -Command "curl -s -o /dev/null -w '%{http_code}' https://api.alshateracademy.com/plans/public"
+    Write-Host "Public Domain Test (https://api.alshateracademy.com/plans/public): $($testPublic.Output)" -ForegroundColor Green
+
+    Write-Host "Hostinger VPS Deployment and Testing Finished!" -ForegroundColor Green
+
     Remove-SSHSession -SessionId $Session.SessionId
 
 } catch {
-    Write-Host "❌ خطأ في الاتصال: $_" -ForegroundColor Red
-    Write-Host "تأكد من إن السيرفر شغّال والباسورد صح" -ForegroundColor Yellow
+    Write-Host "Error occurred: $_" -ForegroundColor Red
 }

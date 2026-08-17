@@ -60,15 +60,12 @@ cd /app/shater-academy
 
 if [ -d ".git" ]; then
     echo "📥 تحديث الكود الموجود..."
+    git fetch --all
+    git reset --hard origin/main
     git pull origin main
 else
-    echo "⚠️  لازم تعمل git clone يدوياً:"
-    echo "   cd /app/shater-academy"
-    echo "   git clone https://github.com/YOUR_REPO ."
-    echo ""
-    echo "   بعد الـ clone، شغّل:"
-    echo "   bash hostinger/first-deploy.sh"
-    exit 1
+    echo "📥 تنزيل المشروع لأول مرة..."
+    git clone https://github.com/furryai160-tech/shateracdemy1.git .
 fi
 
 # ── [7] التحقق من ملف .env ────────────────────────────────
