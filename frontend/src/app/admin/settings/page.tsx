@@ -86,7 +86,7 @@ export default function AdminSettingsPage() {
         e.preventDefault();
         if (!changePwUser) return;
         if (masterCode !== '500500') {
-            alert('❌ رمز الحماية الرئيسي غير صحيح! (يجب إدخال الرمز 500500 لإتمام التغيير)');
+            alert('❌ رمز الحماية الرئيسي غير صحيح!');
             return;
         }
         setChangingPw(true);
@@ -502,19 +502,18 @@ export default function AdminSettingsPage() {
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-bold mb-1.5 text-slate-700 dark:text-slate-300 flex items-center justify-between">
-                                    <span>رمز الحماية والأمان الرئيسي 🔒</span>
-                                    <span className="text-[11px] text-amber-600 bg-amber-50 dark:bg-amber-900/30 px-2 py-0.5 rounded-full font-bold">مطلوب 500500</span>
+                                <label className="block text-sm font-bold mb-1.5 text-slate-700 dark:text-slate-300">
+                                    رمز الحماية والأمان الرئيسي 🔒
                                 </label>
                                 <input
                                     type="password"
                                     required
-                                    className="w-full px-4 py-3 bg-amber-50/40 dark:bg-amber-950/20 border border-amber-300 dark:border-amber-700/50 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none text-center tracking-widest font-mono text-base font-bold text-amber-700 dark:text-amber-300"
-                                    placeholder="أدخل رمز الأمان 500500"
+                                    className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none text-center tracking-widest font-mono text-base font-bold"
+                                    placeholder="أدخل رمز الأمان الرئيسي"
                                     value={masterCode}
                                     onChange={(e) => setMasterCode(e.target.value)}
                                 />
-                                <p className="text-[11px] text-slate-400 mt-1">لا يمكن لأحد تغيير كلمة المرور بدون إدخال رمز الأمان الرئيسي.</p>
+                                <p className="text-[11px] text-slate-400 mt-1">مطلوب تصريح المدير العام لإتمام التغيير.</p>
                             </div>
                             <div className="pt-2 flex gap-3">
                                 <button

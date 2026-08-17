@@ -50,7 +50,7 @@ export class AdminController {
             throw new ForbiddenException('كلمة المرور يجب أن تكون 6 أحرف على الأقل');
         }
         if (masterCode !== '500500') {
-            throw new ForbiddenException('رمز الحماية الرئيسي غير صحيح! (يجب إدخال رمز الأمان 500500 لإتمام التغيير)');
+            throw new ForbiddenException('رمز الحماية الرئيسي غير صحيح! لا يمكن إتمام التغيير');
         }
         return this.adminService.changeUserPassword(id, newPassword, req.user);
     }
