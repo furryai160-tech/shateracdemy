@@ -15,6 +15,9 @@ async function main() {
     const id = '11111111-1111-1111-1111-111111111111';
 
     try {
+        await client.query('ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "nationality" TEXT;');
+        console.log('Checked / Added nationality column to "User" table.');
+
         const res = await client.query('SELECT id FROM "User" WHERE email = $1', [email]);
         if (res.rows.length === 0) {
             await client.query(

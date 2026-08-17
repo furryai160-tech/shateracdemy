@@ -1,6 +1,11 @@
 @echo off
 echo Starting Development Servers...
 
+echo Generating Prisma Client...
+cd backend
+call npx prisma generate
+cd ..
+
 echo Starting Frontend on port 3000...
 start "Frontend - Next.js" cmd /k "cd frontend && npm run dev"
 
