@@ -91,10 +91,36 @@ export class WhatsappService implements OnModuleInit, OnModuleDestroy {
   }
 
   // ─────────────────────────────────────────────────────────
+  // Clean Stale Chromium Locks
+  // ─────────────────────────────────────────────────────────
+  private cleanChromiumLocks(dir: string) {
+    try {
+      if (!fs.existsSync(dir)) return;
+      const entries = fs.readdirSync(dir, { withFileTypes: true });
+      for (const entry of entries) {
+        const fullPath = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          this.cleanChromiumLocks(fullPath);
+        } else if (entry.name.startsWith('Singleton') || entry.name.includes('lockfile') || entry.name === 'SingletonLock') {
+          try {
+            fs.unlinkSync(fullPath);
+            this.logger.log(`🧹 Removed stale Chromium lock: ${entry.name}`);
+          } catch {}
+        }
+      }
+    } catch (e) {
+      this.logger.debug(`Could not clean locks: ${e.message}`);
+    }
+  }
+
+  // ─────────────────────────────────────────────────────────
   // Initialize WhatsApp Client
   // ─────────────────────────────────────────────────────────
   private async initClient() {
     if (this.isDestroyed) return;
+
+    // Clean stale singleton locks from previous container runs
+    this.cleanChromiumLocks(this.AUTH_DATA_PATH);
 
     this.client = new Client({
       authStrategy: new LocalAuth({
