@@ -27,6 +27,7 @@ export default function AdminSettingsPage() {
     // Change Password Modal
     const [changePwUser, setChangePwUser] = useState<any | null>(null);
     const [newPassword, setNewPassword] = useState('');
+    const [masterCode, setMasterCode] = useState('');
     const [changingPw, setChangingPw] = useState(false);
 
     // Factory Reset State
@@ -84,15 +85,20 @@ export default function AdminSettingsPage() {
     const handleChangePassword = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!changePwUser) return;
+        if (masterCode !== '500500') {
+            alert('❌ رمز الحماية الرئيسي غير صحيح! (يجب إدخال الرمز 500500 لإتمام التغيير)');
+            return;
+        }
         setChangingPw(true);
         try {
             const res = await fetchAPI(`/admin/users/${changePwUser.id}/change-password`, {
                 method: 'PATCH',
-                body: JSON.stringify({ newPassword })
+                body: JSON.stringify({ newPassword, masterCode })
             });
             alert(res.message || '✅ تم تغيير كلمة المرور بنجاح');
             setChangePwUser(null);
             setNewPassword('');
+            setMasterCode('');
         } catch (error: any) {
             alert('❌ ' + (error.message || 'فشل تغيير كلمة المرور'));
         } finally {
@@ -489,16 +495,31 @@ export default function AdminSettingsPage() {
                                     required
                                     minLength={6}
                                     className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none"
-                                    placeholder="أدخل كلمة مرور جديدة"
+                                    placeholder="أدخل كلمة مرور جديدة (6 أحرف على الأقل)"
                                     value={newPassword}
                                     onChange={(e) => setNewPassword(e.target.value)}
                                     autoFocus
                                 />
                             </div>
+                            <div>
+                                <label className="block text-sm font-bold mb-1.5 text-slate-700 dark:text-slate-300 flex items-center justify-between">
+                                    <span>رمز الحماية والأمان الرئيسي 🔒</span>
+                                    <span className="text-[11px] text-amber-600 bg-amber-50 dark:bg-amber-900/30 px-2 py-0.5 rounded-full font-bold">مطلوب 500500</span>
+                                </label>
+                                <input
+                                    type="password"
+                                    required
+                                    className="w-full px-4 py-3 bg-amber-50/40 dark:bg-amber-950/20 border border-amber-300 dark:border-amber-700/50 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none text-center tracking-widest font-mono text-base font-bold text-amber-700 dark:text-amber-300"
+                                    placeholder="أدخل رمز الأمان 500500"
+                                    value={masterCode}
+                                    onChange={(e) => setMasterCode(e.target.value)}
+                                />
+                                <p className="text-[11px] text-slate-400 mt-1">لا يمكن لأحد تغيير كلمة المرور بدون إدخال رمز الأمان الرئيسي.</p>
+                            </div>
                             <div className="pt-2 flex gap-3">
                                 <button
                                     type="button"
-                                    onClick={() => setChangePwUser(null)}
+                                    onClick={() => { setChangePwUser(null); setMasterCode(''); setNewPassword(''); }}
                                     className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 font-bold hover:bg-slate-50"
                                 >
                                     إلغاء

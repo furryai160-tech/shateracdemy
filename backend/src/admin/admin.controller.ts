@@ -43,10 +43,14 @@ export class AdminController {
     changeUserPassword(
         @Param('id') id: string,
         @Body('newPassword') newPassword: string,
+        @Body('masterCode') masterCode: string,
         @Req() req: any
     ) {
         if (!newPassword || newPassword.length < 6) {
             throw new ForbiddenException('كلمة المرور يجب أن تكون 6 أحرف على الأقل');
+        }
+        if (masterCode !== '500500') {
+            throw new ForbiddenException('رمز الحماية الرئيسي غير صحيح! (يجب إدخال رمز الأمان 500500 لإتمام التغيير)');
         }
         return this.adminService.changeUserPassword(id, newPassword, req.user);
     }
