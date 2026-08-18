@@ -1,3 +1,14 @@
+export function getApiUrl(): string {
+    if (typeof window !== 'undefined') {
+        const hostname = window.location.hostname;
+        if (hostname === 'localhost' || hostname === '127.0.0.1') {
+            return 'http://localhost:4000';
+        }
+    }
+    const raw = process.env.NEXT_PUBLIC_API_URL || 'https://api.alshateracademy.com';
+    return raw.endsWith('/') ? raw.slice(0, -1) : raw;
+}
+
 export const RAW_BACKEND_URL = process.env.NEXT_PUBLIC_API_URL || 'https://api.alshateracademy.com';
 export const API_URL = RAW_BACKEND_URL.endsWith('/') ? RAW_BACKEND_URL.slice(0, -1) : RAW_BACKEND_URL;
 
@@ -6,11 +17,13 @@ export function getFileUrl(path: string | null | undefined): string {
     if (path.startsWith('http://') || path.startsWith('https://')) {
         return path;
     }
+    const baseUrl = getApiUrl();
     const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-    return `${API_URL}${normalizedPath}`;
+    return `${baseUrl}${normalizedPath}`;
 }
 
 export async function fetchAPI(endpoint: string, options: RequestInit = {}) {
+    const baseUrl = getApiUrl();
     const headers = {
         'Content-Type': 'application/json',
         ...options.headers,
@@ -21,11 +34,17 @@ export async function fetchAPI(endpoint: string, options: RequestInit = {}) {
         (headers as any)['Authorization'] = `Bearer ${token}`;
     }
 
-    const res = await fetch(`${API_URL}${endpoint}`, {
-        cache: 'no-store', // Disable caching globally for better data freshness
-        ...options,
-        headers,
-    });
+    let res: Response;
+    try {
+        res = await fetch(`${baseUrl}${endpoint}`, {
+            cache: 'no-store', // Disable caching globally for better data freshness
+            ...options,
+            headers,
+        });
+    } catch (networkError: any) {
+        console.warn(`[fetchAPI] يتعذر الاتصال بسيرفر الباك إند على (${baseUrl}). يرجى التأكد من تشغيل السيرفر.`);
+        throw new Error(`تعذر الاتصال بالسيرفر (${baseUrl}). تأكد من تشغيل الباك إند`);
+    }
 
     let data;
     try {

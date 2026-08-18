@@ -70,6 +70,7 @@ model Tenant {
   quizzes       Quiz[]
   notes         Note[]
   appNotifications AppNotification[]
+  blogPosts     BlogPost[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -107,6 +108,13 @@ model User {
   notePurchases      NotePurchase[]
   homeworkSubmissions HomeworkSubmission[]
   appNotifications AppNotification[]
+
+  forumPoints        Int                 @default(0)
+  forumRank          String              @default("مبتدئ") // مبتدئ, باحث, متميز, عبقري, معلم صغير
+  forumPosts         ForumPost[]         @relation("UserForumPosts")
+  forumComments      ForumComment[]      @relation("UserForumComments")
+  forumVotes         ForumVote[]         @relation("UserForumVotes")
+  blogPosts          BlogPost[]          @relation("UserBlogPosts")
 }
 
 model WalletTransaction {
@@ -500,3 +508,131 @@ model AppNotification {
 
   createdAt DateTime @default(now())
 }
+
+// ==========================================
+// منتدي ومجتمع الطلاب التفاعلي (Forum & Community)
+// ==========================================
+
+model ForumCategory {
+  id          String      @id @default(uuid())
+  name        String
+  slug        String      @unique
+  icon        String?     // e.g. "Calculator", "Atom", "Sparkles", "Compass"
+  color       String?     // e.g. "#4F46E5"
+  description String?
+  order       Int         @default(0)
+  posts       ForumPost[]
+  createdAt   DateTime    @default(now())
+}
+
+model ForumPost {
+  id              String         @id @default(uuid())
+  title           String
+  content         String         @db.Text
+  images          String[]       @default([])
+  voiceUrl        String?
+  whiteboardData  String?        @db.Text
+  aiHint          String?        @db.Text
+  isSolved        Boolean        @default(false)
+  solvedCommentId String?
+  isPinned        Boolean        @default(false)
+  isAnonymous     Boolean        @default(false)
+  gradeLevel      String?
+  subject         String?
+  tags            String[]       @default([])
+  viewsCount      Int            @default(0)
+  upvotesCount    Int            @default(0)
+
+  categoryId      String
+  category        ForumCategory  @relation(fields: [categoryId], references: [id])
+
+  authorId        String
+  author          User           @relation("UserForumPosts", fields: [authorId], references: [id], onDelete: Cascade)
+
+  comments        ForumComment[]
+  votes           ForumVote[]
+
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+}
+
+model ForumComment {
+  id             String         @id @default(uuid())
+  content        String         @db.Text
+  images         String[]       @default([])
+  voiceUrl       String?
+  whiteboardData String?        @db.Text
+  isBestAnswer   Boolean        @default(false)
+  upvotesCount   Int            @default(0)
+
+  postId         String
+  post           ForumPost      @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  authorId       String
+  author         User           @relation("UserForumComments", fields: [authorId], references: [id], onDelete: Cascade)
+
+  parentId       String?
+  parent         ForumComment?  @relation("CommentReplies", fields: [parentId], references: [id])
+  replies        ForumComment[] @relation("CommentReplies")
+
+  votes          ForumVote[]
+
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+}
+
+model ForumVote {
+  id        String        @id @default(uuid())
+  type      String        // "UPVOTE" | "DOWNVOTE"
+  userId    String
+  user      User          @relation("UserForumVotes", fields: [userId], references: [id], onDelete: Cascade)
+  postId    String?
+  post      ForumPost?    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  commentId String?
+  comment   ForumComment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime      @default(now())
+
+  @@unique([userId, postId])
+  @@unique([userId, commentId])
+}
+
+model StudyLounge {
+  id              String   @id @default(uuid())
+  title           String
+  subject         String?
+  description     String?
+  pomodoroMinutes Int      @default(25)
+  isActive        Boolean  @default(true)
+  livekitRoomName String   @unique
+  createdById     String
+  createdAt       DateTime @default(now())
+}
+
+// ==========================================
+// مدونة وتوجيهات المعلم (Teacher Blog & Study Guides)
+// ==========================================
+
+model BlogPost {
+  id          String   @id @default(uuid())
+  title       String
+  content     String   @db.Text
+  coverImage  String?
+  images      String[] @default([])
+  category    String   @default("نصائح وتفوق") // "جداول المذاكرة", "خطة المنهج", "نصائح وتفوق", "تنبيهات هامة", "عام"
+  isPinned    Boolean  @default(false)
+  isPublished Boolean  @default(true)
+  viewsCount  Int      @default(0)
+  likesCount  Int      @default(0)
+
+  tenantId    String?
+  tenant      Tenant?  @relation(fields: [tenantId], references: [id])
+
+  authorId    String
+  author      User     @relation("UserBlogPosts", fields: [authorId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+

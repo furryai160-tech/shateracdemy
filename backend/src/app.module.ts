@@ -29,6 +29,8 @@ import { AttendanceModule } from './attendance/attendance.module';
 import { NotesModule } from './notes/notes.module';
 import { HomeworkModule } from './homework/homework.module';
 import { AppNotificationsModule } from './app-notifications/app-notifications.module';
+import { ForumModule } from './forum/forum.module';
+import { BlogModule } from './blog/blog.module';
 
 @Module({
   imports: [
@@ -62,6 +64,8 @@ import { AppNotificationsModule } from './app-notifications/app-notifications.mo
     NotesModule,
     HomeworkModule,
     AppNotificationsModule,
+    ForumModule,
+    BlogModule,
   ],
   controllers: [AppController],
   providers: [AppService],

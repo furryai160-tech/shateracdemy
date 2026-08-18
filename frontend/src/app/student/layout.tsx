@@ -95,6 +95,8 @@ export default function StudentDashboardLayout({ children }: { children: React.R
 
     const navItems = [
         { name: 'الصفحة الرئيسية', href: '/student/dashboard', icon: Home },
+        { name: 'مجتمع الطلاب والمنتدى ✨', href: '/student/community', icon: MessageCircle },
+        { name: 'المدونة وخطط المنهج 📚', href: '/student/blog', icon: BookOpen },
         { name: 'الملف الشخصي', href: '/student/settings', icon: User },
         { name: 'دوراتي', href: '/student/my-courses', icon: PlaySquare },
         { name: 'الدورات التعليمية', href: '/student/available-courses', icon: BookOpen },

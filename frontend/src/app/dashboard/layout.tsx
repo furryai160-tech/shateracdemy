@@ -23,7 +23,8 @@ import {
     Bell,
     FileText,
     CheckSquare,
-    Image as ImageIcon
+    Image as ImageIcon,
+    Sparkles
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { NotificationsDropdown } from '../../components/dashboard/NotificationsDropdown';
@@ -81,6 +82,7 @@ export default function DashboardLayout({
     const menuItems = [
         { icon: LayoutDashboard, label: 'نظرة عامة', href: '/dashboard' },
         { icon: BookOpen, label: 'الدورات التدريبية', href: '/dashboard/courses' },
+        { icon: Sparkles, label: 'المدونة والتوجيهات', href: '/dashboard/blog' },
         { icon: FileText, label: 'المذكرات والكتب', href: '/dashboard/notes' },
         { icon: CheckSquare, label: 'إجابات الواجبات', href: '/dashboard/homework' },
         { icon: Users, label: 'الطلاب', href: '/dashboard/students' },
