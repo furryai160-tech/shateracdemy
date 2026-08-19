@@ -39,20 +39,45 @@ export class ExemptionsService {
       targetTenantId = user.tenantId;
     }
 
-    // إذا لم يتوفر أي tenantId، نختار أول منصة/معلم نشط كـ fallback
-    if (!targetTenantId) {
-      const firstTenant = await this.prisma.tenant.findFirst({
-        where: { isActive: true },
-      });
-      if (firstTenant) {
-        targetTenantId = firstTenant.id;
-      } else {
-        const anyTenant = await this.prisma.tenant.findFirst();
-        if (anyTenant) {
-          targetTenantId = anyTenant.id;
+    // إذا تم تمرير ID لمعلم أو لم يتوفر tenantId
+    if (targetTenantId) {
+      const tenantExists = await this.prisma.tenant.findUnique({ where: { id: targetTenantId } });
+      if (!tenantExists) {
+        const teacherUser = await this.prisma.user.findUnique({ where: { id: targetTenantId } });
+        if (teacherUser?.tenantId) {
+          targetTenantId = teacherUser.tenantId;
         } else {
-          throw new BadRequestException('لا يوجد منصة معلم مسجلة لاستقبال الطلب');
+          const fallbackTenant = await this.prisma.tenant.findFirst();
+          if (fallbackTenant) {
+            targetTenantId = fallbackTenant.id;
+          } else {
+            const newTenant = await this.prisma.tenant.create({
+              data: {
+                name: teacherUser?.name || 'منصة المعلم',
+                subdomain: 'teacher-' + Date.now().toString(36),
+                isActive: true,
+              },
+            });
+            targetTenantId = newTenant.id;
+            if (teacherUser) {
+              await this.prisma.user.update({ where: { id: teacherUser.id }, data: { tenantId: newTenant.id } });
+            }
+          }
         }
+      }
+    } else {
+      const anyTenant = await this.prisma.tenant.findFirst();
+      if (anyTenant) {
+        targetTenantId = anyTenant.id;
+      } else {
+        const newTenant = await this.prisma.tenant.create({
+          data: {
+            name: 'منصة المعلم',
+            subdomain: 'teacher-' + Date.now().toString(36),
+            isActive: true,
+          },
+        });
+        targetTenantId = newTenant.id;
       }
     }
 
@@ -131,16 +156,20 @@ export class ExemptionsService {
       select: { tenantId: true, gradeLevel: true },
     });
 
+    // جلب جميع المنصات بدون تقييد بـ isActive
     const tenants = await this.prisma.tenant.findMany({
-      where: { isActive: true },
       select: {
         id: true,
         name: true,
         subject: true,
         grades: true,
         logoUrl: true,
+        users: {
+          where: { role: 'TEACHER' },
+          select: { id: true, name: true, email: true },
+          take: 1,
+        },
         courses: {
-          where: { isPublished: true },
           select: {
             id: true,
             title: true,
@@ -150,11 +179,55 @@ export class ExemptionsService {
           },
         },
       },
+      orderBy: { createdAt: 'desc' },
     });
 
+    let formattedTeachers = tenants.map(t => ({
+      id: t.id,
+      name: t.users?.[0]?.name || t.name || 'معلم المنصة',
+      subject: t.subject || 'جميع المواد',
+      grades: t.grades || [],
+      logoUrl: t.logoUrl,
+      courses: t.courses || [],
+    }));
+
+    // لو مفيش tenants، نجيب المعلمين من جدول Users
+    if (formattedTeachers.length === 0) {
+      const teachers = await this.prisma.user.findMany({
+        where: { role: 'TEACHER' },
+        include: {
+          tenant: {
+            include: {
+              courses: {
+                select: {
+                  id: true,
+                  title: true,
+                  price: true,
+                  gradeLevel: true,
+                  subject: true,
+                },
+              },
+            },
+          },
+        },
+      });
+
+      formattedTeachers = teachers.map(t => ({
+        id: t.tenantId || t.id,
+        name: t.name || t.email || 'معلم المنصة',
+        subject: t.tenant?.subject || 'جميع المواد',
+        grades: t.tenant?.grades || [],
+        logoUrl: t.tenant?.logoUrl || null,
+        courses: t.tenant?.courses || [],
+      }));
+    }
+
+    // تحديد المعلم الحالي للطالب
+    const defaultTenantId = user?.tenantId || (formattedTeachers[0]?.id || null);
+
     return {
-      currentTenantId: user?.tenantId || null,
-      teachers: tenants,
+      currentTenantId: defaultTenantId,
+      teachers: formattedTeachers,
     };
   }
 
