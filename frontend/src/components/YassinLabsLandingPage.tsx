@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
+import { fetchAPI } from '../lib/api';
 import {
     ArrowRight, CheckCircle2, Star, Play, Code2, Database, Shield, Smartphone,
     Cpu, Sparkles, Layers, BookOpen, Users, Trophy, Compass, ArrowUpRight,
@@ -169,118 +170,6 @@ const LEARNING_PATHS = [
         highlight: 'تجهيز الطالب ليكون رائداً في تخصصه الجامعي وسوق العمل البرمجي منذ سن مبكرة.',
         duration: 'مسار هندسي متقدم',
         projects: 'بناء نظام متكامل من الصفر'
-    }
-];
-
-// ────────── Featured Courses Data (All Taught by Yasseen Sabry) ──────────
-const FEATURED_COURSES = [
-    {
-        id: 'bac1-foundations',
-        title: 'منهج أولى بكالوريا: مبادئ الخوارزميات والتفكير المنطقي',
-        category: 'أولى بكالوريا',
-        categoryKey: 'bac1',
-        description: 'شرح مبسط وتأسيسي لمنهج أولى بكالوريا: المتغيرات، الأنواع، العمليات المنطقية، الجمل الشرطية، الحلقات، ومخططات التدفق (Flowcharts) مع حل تمارين المنهج الوزاري.',
-        instructor: 'Eng. Yasseen Sabry Elawamy',
-        instructorRole: 'Lead Systems Architect',
-        duration: '12 أسبوعاً',
-        lessons: 48,
-        difficulty: 'أولى بكالوريا',
-        levelBadge: 'أولى بكالوريا (1ère Bac)',
-        students: '850 طالب',
-        rating: 4.99,
-        price: '1,200 جنيه',
-        featuredTag: 'منهج أولى بكالوريا',
-        badgeColor: 'bg-blue-50 text-blue-800 border-blue-200'
-    },
-    {
-        id: 'bac2-algorithms-ds',
-        title: 'منهج تانية بكالوريا: الخوارزميات المتقدمة وهياكل البيانات',
-        category: 'تانية بكالوريا',
-        categoryKey: 'bac2',
-        description: 'المنهج الشامل لتانية بكالوريا: الجداول والمصفوفات (Arrays & Matrices)، الدوال والإجراءات (Functions & Procedures)، خوارزميات الفرز والبحث والتحليل الرياضي للمسائل.',
-        instructor: 'Eng. Yasseen Sabry Elawamy',
-        instructorRole: 'Lead Systems Architect',
-        duration: '14 أسبوعاً',
-        lessons: 56,
-        difficulty: 'تانية بكالوريا',
-        levelBadge: 'تانية بكالوريا (2ème Bac)',
-        students: '1,120 طالب',
-        rating: 4.98,
-        price: '1,400 جنيه',
-        featuredTag: 'منهج تانية بكالوريا',
-        badgeColor: 'bg-indigo-50 text-indigo-800 border-indigo-200'
-    },
-    {
-        id: 'bac3-finals-mastery',
-        title: 'منهج تالتة بكالوريا: علوم الحاسب وقواعد البيانات وتطبيقات الويب',
-        category: 'تالتة بكالوريا',
-        categoryKey: 'bac3',
-        description: 'مقرر تالتة بكالوريا الكامل: تصميم ونمذجة قواعد البيانات (SQL & ERD)، تطوير واجهات الويب، الخوارزميات النهائية، وحل امتحانات البكالوريا الرسمية بامتياز.',
-        instructor: 'Eng. Yasseen Sabry Elawamy',
-        instructorRole: 'Lead Systems Architect',
-        duration: '16 أسبوعاً',
-        lessons: 64,
-        difficulty: 'تالتة بكالوريا',
-        levelBadge: 'تالتة بكالوريا (Final Bac)',
-        students: '1,840 طالب',
-        rating: 4.99,
-        price: '1,600 جنيه',
-        featuredTag: 'منهج تالتة بكالوريا',
-        badgeColor: 'bg-emerald-50 text-emerald-800 border-emerald-200'
-    },
-    {
-        id: 'bac-exam-camp',
-        title: 'معسكر المراجعة الشاملة وحل الامتحانات الوزارية للبكالوريا',
-        category: 'مراجعات وامتحانات',
-        categoryKey: 'exams',
-        description: 'حل أكثر من 25 نموذج امتحان وزاري سابق خطوة بخطوة، تصحيح الأخطاء الشائعة، استراتيجيات إدارة وقت الامتحان، والتدريب على نيل الدرجة النهائية.',
-        instructor: 'Eng. Yasseen Sabry Elawamy',
-        instructorRole: 'Lead Systems Architect',
-        duration: '8 أسابيع مكثفة',
-        lessons: 36,
-        difficulty: 'مراجعة نهائية',
-        levelBadge: 'حل الامتحانات الوزارية',
-        students: '2,300 طالب',
-        rating: 4.99,
-        price: '950 جنيه',
-        featuredTag: 'معسكر الامتحانات',
-        badgeColor: 'bg-amber-50 text-amber-800 border-amber-200'
-    },
-    {
-        id: 'bac-algorithms-pro',
-        title: 'الخوارزميات وحل المسائل البرمجية المعقدة (Problem Solving)',
-        category: 'الخوارزميات والبرمجة',
-        categoryKey: 'algorithms',
-        description: 'تدريب تفاعلي عميق على التفكير التحليلي، تجريد المسائل الرياضية، كتابة خوارزميات عالية الكفاءة، والتأهيل لأولمبياد المعلوماتية والمسابقات.',
-        instructor: 'Eng. Yasseen Sabry Elawamy',
-        instructorRole: 'Lead Systems Architect',
-        duration: '10 أسابيع',
-        lessons: 44,
-        difficulty: 'تفكير برمجي متقدم',
-        levelBadge: 'الخوارزميات والمنطق',
-        students: '960 طالب',
-        rating: 4.97,
-        price: '1,300 جنيه',
-        featuredTag: 'Problem Solving',
-        badgeColor: 'bg-purple-50 text-purple-800 border-purple-200'
-    },
-    {
-        id: 'bac-web-security',
-        title: 'المختبر العملي: أمن تطبيقات الويب (Web Cyber Security)',
-        category: 'أمن الويب',
-        categoryKey: 'security',
-        description: 'تطبيق عملي لطلاب البكالوريا: مبادئ أمن المعلومات، حماية قواعد البيانات، استكشاف ثغرات الويب OWASP، والممارسات البرمجية الآمنة في تصميم التطبيقات.',
-        instructor: 'Eng. Yasseen Sabry Elawamy',
-        instructorRole: 'Lead Systems Architect',
-        duration: '8 أسابيع',
-        lessons: 38,
-        difficulty: 'أمن سيبراني وتطبيقي',
-        levelBadge: 'Web AppSec',
-        students: '740 طالب',
-        rating: 4.98,
-        price: '1,500 جنيه',
-        featuredTag: 'Web Security',
-        badgeColor: 'bg-rose-50 text-rose-800 border-rose-200'
     }
 ];
 
@@ -455,6 +344,28 @@ export default function YassinLabsLandingPage({ subdomain, tenant }: { subdomain
     const [activeSnippet, setActiveSnippet] = useState<'rust' | 'go' | 'nextjs' | 'ai'>('nextjs');
     const [copied, setCopied] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const [courses, setCourses] = useState<any[]>(tenant?.courses || []);
+    const [isLoadingCourses, setIsLoadingCourses] = useState<boolean>(true);
+
+    useEffect(() => {
+        if (tenant?.id) {
+            fetchAPI(`/courses?tenantId=${tenant.id}`)
+                .then((data: any) => {
+                    if (Array.isArray(data)) {
+                        const published = data.filter((c: any) => c.isPublished !== false);
+                        setCourses(published);
+                    }
+                    setIsLoadingCourses(false);
+                })
+                .catch(() => {
+                    if (tenant?.courses) setCourses(tenant.courses);
+                    setIsLoadingCourses(false);
+                });
+        } else {
+            setCourses(tenant?.courses || []);
+            setIsLoadingCourses(false);
+        }
+    }, [tenant?.id, tenant?.courses]);
 
     useEffect(() => {
         const saved = typeof window !== 'undefined' ? localStorage.getItem('yasynx_theme') as 'dark' | 'light' | null : null;
@@ -578,17 +489,13 @@ export default function YassinLabsLandingPage({ subdomain, tenant }: { subdomain
         setTimeout(() => setCopied(false), 2000);
     };
 
-    const filteredCourses = activeCourseCategory === 'All'
-        ? FEATURED_COURSES
-        : FEATURED_COURSES.filter(c => {
-            if (activeCourseCategory === 'أولى بكالوريا') return c.category === 'أولى بكالوريا';
-            if (activeCourseCategory === 'تانية بكالوريا') return c.category === 'تانية بكالوريا';
-            if (activeCourseCategory === 'تالتة بكالوريا') return c.category === 'تالتة بكالوريا';
-            if (activeCourseCategory === 'مراجعات وامتحانات') return c.category === 'مراجعات وامتحانات';
-            if (activeCourseCategory === 'الخوارزميات والبرمجة') return c.category === 'الخوارزميات والبرمجة';
-            if (activeCourseCategory === 'أمن الويب') return c.category === 'أمن الويب';
-            return c.category.toLowerCase().includes(activeCourseCategory.toLowerCase());
-        });
+    const filteredCourses = courses.filter((c: any) => {
+        if (activeCourseCategory === 'All') return true;
+        const cat = (c.category || c.gradeLevel || c.subject || '').toLowerCase();
+        const title = (c.title || '').toLowerCase();
+        const search = activeCourseCategory.toLowerCase();
+        return cat.includes(search) || title.includes(search);
+    });
 
     const activeSub = subdomain || 'yasynx';
 
@@ -1264,83 +1171,116 @@ export default function YassinLabsLandingPage({ subdomain, tenant }: { subdomain
                         </div>
                     </div>
 
-                    {/* Course Cards Grid */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                        {filteredCourses.map((course) => (
-                            <div 
-                                key={course.id}
-                                className={`group flex flex-col justify-between rounded-3xl border p-7 transition-all duration-300 text-left ${
-                                    isDark 
-                                        ? 'bg-[#141416] border-white/10 hover:border-[#2563EB] hover:bg-[#18181C]' 
-                                        : 'bg-[#FAFAF9] border-[#E5E5E2] hover:border-[#111111] hover:bg-[#FFFFFF] hover:shadow-[0_12px_32px_rgba(0,0,0,0.05)]'
-                                }`}
-                            >
-                                <div>
-                                    {/* Top Card Badges */}
-                                    <div className="flex items-center justify-between mb-5">
-                                        <span className={`text-[11px] font-semibold px-3 py-1 rounded-full border ${
-                                            isDark ? 'bg-blue-500/10 text-blue-400 border-blue-500/20' : course.badgeColor
+                    {/* Course Cards Grid or Dynamic Real State */}
+                    {isLoadingCourses ? (
+                        <div className="py-20 flex flex-col items-center justify-center gap-3">
+                            <div className="w-8 h-8 rounded-full border-2 border-[#2563EB] border-t-transparent animate-spin" />
+                            <span className="text-xs text-gray-400">جاري تحميل الدورات والمقررات...</span>
+                        </div>
+                    ) : filteredCourses.length > 0 ? (
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                            {filteredCourses.map((course: any) => (
+                                <div 
+                                    key={course.id}
+                                    className={`group flex flex-col justify-between rounded-3xl border p-7 transition-all duration-300 text-left ${
+                                        isDark 
+                                            ? 'bg-[#141416] border-white/10 hover:border-[#2563EB] hover:bg-[#18181C]' 
+                                            : 'bg-[#FAFAF9] border-[#E5E5E2] hover:border-[#111111] hover:bg-[#FFFFFF] hover:shadow-[0_12px_32px_rgba(0,0,0,0.05)]'
+                                    }`}
+                                >
+                                    <div>
+                                        {/* Top Card Badges */}
+                                        <div className="flex items-center justify-between mb-5">
+                                            <span className={`text-[11px] font-semibold px-3 py-1 rounded-full border ${
+                                                isDark ? 'bg-blue-500/10 text-blue-400 border-blue-500/20' : 'bg-blue-50 text-blue-800 border-blue-200'
+                                            }`}>
+                                                {course.gradeLevel === 'BAC_1' ? 'أولى بكالوريا' :
+                                                 course.gradeLevel === 'BAC_2' ? 'تانية بكالوريا' :
+                                                 course.gradeLevel === 'BAC_3' ? 'تالتة بكالوريا' :
+                                                 (course.gradeLevel || course.category || 'مقرر دراسي')}
+                                            </span>
+                                            <span className={`text-xs font-medium flex items-center gap-1 ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>
+                                                <Star size={13} className="text-amber-400" fill="currentColor" />
+                                                5.0
+                                            </span>
+                                        </div>
+
+                                        {/* Title & Description */}
+                                        <h3 className={`text-xl font-bold group-hover:text-[#2563EB] transition-colors mb-3 ${isDark ? 'text-white' : 'text-[#111111]'}`}>
+                                            {course.title}
+                                        </h3>
+                                        <p className={`text-sm leading-relaxed mb-6 font-normal line-clamp-3 ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>
+                                            {course.description || 'مقرر دراسي شامل مع التطبيق العملي والمتابعة الدورية.'}
+                                        </p>
+                                    </div>
+
+                                    <div>
+                                        {/* Metadata Details */}
+                                        <div className={`grid grid-cols-2 gap-2 py-4 border-y mb-6 text-xs ${
+                                            isDark ? 'border-white/10 text-gray-400' : 'border-[#E5E5E2] text-[#666666]'
                                         }`}>
-                                            {course.levelBadge}
-                                        </span>
-                                        <span className={`text-xs font-medium flex items-center gap-1 ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>
-                                            <Star size={13} className="text-amber-400" fill="currentColor" />
-                                            {course.rating} ({course.students})
-                                        </span>
-                                    </div>
-
-                                    {/* Title & Description */}
-                                    <h3 className={`text-xl font-bold group-hover:text-[#2563EB] transition-colors mb-3 ${isDark ? 'text-white' : 'text-[#111111]'}`}>
-                                        {course.title}
-                                    </h3>
-                                    <p className={`text-sm leading-relaxed mb-6 font-normal ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>
-                                        {course.description}
-                                    </p>
-                                </div>
-
-                                <div>
-                                    {/* Metadata Details */}
-                                    <div className={`grid grid-cols-3 gap-2 py-4 border-y mb-6 text-xs ${
-                                        isDark ? 'border-white/10 text-gray-400' : 'border-[#E5E5E2] text-[#666666]'
-                                    }`}>
-                                        <div>
-                                            <span className={`block font-bold ${isDark ? 'text-white' : 'text-[#111111]'}`}>{course.duration}</span>
-                                            <span>Duration</span>
-                                        </div>
-                                        <div>
-                                            <span className={`block font-bold ${isDark ? 'text-white' : 'text-[#111111]'}`}>{course.lessons}</span>
-                                            <span>Lessons</span>
-                                        </div>
-                                        <div>
-                                            <span className={`block font-bold ${isDark ? 'text-white' : 'text-[#111111]'}`}>{course.difficulty}</span>
-                                            <span>Level</span>
-                                        </div>
-                                    </div>
-
-                                    {/* Instructor & CTA */}
-                                    <div className="flex items-center justify-between">
-                                        <div className="flex items-center gap-2.5">
-                                            <div className="w-8 h-8 rounded-full bg-[#2563EB] text-white flex items-center justify-center text-xs font-bold">
-                                                YS
+                                            <div>
+                                                <span className={`block font-bold ${isDark ? 'text-white' : 'text-[#111111]'}`}>
+                                                    {(course.lessons || []).length} محاضرة
+                                                </span>
+                                                <span>المحاضرات</span>
                                             </div>
                                             <div>
-                                                <span className={`block text-[10px] ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>Instructor</span>
-                                                <span className={`text-xs font-bold ${isDark ? 'text-white' : 'text-[#111111]'}`}>{course.instructor}</span>
+                                                <span className={`block font-bold ${isDark ? 'text-white' : 'text-[#111111]'}`}>
+                                                    {course.price ? `${course.price} EGP` : 'مجاناً'}
+                                                </span>
+                                                <span>الاشتراك</span>
                                             </div>
                                         </div>
 
-                                        <Link 
-                                            href={`/register/student?subdomain=${activeSub}&course=${course.id}`}
-                                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#2563EB] text-white text-xs font-semibold hover:bg-blue-500 transition-colors shadow-xs"
-                                        >
-                                            <span>Enroll</span>
-                                            <ChevronRight size={14} />
-                                        </Link>
+                                        {/* Instructor & CTA */}
+                                        <div className="flex items-center justify-between">
+                                            <div className="flex items-center gap-2.5">
+                                                <div className="w-8 h-8 rounded-full bg-[#2563EB] text-white flex items-center justify-center text-xs font-bold">
+                                                    YS
+                                                </div>
+                                                <div>
+                                                    <span className={`block text-[10px] ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>المحاضر</span>
+                                                    <span className={`text-xs font-bold ${isDark ? 'text-white' : 'text-[#111111]'}`}>
+                                                        م. ياسين صبري العوامي
+                                                    </span>
+                                                </div>
+                                            </div>
+
+                                            <Link 
+                                                href={`/register/student?subdomain=${activeSub}&course=${course.id}`}
+                                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#2563EB] text-white text-xs font-semibold hover:bg-blue-500 transition-colors shadow-xs"
+                                            >
+                                                <span>انضم الآن</span>
+                                                <ChevronRight size={14} />
+                                            </Link>
+                                        </div>
                                     </div>
                                 </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <div className={`p-12 sm:p-16 rounded-3xl border text-center max-w-2xl mx-auto transition-all ${
+                            isDark ? 'bg-[#141416] border-white/10' : 'bg-[#FAFAF9] border-[#E5E5E2]'
+                        }`}>
+                            <div className="w-16 h-16 rounded-2xl bg-[#2563EB]/10 text-[#2563EB] flex items-center justify-center mx-auto mb-5">
+                                <BookOpen size={28} />
                             </div>
-                        ))}
-                    </div>
+                            <h3 className={`text-2xl font-bold mb-3 ${isDark ? 'text-white' : 'text-[#111111]'}`}>
+                                المقررات قيد الإعداد والتجهيز للموسم الدراسي
+                            </h3>
+                            <p className={`text-sm leading-relaxed mb-8 max-w-md mx-auto ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>
+                                جاري رفع وتسجيل الدروس التفاعلية والمراجعات الشاملة بإشراف المهندس ياسين صبري العوامي. بادر بإنشاء حسابك لتكون أول من ينضم فور الإطلاق.
+                            </p>
+                            <Link
+                                href={`/register/student?subdomain=${activeSub}`}
+                                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#2563EB] text-white text-sm font-semibold hover:bg-blue-600 transition-all shadow-md"
+                            >
+                                <span>تسجيل حساب طالب جديد</span>
+                                <ArrowRight size={16} />
+                            </Link>
+                        </div>
+                    )}
 
                 </div>
             </section>
