@@ -1,9 +1,11 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import {
     Users, Loader2, Search, BookOpen, GraduationCap, Mail, Phone,
-    Wallet, Plus, X, CheckCircle, UserPlus, CalendarDays, BookMarked
+    Wallet, Plus, X, CheckCircle, UserPlus, CalendarDays, BookMarked,
+    HeartHandshake
 } from 'lucide-react';
 import { fetchAPI } from '../../../lib/api';
 
@@ -135,15 +137,24 @@ export default function StudentsPage() {
                         {students.length} طالب مسجل في منصتك حالياً
                     </p>
                 </div>
-                <div className="relative w-full md:w-80 shrink-0">
-                    <Search className="absolute right-4 top-3 text-slate-400 w-5 h-5 pointer-events-none" />
-                    <input
-                        type="text"
-                        placeholder="ابحث باسم الطالب، الايميل، أو الموبايل..."
-                        value={search}
-                        onChange={e => setSearch(e.target.value)}
-                        className="w-full pr-12 pl-4 py-3 bg-white border border-slate-200 rounded-[1.25rem] text-sm font-medium focus:ring-2 focus:ring-teal-500 focus:border-teal-500 shadow-sm transition-all outline-none"
-                    />
+                <div className="flex items-center gap-3 w-full md:w-auto">
+                    <Link
+                        href="/dashboard/exemptions"
+                        className="inline-flex items-center gap-2 px-4 py-3 bg-teal-50 hover:bg-teal-100 text-teal-700 font-extrabold text-xs rounded-2xl border border-teal-200 shadow-sm transition-all shrink-0"
+                    >
+                        <HeartHandshake size={16} />
+                        طلبات الإعفاء والتخفيض
+                    </Link>
+                    <div className="relative w-full md:w-80 shrink-0">
+                        <Search className="absolute right-4 top-3 text-slate-400 w-5 h-5 pointer-events-none" />
+                        <input
+                            type="text"
+                            placeholder="ابحث باسم الطالب، الايميل، أو الموبايل..."
+                            value={search}
+                            onChange={e => setSearch(e.target.value)}
+                            className="w-full pr-12 pl-4 py-3 bg-white border border-slate-200 rounded-[1.25rem] text-sm font-medium focus:ring-2 focus:ring-teal-500 focus:border-teal-500 shadow-sm transition-all outline-none"
+                        />
+                    </div>
                 </div>
             </div>
 

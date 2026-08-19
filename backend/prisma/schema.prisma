@@ -71,6 +71,7 @@ model Tenant {
   notes         Note[]
   appNotifications AppNotification[]
   blogPosts     BlogPost[]
+  exemptionRequests ExemptionRequest[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -108,6 +109,7 @@ model User {
   notePurchases      NotePurchase[]
   homeworkSubmissions HomeworkSubmission[]
   appNotifications AppNotification[]
+  exemptionRequests ExemptionRequest[]
 
   forumPoints        Int                 @default(0)
   forumRank          String              @default("مبتدئ") // مبتدئ, باحث, متميز, عبقري, معلم صغير
@@ -169,6 +171,7 @@ model Course {
   parts        CoursePart[]
   enrollments  Enrollment[]
   liveSessions LiveSession[]
+  exemptionRequests ExemptionRequest[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -635,4 +638,33 @@ model BlogPost {
   updatedAt   DateTime @updatedAt
 }
 
+// ==========================================
+// طلبات الإعفاء والتخفيض (Exemption & Discount Requests)
+// ==========================================
 
+enum ExemptionType {
+  FULL_EXEMPTION
+  DISCOUNT
+}
+
+model ExemptionRequest {
+  id                 String         @id @default(uuid())
+  type               ExemptionType  @default(FULL_EXEMPTION)
+  discountPercentage Int?           // e.g. 50 (for 50% discount)
+  reason             String         @db.Text
+  fileUrl            String?        // مستند الإثبات المرفق (PDF or Image)
+  status             RequestStatus  @default(PENDING) // PENDING, APPROVED, REJECTED
+  teacherNotes       String?        @db.Text
+
+  userId             String
+  user               User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  tenantId           String
+  tenant             Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  courseId           String?
+  course             Course?        @relation(fields: [courseId], references: [id], onDelete: SetNull)
+
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+}

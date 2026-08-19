@@ -31,6 +31,7 @@ import { HomeworkModule } from './homework/homework.module';
 import { AppNotificationsModule } from './app-notifications/app-notifications.module';
 import { ForumModule } from './forum/forum.module';
 import { BlogModule } from './blog/blog.module';
+import { ExemptionsModule } from './exemptions/exemptions.module';
 
 @Module({
   imports: [
@@ -66,8 +67,10 @@ import { BlogModule } from './blog/blog.module';
     AppNotificationsModule,
     ForumModule,
     BlogModule,
+    ExemptionsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
 })
 export class AppModule {}
+

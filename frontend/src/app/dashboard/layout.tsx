@@ -24,7 +24,8 @@ import {
     FileText,
     CheckSquare,
     Image as ImageIcon,
-    Sparkles
+    Sparkles,
+    HeartHandshake
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { NotificationsDropdown } from '../../components/dashboard/NotificationsDropdown';
@@ -86,6 +87,7 @@ export default function DashboardLayout({
         { icon: FileText, label: 'المذكرات والكتب', href: '/dashboard/notes' },
         { icon: CheckSquare, label: 'إجابات الواجبات', href: '/dashboard/homework' },
         { icon: Users, label: 'الطلاب', href: '/dashboard/students' },
+        { icon: HeartHandshake, label: 'طلبات الإعفاء والتخفيض 🤝', href: '/dashboard/exemptions' },
         { icon: Video, label: 'جلسات مباشرة', href: '/dashboard/live' },
         { icon: ImageIcon, label: 'رفع الصور والروابط', href: '/dashboard/images' },
         { icon: BarChart3, label: 'التحليلات', href: '/dashboard/analytics' },
