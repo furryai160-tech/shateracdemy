@@ -25,11 +25,13 @@ import {
     Send,
     HeartHandshake,
     Radio,
-    LogOut
+    LogOut,
+    Terminal
 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect, useRef } from 'react';
 import { fetchAPI } from '../../lib/api';
+import FloatingCodeStudio from '../../components/FloatingCodeStudio';
 
 export default function StudentDashboardLayout({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
@@ -93,8 +95,26 @@ export default function StudentDashboardLayout({ children }: { children: React.R
         router.push('/login');
     };
 
-    const navItems = [
+    const isProgrammingStudent = Boolean(
+        (typeof window !== 'undefined' && (
+            window.location.hostname.includes('yasynx') ||
+            window.location.hostname.includes('yaseen') ||
+            localStorage.getItem('tenant_subdomain') === 'yasynx' ||
+            localStorage.getItem('tenant') === 'yasynx' ||
+            localStorage.getItem('yasynx_student') === 'true'
+        )) ||
+        user?.tenantSubdomain === 'yasynx' ||
+        user?.tenant?.subdomain === 'yasynx' ||
+        user?.specialty === 'programming' ||
+        user?.role === 'programming_student' ||
+        user?.registeredTenant === 'yasynx'
+    );
+
+    const baseNavItems = [
         { name: 'الصفحة الرئيسية', href: '/student/dashboard', icon: Home },
+        ...(isProgrammingStudent ? [
+            { name: 'مختبر الأكواد السحابي (Code Lab) ⚡', href: '/student/code-lab', icon: Terminal }
+        ] : []),
         { name: 'مجتمع الطلاب والمنتدى ✨', href: '/student/community', icon: MessageCircle },
         { name: 'المدونة وخطط المنهج 📚', href: '/student/blog', icon: BookOpen },
         { name: 'الملف الشخصي', href: '/student/settings', icon: User },
@@ -110,6 +130,8 @@ export default function StudentDashboardLayout({ children }: { children: React.R
         { name: 'المحفظة الإلكترونية', href: '/student/wallet', icon: Wallet },
         { name: 'طلب إعفاء', href: '/student/exemption', icon: HeartHandshake },
     ];
+
+    const navItems = baseNavItems;
 
     const footerLinks = [
         { name: 'عن المنصة', href: '/student/about', icon: Info },
@@ -309,6 +331,9 @@ export default function StudentDashboardLayout({ children }: { children: React.R
                     {children}
                 </div>
             </main>
+
+            {/* Global Floating Draggable Resizable Code Studio (For YASYNX Programming Students Only) */}
+            {isProgrammingStudent && <FloatingCodeStudio />}
         </div>
     );
 }

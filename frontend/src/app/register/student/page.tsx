@@ -58,7 +58,7 @@ function StudentRegisterForm() {
     const [showPassword, setShowPassword] = useState(false);
     const [detectedSubdomain, setDetectedSubdomain] = useState('');
 
-    // Detect subdomain
+    // Detect subdomain & tenant
     useEffect(() => {
         if (typeof window === 'undefined') return;
         const hostname = window.location.hostname;
@@ -72,6 +72,17 @@ function StudentRegisterForm() {
             }
         }
     }, [searchParams]);
+
+    const isYasynx = Boolean(
+        detectedSubdomain === 'yasynx' ||
+        detectedSubdomain === 'yaseenlabs' ||
+        searchParams.get('subdomain') === 'yasynx' ||
+        searchParams.get('subdomain') === 'yaseenlabs' ||
+        (typeof window !== 'undefined' && (
+            window.location.hostname.includes('yasynx') ||
+            window.location.hostname.includes('yaseen')
+        ))
+    );
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -148,9 +159,13 @@ function StudentRegisterForm() {
                 <div className="relative z-10 max-w-lg text-center">
                     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
                         <GraduationCap className="w-20 h-20 mx-auto mb-6 opacity-80" />
-                        <h1 className="text-4xl font-bold mb-4">ابدأ رحلتك التعليمية</h1>
+                        <h1 className="text-4xl font-bold mb-4">
+                            {isYasynx ? 'أكاديمية YASYNX الهندسية' : 'ابدأ رحلتك التعليمية'}
+                        </h1>
                         <p className="text-xl text-blue-100 mb-8">
-                            الوصول إلى أفضل المعلمين والمحتوى التعليمي المتميز في مكان واحد.
+                            {isYasynx
+                                ? 'انضم إلى طلاب البكالوريا وهندسة البرمجيات مع المهندس ياسين صبري العوامي.'
+                                : 'الوصول إلى أفضل المعلمين والمحتوى التعليمي المتميز في مكان واحد.'}
                         </p>
                     </motion.div>
                 </div>
@@ -164,8 +179,12 @@ function StudentRegisterForm() {
                     className="m-auto my-auto py-10 w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-xl px-6 sm:px-8"
                 >
                     <div className="text-center mb-6">
-                        <h2 className="text-3xl font-bold text-slate-800 dark:text-white">حساب طالب جديد</h2>
-                        <p className="text-slate-500 dark:text-slate-400 mt-2">سجل بياناتك للدخول إلى المنصة</p>
+                        <h2 className="text-3xl font-bold text-slate-800 dark:text-white">
+                            {isYasynx ? 'تسجيل طالب جديد — YASYNX' : 'حساب طالب جديد'}
+                        </h2>
+                        <p className="text-slate-500 dark:text-slate-400 mt-2">
+                            {isYasynx ? 'سجل بياناتك للانضمام لمنهج البكالوريا وهندسة البرمجيات' : 'سجل بياناتك للدخول إلى المنصة'}
+                        </p>
                     </div>
 
                     {/* ── Nationality Toggle ── */}
@@ -280,7 +299,13 @@ function StudentRegisterForm() {
                                     value={formData.gradeLevel}
                                     onChange={(e) => setFormData({ ...formData, gradeLevel: e.target.value })}
                                 >
-                                    {nationality === 'egyptian' ? (
+                                    {isYasynx ? (
+                                        <optgroup label="منهج البكالوريا">
+                                            <option value="SECONDARY_1">أولى بكالوريا</option>
+                                            <option value="SECONDARY_2">تانية بكالوريا</option>
+                                            <option value="SECONDARY_3">تالتة بكالوريا</option>
+                                        </optgroup>
+                                    ) : nationality === 'egyptian' ? (
                                         <>
                                             <optgroup label="المرحلة الإعدادية">
                                                 <option value="PREPARATORY_1">الأول الإعدادي</option>

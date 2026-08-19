@@ -438,7 +438,10 @@ function CourseCard({ course, onEnroll }: { course: any, onEnroll: () => void })
                         </span>
                     </div>
                     <span className="text-slate-500">
-                        {course.gradeLevel === 'SECONDARY_3' ? '3 ثانوي 2024' : (course.gradeLevel || 'عام')} 
+                        {course.gradeLevel === 'BAC_1' ? 'أولى بكالوريا' :
+                         course.gradeLevel === 'BAC_2' ? 'تانية بكالوريا' :
+                         course.gradeLevel === 'BAC_3' ? 'تالتة بكالوريا' :
+                         course.gradeLevel === 'SECONDARY_3' ? '3 ثانوي 2026' : (course.gradeLevel || 'عام')} 
                     </span>
                 </div>
                 

@@ -1,1670 +1,2168 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-    Shield, Cpu, Code, Terminal, Smartphone, Sparkles, Zap, Award, Star,
-    BookOpen, Users, Clock, PlayCircle, CheckCircle, ChevronLeft, ChevronRight,
-    Send, MessageSquare, MapPin, Globe, ArrowUpRight, Lock, Eye, Download,
-    Activity, Server, Database, Layers, Radio, HelpCircle, HardDrive, RefreshCw,
-    AlertTriangle, ShieldAlert, Network, EyeOff, Key
+    ArrowRight, CheckCircle2, Star, Play, Code2, Database, Shield, Smartphone,
+    Cpu, Sparkles, Layers, BookOpen, Users, Trophy, Compass, ArrowUpRight,
+    Terminal, Lock, Search, Check, ChevronRight, BarChart3, Clock, Laptop,
+    GraduationCap, MessageSquare, Flame, CheckCircle, ExternalLink, Zap,
+    Share2, Award, FolderGit2, Boxes, HeartHandshake, Eye, GitPullRequest,
+    Server, Activity, CheckSquare, Sparkle, Binary, Workflow, Copy, CheckCheck,
+    TrendingUp, Rocket, TerminalSquare, CompassIcon, MonitorSmartphone, ShieldCheck,
+    Sun, Moon
 } from 'lucide-react';
 
-// ────────── Elite Projects Data ──────────
-const PROJECTS = [
+// ────────── Interactive Code Sandbox Snippets for Yasseen's Stack ──────────
+const STACK_CODE_SNIPPETS = {
+    rust: {
+        title: 'Rust High-Performance Async Worker',
+        file: 'src/engine/processor.rs',
+        lang: 'Rust',
+        code: `// Zero-allocation packet processing pipeline in Rust
+pub async fn process_data_stream(mut stream: TcpStream) -> Result<(), EngineError> {
+    let mut buffer = BytesMut::with_capacity(64 * 1024);
+    while let Ok(bytes_read) = stream.read_buf(&mut buffer).await {
+        if bytes_read == 0 { break; }
+        tokio::spawn(async move {
+            let parsed_event = zero_copy_deserialize(&buffer)?;
+            event_bus::publish("telemetry.inbound", parsed_event).await;
+        });
+        buffer.clear();
+    }
+    Ok(())
+}`,
+        output: '⚡ Compiled with LLVM 18 · SIMD Enabled · 0.12ms Latency'
+    },
+    go: {
+        title: 'Go Distributed WebSocket Broker',
+        file: 'pkg/realtime/hub.go',
+        lang: 'Go',
+        code: `// High-concurrency socket channel multiplexer
+func (h *Hub) Run() {
+    for {
+        select {
+        case client := <-h.Register:
+            h.Clients[client] = true
+            metrics.ActiveSockets.Inc()
+        case message := <-h.Broadcast:
+            for client := range h.Clients {
+                select {
+                case client.Send <- message:
+                default:
+                    close(client.Send)
+                    delete(h.Clients, client)
+                }
+            }
+        }
+    }
+}`,
+        output: '🚀 Concurrency: 50,000 active channels · Go Rutines: 120ms tick'
+    },
+    nextjs: {
+        title: 'Next.js 15 Server Action & Optimistic Mutation',
+        file: 'app/actions/transaction.ts',
+        lang: 'TypeScript',
+        code: `'use server';
+import { prisma } from '@/lib/db';
+import { redis } from '@/lib/redis';
+import { revalidateTag } from 'next/cache';
+
+export async function processTransaction(txId: string, amount: number) {
+    const session = await auth();
+    if (!session) throw new UnauthorizedError();
+
+    const result = await prisma.$transaction(async (tx) => {
+        const entry = await tx.ledger.create({ data: { txId, amount, userId: session.user.id } });
+        await redis.set(\`balance:\${session.user.id}\`, entry.newBalance);
+        return entry;
+    });
+
+    revalidateTag('user-portfolio');
+    return { success: true, balance: result.newBalance };
+}`,
+        output: '🔥 Next.js App Router · Edge Cache Invalidation · ACID Guaranteed'
+    },
+    ai: {
+        title: 'Autonomous RAG & Semantic Vector Indexing',
+        file: 'src/ai/retrieval_agent.ts',
+        lang: 'TypeScript',
+        code: `import { OpenAIEmbeddings } from '@langchain/openai';
+import { prisma } from '@/lib/db';
+
+export class SemanticRetriever {
+    private embeddings = new OpenAIEmbeddings({ model: 'text-embedding-3-small' });
+
+    async queryKnowledgeBase(prompt: string, topK = 5) {
+        const vector = await this.embeddings.embedQuery(prompt);
+        return prisma.$queryRaw\`
+            SELECT id, title, content, 1 - (embedding <=> \${vector}::vector) as similarity
+            FROM "CodeDocument"
+            ORDER BY similarity DESC
+            LIMIT \${topK};
+        \`;
+    }
+}`,
+        output: '🤖 TypeScript & pgvector HNSW Index · Cosine similarity latency: 8.4ms'
+    }
+};
+
+// ────────── Learning Paths Data (Baccalaureate Informatics & Engineering Academy) ──────────
+const LEARNING_PATHS = [
     {
-        id: 'cyber-vault',
-        title: 'CyberVault - Zero-Knowledge Cloud Storage',
-        category: 'cybersecurity',
-        tech: ['Rust', 'WebAssembly', 'AES-256-GCM', 'Next.js'],
-        description: 'End-to-end encrypted cloud storage utilizing Rust-compiled WebAssembly to encrypt user files client-side. Zero user credentials or raw data are ever transmitted to the server.',
-        challenge: 'Encrypting multi-gigabyte files efficiently in the browser main thread without blocking the UI rendering loop.',
-        solution: 'Offloaded encryption calculations to Rust-compiled WebAssembly running in parallel background Web Workers, achieving over 1.8 GB/s encryption speed.',
-        stats: { integrity: '100% SEC', speed: '< 1.5s/GB', score: 'Class-V' },
-        glow: 'hover:shadow-[0_0_35px_rgba(255,107,0,0.2)]'
+        number: '01',
+        title: 'مسار أولى بكالوريا (1ère Bac)',
+        subtitle: 'المفاهيم التأسيسية، التفكير الخوارزمي ومخططات التدفق',
+        tags: ['أولى بكالوريا', 'Variables & Types', 'Logic Operations', 'Conditions & Loops', 'Flowcharts', 'Exams Practice'],
+        description: 'تأسيس متين للمرحلة الأولى: فهم طريقة عمل الحاسوب، تمثيل البيانات، كتابة الخوارزميات الأولى، تحليل الجمل الشرطية والتكرارية، وحل المسائل التدريبية النموذجية.',
+        highlight: 'بناء أرضية منطقية صلبة تضمن الاستيعاب التام والتفوق المبكر في مادة علوم الحاسب.',
+        duration: 'الفصل الدراسي الأول والثاني',
+        projects: 'تطبيقات وتمارين عملية مكثفة'
     },
     {
-        id: 'neural-mesh',
-        title: 'NeuralMesh - Secure AI Code Auditor',
-        category: 'ai',
-        tech: ['Python', 'PyTorch', 'FastAPI', 'gRPC', 'Docker'],
-        description: 'On-premise AI assistant that parses private enterprise codebases to detect security vulnerabilities, logic bugs, and verify PCI-DSS/OWASP compliance.',
-        challenge: 'Optimizing model inference time and resource usage to run on consumer-grade hardware without degrading auditing precision.',
-        solution: 'Applied custom FP16 quantization and fine-tuned a Llama-3-8B model using QLoRA, slashing GPU memory consumption by 65% while maintaining 96.4% security audit accuracy.',
-        stats: { accuracy: '96.4%', latency: '65ms', params: '8B Param' },
-        glow: 'hover:shadow-[0_0_35px_rgba(255,140,66,0.2)]'
+        number: '02',
+        title: 'مسار تانية بكالوريا (2ème Bac)',
+        subtitle: 'هياكل البيانات، الدوال والخوارزميات المتقدمة',
+        tags: ['تانية بكالوريا', 'Arrays & Lists', 'Matrices', 'Functions & Procedures', 'Sorting & Search', 'Algorithmic Complexity'],
+        description: 'التعمق في هياكل البيانات: المصفوفات الأحادية والثنائية، تجزئة البرامج إلى دوال وإجراءات، تقنيات الفرز والبحث السريع، والتدريب المكثف على المسائل المركبة.',
+        highlight: 'الانتقال من الأساسيات إلى التفكير البرمجي التجريدي والهيكلي المتقدم.',
+        duration: 'برنامج أكاديمي شامل',
+        projects: 'مشاريع خوارزمية ونماذج اختبارات'
     },
     {
-        id: 'secure-pay',
-        title: 'SecurePay - PCI-DSS L1 Payment Gateway',
-        category: 'web',
-        tech: ['TypeScript', 'NestJS', 'PostgreSQL', 'Redis', 'Kafka'],
-        description: 'Ultra-secure payment routing API featuring real-time fraud detection and dynamic tokenization, designed to handle thousands of concurrent transactions.',
-        challenge: 'Ensuring sub-20ms transaction routing times while processing heavy machine learning rules to prevent fraud on the fly.',
-        solution: 'Architected an asynchronous event-driven model using Kafka for data streaming and Redis cluster caching to perform microsecond checkups.',
-        stats: { fraudDet: '99.92%', uptime: '99.99%', latency: '12ms' },
-        glow: 'hover:shadow-[0_0_35px_rgba(255,107,0,0.2)]'
+        number: '03',
+        title: 'مسار تالتة بكالوريا (Final Bac)',
+        subtitle: 'المنهج النهائي، قواعد البيانات وتطبيقات الويب',
+        tags: ['تالتة بكالوريا', 'Relational DB', 'SQL Queries', 'Web Technologies', 'System Modeling', 'Baccalaureate Final'],
+        description: 'تغطية شاملة واحترافية لمقرر السنة النهائية: تحليل ونمذجة قواعد البيانات (ERD & SQL)، أساسيات وتقنيات الويب، ربط النظم، والتدريب على الامتحانات الرسمية.',
+        highlight: 'التحضير الأكاديمي والعملي الكامل لاجتياز الامتحان النهائي بتقدير امتياز وتأهيل مباشر للجامعة.',
+        duration: 'العام الدراسي الكامل',
+        projects: 'مشروع تخرج تطبيقي + حل امتحانات سابقة'
     },
     {
-        id: 'shield-os',
-        title: 'ShieldOS - Hardened AOSP Mobile OS',
-        category: 'mobile',
-        tech: ['Android (AOSP)', 'C++', 'Rust', 'Kernel Hardening'],
-        description: 'Custom security-focused Android distribution built for secure corporate environments, featuring memory sandbox sandboxing and real-time USB firewalling.',
-        challenge: 'Preventing physical data extraction attacks targeting the phone memory via cold-boot or malicious USB hardware.',
-        solution: 'Modified AOSP kernel drivers to dynamically disable USB data channels when the screen is locked and encrypt RAM storage pages on system standby.',
-        stats: { isolation: 'Sandboxed', kernel: 'v6.1 Hardened', entropy: 'Max' },
-        glow: 'hover:shadow-[0_0_35px_rgba(255,140,66,0.2)]'
+        number: '04',
+        title: 'معسكر الامتحانات الوزارية والمراجعة',
+        subtitle: 'حل وتحليل نماذج امتحانات البكالوريا السابقة',
+        tags: ['نماذج الامتحانات', 'Official Exams', 'Problem Analysis', 'Time Management', 'Full Score Strategy'],
+        description: 'ورشات عمل مكثفة مخصصة لحل أكثر من 30 نموذج امتحان وزاري سابق بالتفصيل، استخراج الأنماط المتكررة، تجنب الفخاخ الشائعة، وكيفية تنظيم ورقة الإجابة.',
+        highlight: 'استراتيجيات مجربة لحصد العلامة الكاملة وإدارة وقت الامتحان بثقة تامة.',
+        duration: 'معسكر مراجعات مكثف',
+        projects: 'بنك حلول 30+ امتحان رسمي'
+    },
+    {
+        number: '05',
+        title: 'مختبر أمن تطبيقات الويب (Web AppSec)',
+        subtitle: 'الأمن السيبراني، حماية البيانات واختبار الاختراق',
+        tags: ['أمن الويب', 'OWASP Top 10', 'Data Security', 'Web Pentesting', 'Secure Coding', 'API Defense'],
+        description: 'مستوى احترافي لطلاب البكالوريا والشغوفين بالتقنية: اكتشاف ثغرات الويب الشائعة، حماية قواعد البيانات من حقن SQL، تأمين الجلسات، والممارسات البرمجية الآمنة.',
+        highlight: 'تخصص أمن تطبيقات الويب العملي لحماية البيانات وفهم منظومة الحماية الحديثة.',
+        duration: '8 أسابيع تدريبية',
+        projects: 'مختبرات فحص واختبار أمني'
+    },
+    {
+        number: '06',
+        title: 'مسار التأهيل الجامعي وهندسة البرمجيات',
+        subtitle: 'الانتقال من البكالوريا إلى هندسة النظم الحديثة',
+        tags: ['هندسة النظم', 'Modern Full-Stack', 'TypeScript', 'Next.js', 'Clean Architecture', 'Engineering Prep'],
+        description: 'جسر متقدم يربط بين مناهج البكالوريا واحتياجات كليات الهندسة والشركات التقنية العالمية: بناء تطبيقات حقيقية، إدارة الأكواد بـ Git، وهندسة البرمجيات الاحترافية.',
+        highlight: 'تجهيز الطالب ليكون رائداً في تخصصه الجامعي وسوق العمل البرمجي منذ سن مبكرة.',
+        duration: 'مسار هندسي متقدم',
+        projects: 'بناء نظام متكامل من الصفر'
     }
 ];
 
-// ────────── Academy Courses Data ──────────
-const ACADEMY_COURSES = [
+// ────────── Featured Courses Data (All Taught by Yasseen Sabry) ──────────
+const FEATURED_COURSES = [
     {
-        id: 'cyber-sec-expert',
-        title: 'Elite Offensive Security & Penetration Testing Program',
-        category: 'Cybersecurity',
-        rating: 4.98,
-        studentsCount: '1,890+',
-        duration: '12 Weeks',
-        lessonsCount: 64,
-        difficulty: 'Advanced',
-        price: '3,200 EGP',
-        originalPrice: '6,400 EGP',
-        thumbnail: 'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&q=80&w=800',
-        progress: 88,
-        skills: ['Pentesting', 'Reverse Engineering', 'Buffer Overflow', 'OWASP Top 10', 'Malware Analysis']
-    },
-    {
-        id: 'ai-saas-dev',
-        title: 'Secure AI Engineering & Enterprise SaaS Architecture',
-        category: 'Artificial Intelligence',
-        rating: 4.95,
-        studentsCount: '1,120+',
-        duration: '10 Weeks',
-        lessonsCount: 45,
-        difficulty: 'Intermediate-Advanced',
-        price: '2,800 EGP',
-        originalPrice: '5,600 EGP',
-        thumbnail: '/ai-course-thumbnail.png',
-        progress: 52,
-        skills: ['LLMs API', 'Vector Databases', 'Fine-Tuning', 'PyTorch', 'RAG Architecture']
-    },
-    {
-        id: 'fullstack-cyber-dev',
-        title: 'Hardened Full-Stack & Secure Mobile Development',
-        category: 'Software Engineering',
+        id: 'bac1-foundations',
+        title: 'منهج أولى بكالوريا: مبادئ الخوارزميات والتفكير المنطقي',
+        category: 'أولى بكالوريا',
+        categoryKey: 'bac1',
+        description: 'شرح مبسط وتأسيسي لمنهج أولى بكالوريا: المتغيرات، الأنواع، العمليات المنطقية، الجمل الشرطية، الحلقات، ومخططات التدفق (Flowcharts) مع حل تمارين المنهج الوزاري.',
+        instructor: 'Eng. Yasseen Sabry Elawamy',
+        instructorRole: 'Lead Systems Architect',
+        duration: '12 أسبوعاً',
+        lessons: 48,
+        difficulty: 'أولى بكالوريا',
+        levelBadge: 'أولى بكالوريا (1ère Bac)',
+        students: '850 طالب',
         rating: 4.99,
-        studentsCount: '2,650+',
-        duration: '16 Weeks',
-        lessonsCount: 88,
-        difficulty: 'Beginner to Advanced',
-        price: '4,000 EGP',
-        originalPrice: '8,000 EGP',
-        thumbnail: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&q=80&w=800',
-        progress: 15,
-        skills: ['Next.js React', 'React Native', 'Secure API Design', 'Docker & CI/CD', 'Linux Admin']
+        price: '1,200 جنيه',
+        featuredTag: 'منهج أولى بكالوريا',
+        badgeColor: 'bg-blue-50 text-blue-800 border-blue-200'
+    },
+    {
+        id: 'bac2-algorithms-ds',
+        title: 'منهج تانية بكالوريا: الخوارزميات المتقدمة وهياكل البيانات',
+        category: 'تانية بكالوريا',
+        categoryKey: 'bac2',
+        description: 'المنهج الشامل لتانية بكالوريا: الجداول والمصفوفات (Arrays & Matrices)، الدوال والإجراءات (Functions & Procedures)، خوارزميات الفرز والبحث والتحليل الرياضي للمسائل.',
+        instructor: 'Eng. Yasseen Sabry Elawamy',
+        instructorRole: 'Lead Systems Architect',
+        duration: '14 أسبوعاً',
+        lessons: 56,
+        difficulty: 'تانية بكالوريا',
+        levelBadge: 'تانية بكالوريا (2ème Bac)',
+        students: '1,120 طالب',
+        rating: 4.98,
+        price: '1,400 جنيه',
+        featuredTag: 'منهج تانية بكالوريا',
+        badgeColor: 'bg-indigo-50 text-indigo-800 border-indigo-200'
+    },
+    {
+        id: 'bac3-finals-mastery',
+        title: 'منهج تالتة بكالوريا: علوم الحاسب وقواعد البيانات وتطبيقات الويب',
+        category: 'تالتة بكالوريا',
+        categoryKey: 'bac3',
+        description: 'مقرر تالتة بكالوريا الكامل: تصميم ونمذجة قواعد البيانات (SQL & ERD)، تطوير واجهات الويب، الخوارزميات النهائية، وحل امتحانات البكالوريا الرسمية بامتياز.',
+        instructor: 'Eng. Yasseen Sabry Elawamy',
+        instructorRole: 'Lead Systems Architect',
+        duration: '16 أسبوعاً',
+        lessons: 64,
+        difficulty: 'تالتة بكالوريا',
+        levelBadge: 'تالتة بكالوريا (Final Bac)',
+        students: '1,840 طالب',
+        rating: 4.99,
+        price: '1,600 جنيه',
+        featuredTag: 'منهج تالتة بكالوريا',
+        badgeColor: 'bg-emerald-50 text-emerald-800 border-emerald-200'
+    },
+    {
+        id: 'bac-exam-camp',
+        title: 'معسكر المراجعة الشاملة وحل الامتحانات الوزارية للبكالوريا',
+        category: 'مراجعات وامتحانات',
+        categoryKey: 'exams',
+        description: 'حل أكثر من 25 نموذج امتحان وزاري سابق خطوة بخطوة، تصحيح الأخطاء الشائعة، استراتيجيات إدارة وقت الامتحان، والتدريب على نيل الدرجة النهائية.',
+        instructor: 'Eng. Yasseen Sabry Elawamy',
+        instructorRole: 'Lead Systems Architect',
+        duration: '8 أسابيع مكثفة',
+        lessons: 36,
+        difficulty: 'مراجعة نهائية',
+        levelBadge: 'حل الامتحانات الوزارية',
+        students: '2,300 طالب',
+        rating: 4.99,
+        price: '950 جنيه',
+        featuredTag: 'معسكر الامتحانات',
+        badgeColor: 'bg-amber-50 text-amber-800 border-amber-200'
+    },
+    {
+        id: 'bac-algorithms-pro',
+        title: 'الخوارزميات وحل المسائل البرمجية المعقدة (Problem Solving)',
+        category: 'الخوارزميات والبرمجة',
+        categoryKey: 'algorithms',
+        description: 'تدريب تفاعلي عميق على التفكير التحليلي، تجريد المسائل الرياضية، كتابة خوارزميات عالية الكفاءة، والتأهيل لأولمبياد المعلوماتية والمسابقات.',
+        instructor: 'Eng. Yasseen Sabry Elawamy',
+        instructorRole: 'Lead Systems Architect',
+        duration: '10 أسابيع',
+        lessons: 44,
+        difficulty: 'تفكير برمجي متقدم',
+        levelBadge: 'الخوارزميات والمنطق',
+        students: '960 طالب',
+        rating: 4.97,
+        price: '1,300 جنيه',
+        featuredTag: 'Problem Solving',
+        badgeColor: 'bg-purple-50 text-purple-800 border-purple-200'
+    },
+    {
+        id: 'bac-web-security',
+        title: 'المختبر العملي: أمن تطبيقات الويب (Web Cyber Security)',
+        category: 'أمن الويب',
+        categoryKey: 'security',
+        description: 'تطبيق عملي لطلاب البكالوريا: مبادئ أمن المعلومات، حماية قواعد البيانات، استكشاف ثغرات الويب OWASP، والممارسات البرمجية الآمنة في تصميم التطبيقات.',
+        instructor: 'Eng. Yasseen Sabry Elawamy',
+        instructorRole: 'Lead Systems Architect',
+        duration: '8 أسابيع',
+        lessons: 38,
+        difficulty: 'أمن سيبراني وتطبيقي',
+        levelBadge: 'Web AppSec',
+        students: '740 طالب',
+        rating: 4.98,
+        price: '1,500 جنيه',
+        featuredTag: 'Web Security',
+        badgeColor: 'bg-rose-50 text-rose-800 border-rose-200'
     }
 ];
 
-// ────────── Technical Skills ──────────
-const TECHNICAL_SKILLS = [
-    { name: 'Cybersecurity & Offensive Pentesting', percentage: 99, level: 'Expert / OSCP Standard' },
-    { name: 'Full-Stack Software Architecture', percentage: 97, level: 'Expert (Go, Rust, TS, Next.js)' },
-    { name: 'AI Engineering & Secure Integrations', percentage: 94, level: 'Advanced (RAG, PyTorch, LLMs)' },
-    { name: 'Mobile App Hardening & Security Audits', percentage: 92, level: 'Advanced (React Native, iOS, AOSP)' },
-    { name: 'Cloud Infrastructure & SecOps Pipelines', percentage: 89, level: 'Advanced (Kubernetes, AWS, CI/CD)' }
-];
-
-// ────────── Testimonials ──────────
-const TESTIMONIALS = [
+// ────────── Real Projects Data ──────────
+const REAL_PROJECTS = [
     {
-        name: 'Eng. Ahmed Khaled',
-        role: 'SecOps Team Lead',
-        company: 'Vodafone Egypt',
-        avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=100',
-        feedback: 'Studying under Yassin was a career-defining experience. The real-world hands-on labs and binary exploitation scenarios prepared me perfectly for high-level SecOps roles. Highly recommended.',
-        rating: 5
+        id: 'finora',
+        title: 'Finora',
+        subtitle: 'Financial Management & Treasury Platform',
+        category: 'Enterprise SaaS',
+        tech: ['Next.js 15', 'TypeScript', 'PostgreSQL', 'Prisma', 'Redis', 'Chart.js'],
+        description: 'A multi-tenant corporate treasury and cash flow intelligence platform handling real-time currency conversion, ledger reconciliation, and predictive budget forecasting.',
+        metrics: {
+            latency: '18ms API response',
+            throughput: '12K transactions/sec',
+            security: 'AES-256 encrypted ledger'
+        },
+        highlights: [
+            'Event-driven ledger architecture with PostgreSQL ACID transactions',
+            'Interactive financial charts with drill-down breakdown',
+            'Role-based access control (RBAC) with granular tenant separation'
+        ]
     },
     {
-        name: 'Sarah Abdelrahman',
-        role: 'Senior Full-Stack Developer',
-        company: 'Riada Solutions',
-        avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&q=80&w=100',
-        feedback: 'The Secure SaaS development course taught me how to write code with a security-first mindset. Building hardened APIs and deploying distributed systems in production was exactly what I needed.',
-        rating: 5
+        id: 'nexa',
+        title: 'Nexa',
+        subtitle: 'Modern Collaborative SaaS Workspace',
+        category: 'Productivity Platform',
+        tech: ['React', 'Go Backend', 'WebSockets', 'PostgreSQL', 'Docker'],
+        description: 'Real-time collaborative document and project workspace with live multi-cursor synchronization, nested permission trees, and webhook automations.',
+        metrics: {
+            latency: '< 8ms sync latency',
+            uptime: '99.99% availability',
+            users: '50K concurrent sockets'
+        },
+        highlights: [
+            'Operational Transformation (OT) for simultaneous document editing',
+            'Blazing-fast Go microservices handling WebSocket channels',
+            'Automated CI/CD deployment with container orchestration'
+        ]
     },
     {
-        name: 'Dr. Youssef Sherif',
-        role: 'Founder & CTO',
-        company: 'MyClinic Platform',
-        avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&q=80&w=100',
-        feedback: 'We hired Yassin Labs to audit our telemedicine platform. They discovered critical authentication bypass vulnerabilities and resolved them efficiently. Exceptional security engineering standards.',
-        rating: 5
+        id: 'medix',
+        title: 'Medix',
+        subtitle: 'Healthcare & Telemedicine Platform',
+        category: 'HealthTech Platform',
+        tech: ['React Native', 'Node.js', 'WebRTC', 'MongoDB', 'AWS S3'],
+        description: 'HIPAA-compliant telehealth application enabling encrypted peer-to-peer video consultations, electronic prescription dispatch, and dynamic appointment scheduling.',
+        metrics: {
+            video: '1080p 60fps WebRTC',
+            encryption: 'End-to-End E2EE',
+            speed: 'Offline first sync'
+        },
+        highlights: [
+            'Zero-knowledge encrypted medical records vault',
+            'Low-latency WebRTC video signaling with automatic fallback',
+            'Cross-platform iOS and Android mobile native client'
+        ]
+    },
+    {
+        id: 'flow',
+        title: 'Flow',
+        subtitle: 'Intelligent Team Workflow & AI Engine',
+        category: 'AI Software',
+        tech: ['Rust', 'TypeScript', 'Node.js', 'Vector DB', 'Next.js 15'],
+        description: 'Autonomous engineering workspace that indexes technical documentation, automates code review pipelines, and summarizes deployment metrics via local LLMs.',
+        metrics: {
+            retrieval: '12ms vector search',
+            memory: 'Rust memory-safe core',
+            accuracy: '98.2% parsing'
+        },
+        highlights: [
+            'Hybrid RAG engine with pgvector and semantic embeddings',
+            'High-throughput Rust worker service for file chunking',
+            'Clean minimalist interface with instant search keyboard shortcuts'
+        ]
     }
 ];
+
+// ────────── Tech Stack Matrix for Yasseen Sabry ──────────
+const TECH_STACK_MATRIX = [
+    {
+        category: 'Core Languages',
+        skills: ['TypeScript', 'JavaScript', 'Rust', 'Go', 'SQL', 'HTML5 / CSS3'],
+        desc: 'Polyglot proficiency spanning low-level memory-managed systems to rapid high-level web interfaces.'
+    },
+    {
+        category: 'Frontend Engineering',
+        skills: ['React', 'Next.js App Router', 'React Native', 'Expo', 'Component Architecture', 'Tailwind CSS', 'Web Performance'],
+        desc: 'Pixel-perfect, accessible, state-driven interfaces optimized for high Core Web Vitals.'
+    },
+    {
+        category: 'Backend & Distributed Systems',
+        skills: ['Node.js', 'NestJS', 'Express.js', 'Go Backend', 'Rust Tokio', 'REST APIs', 'gRPC', 'WebSockets', 'Microservices'],
+        desc: 'High-throughput, event-driven backends designed for sub-millisecond response times.'
+    },
+    {
+        category: 'Databases & Caching',
+        skills: ['PostgreSQL', 'MySQL', 'MongoDB', 'Redis', 'Prisma ORM', 'Database Indexing', 'Data Modeling'],
+        desc: 'ACID-compliant relational design, cache-aside architectures, and high-volume data streams.'
+    },
+    {
+        category: 'AI & Intelligent Systems',
+        skills: ['LLM Integration', 'Vercel AI SDK', 'Vector Databases (pgvector/Pinecone)', 'RAG Pipelines', 'AI Backend Systems', 'AI Automation'],
+        desc: 'Practical integration of AI models into production applications and agentic workflows.'
+    },
+    {
+        category: 'Web Cyber Security & Web AppSec',
+        skills: ['OWASP Top 10', 'Web Penetration Testing', 'API Security Auditing', 'JWT & OAuth2 Hardening', 'XSS & CSRF Defense', 'SQLi Prevention', 'Burp Suite Web Auditing', 'Secure Code Review'],
+        desc: 'Specialized web application security, offensive penetration testing, defensive architecture, and vulnerability remediation for web applications.'
+    },
+    {
+        category: 'DevOps, Cloud & Architecture',
+        skills: ['Docker', 'Linux Admin', 'CI/CD Pipelines', 'Clean Architecture', 'SOLID Principles', 'Design Patterns', 'AppSec Hardening'],
+        desc: 'Automated build/test/deploy pipelines and structured, maintainable code architectures.'
+    }
+];
+
+// ────────── Baccalaureate Student Outcomes & Verified Reviews ──────────
+const STUDENT_REVIEWS = [
+    {
+        student: 'عمر التلمساني',
+        role: 'طالب بكالوريا — علوم الحاسب والمعلوماتية',
+        course: 'منهج تالتة بكالوريا: علوم الحاسب وقواعد البيانات',
+        comment: 'شرح المهندس ياسين صبري للخوارزميات وقواعد البيانات SQL جعل الامتحان الوزاري في غاية السهولة. حصدت الدرجة النهائية بفضل فهم المنطق والتطبيق العملي المستمر.',
+        metric: 'الدرجة النهائية في مادة المعلوماتية 100%',
+        badge: 'طالب بكالوريا متميز'
+    },
+    {
+        student: 'يوسف بنعلي',
+        role: 'طالب تانية بكالوريا — شعبة العلوم والتكنولوجيا',
+        course: 'منهج تانية بكالوريا: الخوارزميات المتقدمة وهياكل البيانات',
+        comment: 'المحرر البرمجي التفاعلي ومختبر الأكواد السحابي ساعدني أطبق كل مسألة وخوارزمية فوراً أثناء مشاهدة المحاضرة. طريقة ممتازة تفرق جداً عن الحفظ التقليدي.',
+        metric: 'المركز الأول على مستوى الدفعة',
+        badge: 'طالب متفوق'
+    },
+    {
+        student: 'سارة العلمي',
+        role: 'طالبة أولى بكالوريا — تأسيس علوم وهندسة الحاسب',
+        course: 'منهج أولى بكالوريا: مبادئ الخوارزميات والتفكير المنطقي',
+        comment: 'تأسست في الخوارزميات ومخططات التدفق مع المهندس ياسين من الصفر. المنهج أصبح ممتعاً جداً وثقتي في حل المسائل المعقدة زادت بشكل كبير.',
+        metric: 'تفوق أكاديمي وعملي',
+        badge: 'طالبة أولى بكالوريا'
+    }
+];
+
+function YasynxLogoIcon({ className = "w-10 h-10" }: { className?: string }) {
+    return (
+        <div className={`relative ${className} rounded-xl bg-gradient-to-b from-[#18181B] to-[#0A0A0C] border border-white/15 flex items-center justify-center shadow-md overflow-hidden group-hover:border-[#2563EB] group-hover:shadow-[0_0_18px_rgba(37,99,235,0.45)] transition-all duration-300 flex-shrink-0`}>
+            {/* Subtle ambient glow aura */}
+            <div className="absolute inset-0 bg-gradient-to-tr from-blue-600/25 via-transparent to-cyan-400/20 pointer-events-none" />
+            
+            {/* Ultra-Crisp Precision Monogram */}
+            <div className="relative z-10 flex items-center font-black tracking-[-0.08em] text-[15px] leading-none select-none">
+                <span className="text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">Y</span>
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#38BDF8] to-[#2563EB]">X</span>
+            </div>
+
+            {/* Glowing bottom neon accent micro-line */}
+            <div className="absolute bottom-0 inset-x-2 h-[2px] bg-gradient-to-r from-transparent via-[#38BDF8] to-transparent opacity-90" />
+        </div>
+    );
+}
 
 export default function YassinLabsLandingPage({ subdomain, tenant }: { subdomain: string; tenant: any }) {
+    const [theme, setTheme] = useState<'dark' | 'light'>('dark');
     const [scrolled, setScrolled] = useState(false);
-    const [portfolioFilter, setPortfolioFilter] = useState('all');
-    const [selectedProject, setSelectedProject] = useState<any>(null);
+    const [activePillar, setActivePillar] = useState<'learn' | 'practice' | 'build' | 'grow'>('build');
+    const [activeProjectTab, setActiveProjectTab] = useState(0);
+    const [activeCourseCategory, setActiveCourseCategory] = useState('All');
+    const [activeTechCategory, setActiveTechCategory] = useState(0);
+    const [activeSnippet, setActiveSnippet] = useState<'rust' | 'go' | 'nextjs' | 'ai'>('nextjs');
+    const [copied, setCopied] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-    const [terminalInput, setTerminalInput] = useState('');
-    const [terminalHistory, setTerminalHistory] = useState<string[]>([
-        '╔════════════════════════════════════════════════════════════════╗',
-        '║  YASSIN LABS SECURITY SHELL CORE v6.0.0                         ║',
-        '║  TLS Tunnel Established Successfully                           ║',
-        '║  Active Firewall Status: HARDENED & OPERATIONAL                ║',
-        '║  Type "help" to display available diagnostic commands          ║',
-        '╚════════════════════════════════════════════════════════════════╝'
-    ]);
-    const [systemMetrics, setSystemMetrics] = useState({
-        cpu: 22,
-        ram: 41,
-        network: 156,
-        threatLevel: 'SECURE',
-        threatPercent: 1.2
-    });
-    const [chatMessages, setChatMessages] = useState<any[]>([
-        { sender: 'system', text: "Hello! Welcome to Yassin Labs Intelligent Assistant. How can I help you today? Ask me about my Courses, Custom Tech Consulting, or Security Audits!" }
-    ]);
-    const [userChatMessage, setUserChatMessage] = useState('');
-    const [isBotTyping, setIsBotTyping] = useState(false);
-    const [activeTestimonial, setActiveTestimonial] = useState(0);
 
-    // ─── Interactive Mouse HUD & 3D Tilt Coordinates ───
-    const [mouseCoords, setMouseCoords] = useState({ x: 0, y: 0 });
-    const [tilt, setTilt] = useState({ x: 0, y: 0 });
-    const heroImageRef = useRef<HTMLDivElement>(null);
-    const terminalEndRef = useRef<HTMLDivElement>(null);
-
-    // ─── Simulated system metrics fluctuations ───
     useEffect(() => {
-        const interval = setInterval(() => {
-            setSystemMetrics(prev => {
-                const nextCpu = Math.max(12, Math.min(88, prev.cpu + (Math.random() * 10 - 5)));
-                const nextRam = Math.max(38, Math.min(68, prev.ram + (Math.random() * 2 - 1)));
-                const nextNet = Math.max(80, Math.min(390, prev.network + (Math.random() * 30 - 15)));
-                return {
-                    cpu: Math.round(nextCpu),
-                    ram: Math.round(nextRam),
-                    network: Math.round(nextNet),
-                    threatLevel: nextCpu > 80 ? 'WARNING' : 'SECURE',
-                    threatPercent: nextCpu > 80 ? 12.4 : 1.2
-                };
-            });
-        }, 3000);
-        return () => clearInterval(interval);
+        const saved = typeof window !== 'undefined' ? localStorage.getItem('yasynx_theme') as 'dark' | 'light' | null : null;
+        if (saved) {
+            setTheme(saved);
+        }
     }, []);
 
-    // ─── Navbar scroll background ───
+    const toggleTheme = () => {
+        const next = theme === 'dark' ? 'light' : 'dark';
+        setTheme(next);
+        if (typeof window !== 'undefined') {
+            localStorage.setItem('yasynx_theme', next);
+        }
+    };
+
+    const isDark = theme === 'dark';
+
+    // ── Headline Typewriter Effect ──
+    const [headlineIndex, setHeadlineIndex] = useState(0);
+    const [subIndex, setSubIndex] = useState(0);
+    const [isDeleting, setIsDeleting] = useState(false);
+    const [typedHeadline, setTypedHeadline] = useState('');
+
+    const headlinePhrases = [
+        'a Baccalaureate Pioneer.',
+        'an Exam Top Scorer.',
+        'a Future Engineer.',
+        'a Code Architect.',
+        'a High Achiever.'
+    ];
+
+    useEffect(() => {
+        const currentPhrase = headlinePhrases[headlineIndex];
+        if (!isDeleting && subIndex <= currentPhrase.length) {
+            setTypedHeadline(currentPhrase.substring(0, subIndex));
+            const timeout = setTimeout(() => {
+                setSubIndex(prev => prev + 1);
+            }, subIndex === currentPhrase.length ? 2400 : 70);
+            return () => clearTimeout(timeout);
+        }
+
+        if (!isDeleting && subIndex > currentPhrase.length) {
+            const timeout = setTimeout(() => {
+                setIsDeleting(true);
+            }, 1800);
+            return () => clearTimeout(timeout);
+        }
+
+        if (isDeleting && subIndex >= 0) {
+            setTypedHeadline(currentPhrase.substring(0, subIndex));
+            const timeout = setTimeout(() => {
+                setSubIndex(prev => prev - 1);
+            }, 35);
+            return () => clearTimeout(timeout);
+        }
+
+        if (isDeleting && subIndex < 0) {
+            setIsDeleting(false);
+            setHeadlineIndex(prev => (prev + 1) % headlinePhrases.length);
+            setSubIndex(0);
+        }
+    }, [subIndex, isDeleting, headlineIndex]);
+
+    // ── Top Badge Typewriter Effect ──
+    const [badgeIndex, setBadgeIndex] = useState(0);
+    const [badgeSubIndex, setBadgeSubIndex] = useState(0);
+    const [badgeIsDeleting, setBadgeIsDeleting] = useState(false);
+    const [typedBadge, setTypedBadge] = useState('');
+
+    const badgePhrases = [
+        'YASYNX // أكاديمية علوم الحاسب ومنهج البكالوريا',
+        'YASYNX // تحت إشراف المهندس ياسين صبري · مهندس نظم',
+        'YASYNX // أولى بكالوريا · تانية بكالوريا · تالتة بكالوريا',
+        'YASYNX // فهم عميق → تدريب عملي → تفوق في الامتحانات'
+    ];
+
+    useEffect(() => {
+        const current = badgePhrases[badgeIndex];
+        if (!badgeIsDeleting && badgeSubIndex <= current.length) {
+            setTypedBadge(current.substring(0, badgeSubIndex));
+            const timeout = setTimeout(() => {
+                setBadgeSubIndex(prev => prev + 1);
+            }, badgeSubIndex === current.length ? 2800 : 45);
+            return () => clearTimeout(timeout);
+        }
+
+        if (!badgeIsDeleting && badgeSubIndex > current.length) {
+            const timeout = setTimeout(() => {
+                setBadgeIsDeleting(true);
+            }, 2000);
+            return () => clearTimeout(timeout);
+        }
+
+        if (badgeIsDeleting && badgeSubIndex >= 0) {
+            setTypedBadge(current.substring(0, badgeSubIndex));
+            const timeout = setTimeout(() => {
+                setBadgeSubIndex(prev => prev - 1);
+            }, 25);
+            return () => clearTimeout(timeout);
+        }
+
+        if (badgeIsDeleting && badgeSubIndex < 0) {
+            setBadgeIsDeleting(false);
+            setBadgeIndex(prev => (prev + 1) % badgePhrases.length);
+            setBadgeSubIndex(0);
+        }
+    }, [badgeSubIndex, badgeIsDeleting, badgeIndex]);
+
     useEffect(() => {
         const handleScroll = () => {
-            setScrolled(window.scrollY > 40);
+            setScrolled(window.scrollY > 30);
         };
         window.addEventListener('scroll', handleScroll);
         return () => window.removeEventListener('scroll', handleScroll);
     }, []);
 
-    // ─── Terminal auto-scroll ───
-    useEffect(() => {
-        terminalEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }, [terminalHistory]);
-
-    // ─── Interactive Canvas Particle System ───
-    useEffect(() => {
-        const canvas = document.getElementById('cyber-particles') as HTMLCanvasElement;
-        if (!canvas) return;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-        
-        let animationFrameId: number;
-        let particles: Array<{ x: number; y: number; vx: number; vy: number; radius: number }> = [];
-        
-        const resizeCanvas = () => {
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
-            initParticles();
-        };
-        
-        const initParticles = () => {
-            particles = [];
-            const count = Math.min(60, Math.floor(window.innerWidth / 20));
-            for (let i = 0; i < count; i++) {
-                particles.push({
-                    x: Math.random() * canvas.width,
-                    y: Math.random() * canvas.height,
-                    vx: (Math.random() - 0.5) * 0.25,
-                    vy: (Math.random() - 0.5) * 0.25,
-                    radius: Math.random() * 1.5 + 0.3
-                });
-            }
-        };
-        
-        const drawParticles = () => {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            ctx.fillStyle = 'rgba(255, 107, 0, 0.25)';
-            ctx.strokeStyle = 'rgba(255, 107, 0, 0.03)';
-            
-            particles.forEach((p, idx) => {
-                p.x += p.vx;
-                p.y += p.vy;
-                
-                if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
-                if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
-                
-                ctx.beginPath();
-                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-                ctx.fill();
-                
-                // Draw connecting lines
-                for (let j = idx + 1; j < particles.length; j++) {
-                    const p2 = particles[j];
-                    const dist = Math.hypot(p.x - p2.x, p.y - p2.y);
-                    if (dist < 150) {
-                        ctx.beginPath();
-                        ctx.moveTo(p.x, p.y);
-                        ctx.lineTo(p2.x, p2.y);
-                        ctx.stroke();
-                    }
-                }
-            });
-            
-            animationFrameId = requestAnimationFrame(drawParticles);
-        };
-        
-        window.addEventListener('resize', resizeCanvas);
-        resizeCanvas();
-        drawParticles();
-        
-        return () => {
-            cancelAnimationFrame(animationFrameId);
-            window.removeEventListener('resize', resizeCanvas);
-        };
-    }, []);
-
-    // ─── Mouse movements: HUD readout + 3D Tilt ───
-    const handleHeroImageMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-        if (!heroImageRef.current) return;
-        const rect = heroImageRef.current.getBoundingClientRect();
-        
-        // Track local coordinates
-        const xCoord = Math.round(e.clientX - rect.left);
-        const yCoord = Math.round(e.clientY - rect.top);
-        setMouseCoords({ x: xCoord, y: yCoord });
-
-        // Calculate 3D tilt
-        const tiltX = ((e.clientX - rect.left) / rect.width - 0.5) * 12; // max tilt 6 deg
-        const tiltY = ((rect.top + rect.height / 2) - e.clientY) / (rect.height / 2) * 12;
-        setTilt({ x: tiltX, y: tiltY });
+    const handleCopyCode = () => {
+        navigator.clipboard.writeText(STACK_CODE_SNIPPETS[activeSnippet].code);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
     };
 
-    const handleHeroImageMouseLeave = () => {
-        setTilt({ x: 0, y: 0 });
-    };
+    const filteredCourses = activeCourseCategory === 'All'
+        ? FEATURED_COURSES
+        : FEATURED_COURSES.filter(c => {
+            if (activeCourseCategory === 'أولى بكالوريا') return c.category === 'أولى بكالوريا';
+            if (activeCourseCategory === 'تانية بكالوريا') return c.category === 'تانية بكالوريا';
+            if (activeCourseCategory === 'تالتة بكالوريا') return c.category === 'تالتة بكالوريا';
+            if (activeCourseCategory === 'مراجعات وامتحانات') return c.category === 'مراجعات وامتحانات';
+            if (activeCourseCategory === 'الخوارزميات والبرمجة') return c.category === 'الخوارزميات والبرمجة';
+            if (activeCourseCategory === 'أمن الويب') return c.category === 'أمن الويب';
+            return c.category.toLowerCase().includes(activeCourseCategory.toLowerCase());
+        });
 
-    // ─── Terminal Command Processing ───
-    const handleTerminalSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        const cmd = terminalInput.trim().toLowerCase();
-        if (!cmd) return;
-
-        let response: string[] = [];
-
-        switch (cmd) {
-            case 'help':
-                response = [
-                    '  help             - Show list of available secure diagnostics commands.',
-                    '  scan             - Execute high-level security pentesting scan.',
-                    '  decrypt          - Attempt cryptographic SHA-256 decryption test.',
-                    '  exploit          - Simulate exploitation vector check.',
-                    '  status           - Fetch primary system core diagnostics metrics.',
-                    '  clear            - Wipe shell screen output.'
-                ];
-                break;
-            case 'scan':
-                response = [
-                    '[START] Scanning network interfaces for open ports...',
-                    '[INFO] Port 80 (HTTP) -> Redirected/Closed.',
-                    '[INFO] Port 443 (HTTPS) -> Open (TLS 1.3 Hardened).',
-                    '[INFO] Port 22 (SSH) -> Filtered via Custom IP Firewall.',
-                    '[AUDIT] Scanning SQLi, XSS, CSRF vectors: 0 bugs detected.',
-                    '[SUCCESS] Integrity Check: 100% SECURE. Firewall online.'
-                ];
-                break;
-            case 'decrypt':
-                response = [
-                    '[INIT] Parsing Cryptographic Hash: SHA-256 (0x8c6976e5b5...)',
-                    '[COMPUTE] Deploying GPU cluster decryption routines...',
-                    '[ANALYSIS] Complexity entropy score: High (AES-NI assisted).',
-                    '[STATUS] Hash decrypted successfully.',
-                    '[RESULT] Decoded string: "YASSIN_SECURITY_ELITE_2026"'
-                ];
-                break;
-            case 'exploit':
-                response = [
-                    '[RUN] Simulating ethical exploit simulation against sandbox container...',
-                    '[EXPLOIT] Attempting buffer overflow payload injection: BLOCK.',
-                    '[EXPLOIT] Attempting remote code execution: BLOCK (Sandboxed).',
-                    '[SECURITY] Host Intrusion Detection System triggered.',
-                    '[BLOCKED] Attack vector terminated and IP logged.'
-                ];
-                break;
-            case 'status':
-                response = [
-                    `Host Node: yaseenlabs.alshateracademy.com`,
-                    `TLS standard: Version 1.3 / ECDHE-RSA-AES256-GCM-SHA384`,
-                    `CPU Utilization: ${systemMetrics.cpu}% | RAM Consumption: ${systemMetrics.ram}%`,
-                    `Secure Data Streams: 45 Active encrypted SSH tunnels.`,
-                    `Cyber Firewall Mode: Deep Packet Inspection Active.`
-                ];
-                break;
-            case 'clear':
-                setTerminalHistory([]);
-                setTerminalInput('');
-                return;
-            default:
-                response = [
-                    `Command not found: "${cmd}". Type "help" for a list of valid commands.`
-                ];
-        }
-
-        setTerminalHistory(prev => [...prev, `yassin@labs:~$ ${terminalInput}`, ...response]);
-        setTerminalInput('');
-    };
-
-    // ─── Chatbot Intelligent Response ───
-    const handleChatSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        const msg = userChatMessage.trim();
-        if (!msg) return;
-
-        setChatMessages(prev => [...prev, { sender: 'user', text: msg }]);
-        setUserChatMessage('');
-        setIsBotTyping(true);
-
-        setTimeout(() => {
-            let replyText = "Thank you for reaching out! Yassin and our tech team offer comprehensive cybersecurity audits, full-stack Next.js web systems, and hardened iOS/Android application development. Leave your contact info and we will schedule a consultation call with you.";
-            
-            const lowerMsg = msg.toLowerCase();
-            if (lowerMsg.includes('course') || lowerMsg.includes('price') || lowerMsg.includes('academy') || lowerMsg.includes('learn') || lowerMsg.includes('price')) {
-                replyText = "We offer 3 elite programs: 1) Offensive Security & Hacking (3,200 EGP), 2) Secure AI SaaS Architecture (2,800 EGP), and 3) Full-Stack Web & Mobile Hardening (4,000 EGP). Click 'Enroll Now' on the courses cards below to get started!";
-            } else if (lowerMsg.includes('project') || lowerMsg.includes('dev') || lowerMsg.includes('consult') || lowerMsg.includes('hack') || lowerMsg.includes('security')) {
-                replyText = "For custom enterprise consulting, security penetration testing, code auditing, or AI integrations: Please fill out the contact form below or leave your email/phone number here, and Yassin will contact you directly within 12 hours.";
-            }
-
-            setChatMessages(prev => [...prev, { sender: 'bot', text: replyText }]);
-            setIsBotTyping(false);
-        }, 1000);
-    };
-
-    // ─── Filtering Projects ───
-    const filteredProjects = portfolioFilter === 'all'
-        ? PROJECTS
-        : PROJECTS.filter(p => p.category === portfolioFilter);
-
-    const nextTestimonial = () => {
-        setActiveTestimonial(prev => (prev + 1) % TESTIMONIALS.length);
-    };
-
-    const prevTestimonial = () => {
-        setActiveTestimonial(prev => (prev - 1 + TESTIMONIALS.length) % TESTIMONIALS.length);
-    };
+    const activeSub = subdomain || 'yasynx';
 
     return (
-        <div className="min-h-screen bg-[#080808] text-white selection:bg-[#FF6B00]/40 overflow-x-hidden font-sans relative" dir="ltr">
+        <div className={`min-h-screen font-sans antialiased transition-colors duration-300 selection:bg-[#2563EB] selection:text-white ${
+            isDark ? 'dark bg-[#080808] text-[#F3F4F6]' : 'bg-[#F7F7F5] text-[#111111]'
+        }`} dir="ltr">
             
-            {/* ─── Particle Grid Backdrop ─── */}
-            <canvas id="cyber-particles" className="absolute inset-0 w-full h-full pointer-events-none z-0" />
-
-            {/* Glowing Accent Orbs */}
-            <div className="absolute top-[5%] left-[5%] w-[400px] h-[400px] rounded-full bg-[#FF6B00]/5 blur-[140px] mix-blend-screen pointer-events-none z-0" />
-            <div className="absolute top-[35%] right-[5%] w-[500px] h-[500px] rounded-full bg-[#FF7A1A]/4 blur-[160px] mix-blend-screen pointer-events-none z-0" />
-            <div className="absolute bottom-[15%] left-[10%] w-[450px] h-[450px] rounded-full bg-[#FF8C42]/5 blur-[130px] mix-blend-screen pointer-events-none z-0" />
-
-            {/* ─── Premium Glassmorphism Navigation Bar ─── */}
-            <nav className={`fixed top-0 w-full z-50 transition-all duration-300 ${scrolled ? 'bg-[#080808]/75 backdrop-blur-xl border-b border-white/5 py-4' : 'bg-transparent py-6'}`}>
+            {/* ─── 1. Navigation ─── */}
+            <header className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 ${
+                scrolled 
+                    ? (isDark ? 'bg-[#080808]/90 backdrop-blur-md border-b border-white/10 py-3.5 shadow-[0_10px_30px_rgba(0,0,0,0.5)]' : 'bg-[#F7F7F5]/85 backdrop-blur-md border-b border-[#E5E5E2] py-3.5 shadow-[0_4px_20px_rgba(0,0,0,0.03)]') 
+                    : 'bg-transparent py-5'
+            }`}>
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
                     
-                    {/* Brand Logo */}
+                    {/* Platform Logo */}
+                    <Link href="/" className="flex items-center gap-3 group">
+                        <YasynxLogoIcon className="w-10 h-10" />
+                        <div className="flex flex-col text-left">
+                            <span className={`text-base font-bold tracking-tight flex items-center gap-1.5 ${isDark ? 'text-white' : 'text-[#111111]'}`}>
+                                YASYNX
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB]" />
+                            </span>
+                            <span className={`text-[10px] font-medium tracking-wide uppercase ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>Engineering Academy</span>
+                        </div>
+                    </Link>
+
+                    {/* Navigation Links */}
+                    <nav className="hidden md:flex items-center gap-8">
+                        <a href="#courses" className={`text-sm font-medium transition-colors ${isDark ? 'text-gray-300 hover:text-white' : 'text-[#666666] hover:text-[#111111]'}`}>Courses</a>
+                        <a href="#learning-paths" className={`text-sm font-medium transition-colors ${isDark ? 'text-gray-300 hover:text-white' : 'text-[#666666] hover:text-[#111111]'}`}>Learning Paths</a>
+                        <a href="#projects" className={`text-sm font-medium transition-colors ${isDark ? 'text-gray-300 hover:text-white' : 'text-[#666666] hover:text-[#111111]'}`}>Projects</a>
+                        <a href="#experience" className={`text-sm font-medium transition-colors ${isDark ? 'text-gray-300 hover:text-white' : 'text-[#666666] hover:text-[#111111]'}`}>Experience</a>
+                        <a href="#about-yasseen" className={`text-sm font-medium transition-colors ${isDark ? 'text-gray-300 hover:text-white' : 'text-[#666666] hover:text-[#111111]'}`}>About Yasseen</a>
+                        <a href="#code-lab" className={`text-sm font-medium transition-colors ${isDark ? 'text-gray-300 hover:text-white' : 'text-[#666666] hover:text-[#111111]'}`}>Systems Lab</a>
+                        <a href="#reviews" className={`text-sm font-medium transition-colors ${isDark ? 'text-gray-300 hover:text-white' : 'text-[#666666] hover:text-[#111111]'}`}>Outcomes</a>
+                    </nav>
+
+                    {/* Action Buttons & Theme Switcher */}
                     <div className="flex items-center gap-3">
-                        <div className="relative group">
-                            <div className="absolute -inset-1 bg-linear-to-r from-[#FF6B00] to-[#FF8C42] rounded-xl blur opacity-60 group-hover:opacity-100 transition duration-500"></div>
-                            <div className="relative w-11 h-11 rounded-xl bg-[#111111] flex items-center justify-center border border-white/10 text-[#FF6B00] font-black text-xl tracking-tight">
-                                YL
-                            </div>
-                        </div>
-                        <div>
-                            <span className="text-xl font-bold bg-clip-text text-transparent bg-linear-to-r from-white to-gray-400">YASSIN LABS</span>
-                            <span className="block text-[9px] text-[#FF6B00] font-black tracking-widest uppercase">Security & Tech Academy</span>
-                        </div>
-                    </div>
-
-                    {/* Desktop Navigation Links */}
-                    <div className="hidden lg:flex items-center gap-8 bg-white/5 border border-white/10 px-8 py-2.5 rounded-full backdrop-blur-md">
-                        <a href="#about" className="text-sm font-medium text-gray-300 hover:text-[#FF8C42] transition-colors relative group">
-                            About
-                            <span className="absolute -bottom-1 left-0 w-0 h-[2px] bg-[#FF6B00] transition-all group-hover:w-full" />
-                        </a>
-                        <a href="#services" className="text-sm font-medium text-gray-300 hover:text-[#FF8C42] transition-colors relative group">
-                            Services
-                            <span className="absolute -bottom-1 left-0 w-0 h-[2px] bg-[#FF6B00] transition-all group-hover:w-full" />
-                        </a>
-                        <a href="#portfolio" className="text-sm font-medium text-gray-300 hover:text-[#FF8C42] transition-colors relative group">
-                            Projects
-                            <span className="absolute -bottom-1 left-0 w-0 h-[2px] bg-[#FF6B00] transition-all group-hover:w-full" />
-                        </a>
-                        <a href="#academy" className="text-sm font-medium text-gray-300 hover:text-[#FF8C42] transition-colors relative group">
-                            Academy
-                            <span className="absolute -bottom-1 left-0 w-0 h-[2px] bg-[#FF6B00] transition-all group-hover:w-full" />
-                        </a>
-                        <a href="#lab" className="text-sm font-medium text-gray-300 hover:text-[#FF8C42] transition-colors relative group">
-                            Cyber Lab
-                            <span className="absolute -bottom-1 left-0 w-0 h-[2px] bg-[#FF6B00] transition-all group-hover:w-full" />
-                        </a>
-                        <a href="#contact" className="text-sm font-medium text-gray-300 hover:text-[#FF8C42] transition-colors relative group">
-                            Contact
-                            <span className="absolute -bottom-1 left-0 w-0 h-[2px] bg-[#FF6B00] transition-all group-hover:w-full" />
-                        </a>
-                    </div>
-
-                    {/* Actions and Mobile Menu Button */}
-                    <div className="flex items-center gap-4">
-                        <div className="hidden md:flex items-center gap-2 px-3 py-1 bg-[#111111] border border-white/5 rounded-lg">
-                            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                            <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider font-mono">SYS_CORE: ENCRYPTED</span>
-                        </div>
                         
-                        <Link href="/login" className="hidden sm:inline-block text-gray-300 hover:text-white text-sm font-bold px-4 py-2 hover:bg-white/5 rounded-lg transition-colors">
-                            Sign In
+                        {/* Theme Toggle Button */}
+                        <button
+                            onClick={toggleTheme}
+                            aria-label="Toggle Light and Dark Mode"
+                            className={`p-2.5 rounded-full border transition-all duration-200 ${
+                                isDark 
+                                    ? 'bg-[#141414] border-white/15 text-amber-400 hover:bg-[#1E1E1E] shadow-inner' 
+                                    : 'bg-[#FFFFFF] border-[#E5E5E2] text-slate-700 hover:bg-[#F2F2EF] shadow-2xs'
+                            }`}
+                        >
+                            {isDark ? <Sun size={16} /> : <Moon size={16} />}
+                        </button>
+
+                        <Link 
+                            href="/login" 
+                            className={`hidden sm:inline-flex text-sm font-semibold px-4 py-2 transition-colors ${
+                                isDark ? 'text-gray-200 hover:text-blue-400' : 'text-[#111111] hover:text-[#2563EB]'
+                            }`}
+                        >
+                            Log in
                         </Link>
                         
-                        <Link href={`/register/student?subdomain=${subdomain}`} className="relative group overflow-hidden rounded-xl px-5 py-2.5 bg-[#FF6B00] text-white font-bold transition-all shadow-[0_0_20px_rgba(255,107,0,0.3)] hover:shadow-[0_0_30px_rgba(255,107,0,0.5)]">
-                            <span className="relative z-10 flex items-center gap-1.5 text-sm">Join Academy <ChevronRight size={16} /></span>
-                            <div className="absolute inset-0 bg-white/20 transform -translate-x-full group-hover:translate-x-0 transition-transform duration-300"></div>
+                        <Link 
+                            href={`/register/student?subdomain=${activeSub}`}
+                            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#2563EB] text-white text-sm font-semibold hover:bg-blue-500 transition-all duration-200 shadow-sm hover:shadow-md hover:-translate-y-0.5"
+                        >
+                            <span>Get Started</span>
+                            <ArrowRight size={15} />
                         </Link>
 
-                        {/* Hamburger menu for small devices */}
+                        {/* Mobile Menu Button */}
                         <button 
                             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                            className="lg:hidden w-10 h-10 bg-white/5 border border-white/10 rounded-xl flex flex-col justify-center items-center gap-1.5 text-white"
+                            className={`md:hidden p-2 rounded-lg ${isDark ? 'text-white hover:bg-white/5' : 'text-[#111111] hover:bg-black/5'}`}
+                            aria-label="Toggle menu"
                         >
-                            <span className={`w-5 h-0.5 bg-white transition-all ${mobileMenuOpen ? 'rotate-45 translate-y-2' : ''}`} />
-                            <span className={`w-5 h-0.5 bg-white transition-all ${mobileMenuOpen ? 'opacity-0' : ''}`} />
-                            <span className={`w-5 h-0.5 bg-white transition-all ${mobileMenuOpen ? '-rotate-45 -translate-y-2' : ''}`} />
+                            <div className="w-5 h-4 flex flex-col justify-between">
+                                <span className={`w-full h-0.5 transition-transform ${isDark ? 'bg-white' : 'bg-[#111111]'} ${mobileMenuOpen ? 'rotate-45 translate-y-1.5' : ''}`} />
+                                <span className={`w-full h-0.5 transition-opacity ${isDark ? 'bg-white' : 'bg-[#111111]'} ${mobileMenuOpen ? 'opacity-0' : ''}`} />
+                                <span className={`w-full h-0.5 transition-transform ${isDark ? 'bg-white' : 'bg-[#111111]'} ${mobileMenuOpen ? '-rotate-45 -translate-y-1.5' : ''}`} />
+                            </div>
                         </button>
                     </div>
                 </div>
 
-                {/* Mobile Drawer */}
+                {/* Mobile Dropdown */}
                 <AnimatePresence>
                     {mobileMenuOpen && (
                         <motion.div 
-                            initial={{ opacity: 0, y: -20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -20 }}
-                            className="lg:hidden absolute top-20 left-4 right-4 bg-[#0c0c0c] border border-white/10 rounded-3xl p-6 shadow-2xl backdrop-blur-xl z-50"
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            exit={{ opacity: 0, height: 0 }}
+                            className={`md:hidden border-b px-6 py-6 shadow-xl ${
+                                isDark ? 'bg-[#0E0E10] border-white/10 text-white' : 'bg-[#FFFFFF] border-[#E5E5E2] text-[#111111]'
+                            }`}
                         >
-                            <div className="flex flex-col gap-4 text-center">
-                                <a href="#about" onClick={() => setMobileMenuOpen(false)} className="text-gray-300 hover:text-white py-2 border-b border-white/5">About</a>
-                                <a href="#services" onClick={() => setMobileMenuOpen(false)} className="text-gray-300 hover:text-white py-2 border-b border-white/5">Services</a>
-                                <a href="#portfolio" onClick={() => setMobileMenuOpen(false)} className="text-gray-300 hover:text-white py-2 border-b border-white/5">Projects</a>
-                                <a href="#academy" onClick={() => setMobileMenuOpen(false)} className="text-gray-300 hover:text-white py-2 border-b border-white/5">Academy</a>
-                                <a href="#lab" onClick={() => setMobileMenuOpen(false)} className="text-gray-300 hover:text-white py-2 border-b border-white/5">Cyber Lab</a>
-                                <a href="#contact" onClick={() => setMobileMenuOpen(false)} className="text-gray-300 hover:text-white py-2">Contact</a>
-                                <div className="pt-4 border-t border-white/5 flex flex-col gap-2">
-                                    <Link href="/login" onClick={() => setMobileMenuOpen(false)} className="py-2.5 rounded-xl border border-white/10 text-gray-300 text-sm font-bold">Sign In</Link>
+                            <div className="flex flex-col gap-4 text-left">
+                                <a href="#courses" onClick={() => setMobileMenuOpen(false)} className="text-base font-semibold py-1">Courses</a>
+                                <a href="#learning-paths" onClick={() => setMobileMenuOpen(false)} className="text-base font-semibold py-1">Learning Paths</a>
+                                <a href="#projects" onClick={() => setMobileMenuOpen(false)} className="text-base font-semibold py-1">Projects</a>
+                                <a href="#experience" onClick={() => setMobileMenuOpen(false)} className="text-base font-semibold py-1">Experience</a>
+                                <a href="#about-yasseen" onClick={() => setMobileMenuOpen(false)} className="text-base font-semibold py-1">About Yasseen Sabry</a>
+                                <a href="#code-lab" onClick={() => setMobileMenuOpen(false)} className="text-base font-semibold py-1">Systems Lab</a>
+                                <a href="#reviews" onClick={() => setMobileMenuOpen(false)} className="text-base font-semibold py-1">Outcomes</a>
+                                
+                                <div className="pt-4 border-t border-current/10 flex flex-col gap-3">
+                                    <div className="flex items-center justify-between py-1">
+                                        <span className="text-sm font-semibold">Appearance</span>
+                                        <button
+                                            onClick={toggleTheme}
+                                            className="px-3 py-1.5 rounded-lg border border-current/20 text-xs font-bold flex items-center gap-1.5"
+                                        >
+                                            {isDark ? <Sun size={14} /> : <Moon size={14} />}
+                                            <span>{isDark ? 'Light Mode' : 'Dark Mode'}</span>
+                                        </button>
+                                    </div>
+                                    <Link href="/login" onClick={() => setMobileMenuOpen(false)} className="text-sm font-semibold text-center py-2.5 rounded-lg border border-current/20">Log in</Link>
+                                    <Link href={`/register/student?subdomain=${activeSub}`} onClick={() => setMobileMenuOpen(false)} className="text-sm font-semibold text-center py-2.5 rounded-lg bg-[#2563EB] text-white">Join Academy</Link>
                                 </div>
                             </div>
                         </motion.div>
                     )}
                 </AnimatePresence>
-            </nav>
+            </header>
 
-            {/* ─── 1. Hero Section ─── */}
-            <header className="relative min-h-screen pt-32 lg:pt-48 flex items-center overflow-hidden z-10">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-                    <div className="grid lg:grid-cols-12 gap-16 items-center">
+            {/* ─── 2. Hero Section (World-Class Executive Composition & Kinetic HUD) ─── */}
+            <section className="relative pt-36 sm:pt-44 pb-20 lg:pb-32 overflow-hidden">
+                {/* Background Ambient Aura & Subtle Grid */}
+                <div className={`absolute inset-0 pointer-events-none ${
+                    isDark 
+                        ? 'bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(37,99,235,0.15),rgba(0,0,0,0))]' 
+                        : 'bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(37,99,235,0.08),rgba(255,255,255,0))]'
+                }`} />
+                <div className={`absolute inset-0 [background-size:24px_24px] pointer-events-none ${
+                    isDark 
+                        ? 'bg-[radial-gradient(rgba(255,255,255,0.08)_1px,transparent_1px)] opacity-60' 
+                        : 'bg-[radial-gradient(#E5E5E2_1px,transparent_1px)] opacity-40'
+                }`} />
+                
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                    
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
                         
-                        {/* Copywriting Column */}
+                        {/* Left Column: Editorial Headline & Copy */}
                         <div className="lg:col-span-7 text-left">
+                            {/* Animated Typewriter Hero Badge */}
                             <motion.div 
-                                initial={{ opacity: 0, scale: 0.95 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                transition={{ duration: 0.6 }}
-                                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#FF6B00]/10 border border-[#FF6B00]/30 text-[#FF8C42] font-black text-xs mb-8 tracking-wider uppercase"
+                                initial={{ opacity: 0, y: 15 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ duration: 0.5 }}
+                                className={`inline-flex items-center gap-2.5 px-4 py-2 rounded-full backdrop-blur-md text-xs font-semibold mb-6 shadow-xs group border ${
+                                    isDark 
+                                        ? 'bg-[#141416]/90 border-white/15 text-white' 
+                                        : 'bg-[#FFFFFF]/90 border-[#E5E5E2] text-[#111111]'
+                                }`}
                             >
-                                <Shield size={14} className="animate-pulse" />
-                                Hardened Software Architecture & Offensive Security
+                                <span className="relative flex h-2 w-2">
+                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#2563EB] opacity-75" />
+                                    <span className="relative inline-flex rounded-full h-2 w-2 bg-[#2563EB]" />
+                                </span>
+                                <span className={`font-mono tracking-tight min-h-[16px] flex items-center ${isDark ? 'text-gray-200' : 'text-[#111111]'}`}>
+                                    {typedBadge}
+                                    <span className="inline-block w-[2px] h-3 bg-[#2563EB] ml-1 animate-pulse" />
+                                </span>
                             </motion.div>
 
+                            {/* Headline with Kinetic Typewriter Reveal */}
                             <motion.h1 
-                                initial={{ opacity: 0, y: 30 }}
+                                initial={{ opacity: 0, y: 20 }}
                                 animate={{ opacity: 1, y: 0 }}
-                                transition={{ duration: 0.8, delay: 0.1 }}
-                                className="text-4xl sm:text-5xl lg:text-7xl font-black text-white leading-[1.25] tracking-tight mb-8"
+                                transition={{ duration: 0.6, delay: 0.1 }}
+                                className={`text-5xl sm:text-6xl lg:text-7xl font-black tracking-tight leading-[1.08] mb-6 min-h-[2.2em] sm:min-h-[2.1em] ${
+                                    isDark ? 'text-white' : 'text-[#111111]'
+                                }`}
                             >
-                                Securing the Future <br/>
-                                <span className="text-transparent bg-clip-text bg-linear-to-r from-[#FF6B00] via-[#FF8C42] to-[#FF7A1A] drop-shadow-[0_0_20px_rgba(255,107,0,0.25)]">
-                                    Through Code, AI & Cybersecurity
+                                Learn to build.<br />
+                                <span className={isDark ? 'text-white' : 'text-[#111111]'}>Build to become </span>
+                                <span className="text-[#2563EB] inline-block transition-all">
+                                    {typedHeadline}
+                                    <span className="inline-block w-[3px] sm:w-[4px] h-[0.85em] bg-[#2563EB] ml-1 sm:ml-2 align-middle animate-pulse" />
                                 </span>
                             </motion.h1>
 
                             <motion.p 
                                 initial={{ opacity: 0, y: 20 }}
                                 animate={{ opacity: 1, y: 0 }}
-                                transition={{ duration: 0.8, delay: 0.2 }}
-                                className="text-lg sm:text-xl text-gray-400 mb-10 leading-relaxed font-medium max-w-2xl"
+                                transition={{ duration: 0.6, delay: 0.2 }}
+                                className={`text-lg sm:text-xl leading-relaxed mb-8 max-w-2xl font-normal ${
+                                    isDark ? 'text-gray-400' : 'text-[#666666]'
+                                }`}
                             >
-                                Elite tech academy and custom offensive engineering solutions led by cybersecurity architect **Yassin**. Learn to build robust distributed systems, conduct reverse engineering, and implement secure LLM pipelines.
+                                Master modern programming through structured learning, production architecture, and an elite engineering experience designed around your growth from writing code to engineering scalable systems.
                             </motion.p>
 
+                            {/* Hero CTAs */}
                             <motion.div 
-                                initial={{ opacity: 0, y: 25 }}
+                                initial={{ opacity: 0, y: 20 }}
                                 animate={{ opacity: 1, y: 0 }}
-                                transition={{ duration: 0.8, delay: 0.3 }}
-                                className="flex flex-wrap gap-5"
+                                transition={{ duration: 0.6, delay: 0.3 }}
+                                className="flex flex-wrap items-center gap-4 mb-10"
                             >
-                                <a href="#academy" className="relative group px-8 py-4 bg-[#FF6B00] text-white font-black text-lg rounded-2xl transition-all hover:scale-105 shadow-[0_0_30px_rgba(255,107,0,0.4)] overflow-hidden">
-                                    <span className="relative z-10 flex items-center justify-center gap-2">Explore Academy <BookOpen size={20} /></span>
-                                    <div className="absolute inset-0 bg-white/20 transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-700 ease-in-out"></div>
-                                </a>
-                                <a href="#portfolio" className="px-8 py-4 bg-[#111111]/80 backdrop-blur-md border border-white/10 hover:border-[#FF6B00]/40 text-white font-bold text-lg rounded-2xl hover:bg-[#111111] transition-all flex items-center justify-center gap-2">
-                                    View Projects <Code size={20} className="text-gray-400" />
+                                <Link 
+                                    href={`/register/student?subdomain=${activeSub}`}
+                                    className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-[#2563EB] text-white text-base font-semibold hover:bg-blue-500 transition-all duration-200 shadow-md hover:shadow-lg hover:-translate-y-0.5"
+                                >
+                                    <span>Start Learning</span>
+                                    <ArrowRight size={17} />
+                                </Link>
+
+                                <a 
+                                    href="#about-yasseen"
+                                    className={`inline-flex items-center gap-2 px-7 py-3.5 rounded-full border text-base font-semibold transition-all duration-200 shadow-xs ${
+                                        isDark 
+                                            ? 'bg-[#141416] border-white/15 text-white hover:bg-[#1E1E22]' 
+                                            : 'bg-[#FFFFFF] border-[#E5E5E2] text-[#111111] hover:bg-[#F2F2EF]'
+                                    }`}
+                                >
+                                    About Instructor
                                 </a>
                             </motion.div>
 
-                            {/* Stat badging */}
+                            {/* Social Proof Line */}
                             <motion.div 
                                 initial={{ opacity: 0 }}
                                 animate={{ opacity: 1 }}
-                                transition={{ delay: 0.5 }}
-                                className="grid grid-cols-3 gap-6 mt-16 pt-8 border-t border-white/5 max-w-lg"
+                                transition={{ duration: 0.6, delay: 0.4 }}
+                                className="flex items-center gap-4 pt-2"
                             >
-                                <div>
-                                    <h4 className="text-3xl font-black text-white">10K+</h4>
-                                    <p className="text-xs text-gray-500 font-bold mt-1 uppercase tracking-wider">Students Trained</p>
-                                </div>
-                                <div className="border-l border-white/5 pl-6">
-                                    <h4 className="text-3xl font-black text-white">99.9%</h4>
-                                    <p className="text-xs text-gray-500 font-bold mt-1 uppercase tracking-wider">Success Rate</p>
-                                </div>
-                                <div className="border-l border-white/5 pl-6">
-                                    <h4 className="text-3xl font-black text-white">50+</h4>
-                                    <p className="text-xs text-gray-500 font-bold mt-1 uppercase tracking-wider">Hardened Systems</p>
+                                <div className="flex items-center gap-1.5">
+                                    <div className="flex text-amber-400">
+                                        {[...Array(5)].map((_, i) => (
+                                            <Star key={i} size={15} fill="currentColor" />
+                                        ))}
+                                    </div>
+                                    <span className={`text-xs font-bold ${isDark ? 'text-white' : 'text-[#111111]'}`}>4.98 / 5 Rating</span>
+                                    <span className={`text-xs ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>· 10,000+ developers are already learning with Yasseen Sabry</span>
                                 </div>
                             </motion.div>
                         </div>
 
-                        {/* Visual Column: Sleek 3D HUD Image Frame */}
-                        <div className="lg:col-span-5 relative flex justify-center items-center">
+                        {/* Right Column: World-Class Organic Executive Centerpiece */}
+                        <div className="lg:col-span-5 flex justify-center lg:justify-end">
                             <motion.div 
-                                initial={{ opacity: 0, scale: 0.93 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                transition={{ duration: 1.2, ease: "easeOut" }}
-                                style={{
-                                    transform: `perspective(1000px) rotateY(${tilt.x}deg) rotateX(${tilt.y}deg)`,
-                                    transition: 'transform 0.1s ease-out'
-                                }}
-                                className="relative w-full max-w-[420px] aspect-4/5 p-1"
+                                initial={{ opacity: 0, y: 30 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ duration: 0.8, delay: 0.2 }}
+                                className="relative w-full max-w-[420px]"
                             >
-                                {/* Soft glow backdrop */}
-                                <div className="absolute inset-0 bg-linear-to-br from-[#FF6B00] via-[#FF8C42] to-transparent opacity-15 rounded-[2.5rem] blur-2xl animate-pulse" />
-                                
-                                <div className="relative h-full bg-[#0a0a0af2] border border-white/10 rounded-[2.4rem] overflow-hidden p-6 flex flex-col justify-between shadow-2xl">
+                                {/* Multi-Layered Atmospheric Ambient Glows */}
+                                <div className="absolute -top-10 -right-10 w-72 h-72 bg-[#2563EB]/25 rounded-full blur-3xl pointer-events-none -z-10" />
+                                <div className="absolute -bottom-10 -left-10 w-72 h-72 bg-sky-500/20 rounded-full blur-3xl pointer-events-none -z-10" />
+
+                                {/* Organic Portrait Stage */}
+                                <div className="relative group">
                                     
-                                    {/* HUD Header */}
-                                    <div className="flex justify-between items-center mb-6 pb-4 border-b border-white/5">
-                                        <div className="flex items-center gap-2">
-                                            <div className="w-3 h-3 rounded-full bg-red-500" />
-                                            <div className="w-3 h-3 rounded-full bg-yellow-500" />
-                                            <div className="w-3 h-3 rounded-full bg-green-500" />
-                                        </div>
-                                        <div className="text-[10px] text-gray-500 font-black tracking-widest uppercase font-mono">SECURECORE HUD v6.0</div>
-                                    </div>
-
-                                    {/* Hardened developer photo framework */}
-                                    <div 
-                                        ref={heroImageRef}
-                                        onMouseMove={handleHeroImageMouseMove}
-                                        onMouseLeave={handleHeroImageMouseLeave}
-                                        className="relative w-full aspect-square bg-[#0c0c0c] rounded-3xl border border-white/5 flex items-center justify-center overflow-hidden my-4 group/avatar cursor-crosshair shadow-[0_0_35px_rgba(255,107,0,0.03)]"
-                                    >
-                                        {/* Grid grid lines behind image */}
-                                        <div className="absolute inset-0 bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:14px_24px]" />
-                                        
-                                        <div className="absolute w-[140%] h-[140%] rounded-full border border-[#FF6B00]/5 flex items-center justify-center pointer-events-none">
-                                            <div className="w-[80%] h-[80%] rounded-full border border-white/5 flex items-center justify-center">
-                                                <div className="w-[60%] h-[60%] rounded-full border border-white/5" />
-                                            </div>
-                                        </div>
-
-                                        {/* Developer Image */}
+                                    {/* Portrait Canvas with Soft Drop Shadows */}
+                                    <div className={`relative rounded-3xl overflow-hidden bg-linear-to-b from-[#1E293B] to-[#0F172A] shadow-[0_25px_60px_-15px_rgba(0,0,0,0.4)] border ${
+                                        isDark ? 'border-white/15' : 'border-[#E5E5E2]/80'
+                                    }`}>
                                         <img 
                                             src="/yassin-developer.png" 
-                                            alt="Yassin - Tech Architect" 
-                                            className="w-full h-full object-cover object-center relative z-10 transition-transform duration-700 group-hover/avatar:scale-105"
+                                            alt="Eng. Yasseen Sabry Elawamy - Lead Systems Architect & Educator" 
+                                            className="w-full h-auto object-cover object-center transform transition-transform duration-700 group-hover:scale-105"
                                         />
+                                        
+                                        {/* Subtle Vignette & Gradient Shading */}
+                                        <div className="absolute inset-0 bg-linear-to-t from-black/90 via-black/20 to-transparent pointer-events-none" />
 
-                                        {/* Bottom blend overlay */}
-                                        <div className="absolute inset-0 bg-linear-to-t from-[#0a0a0a] via-transparent to-[#0a0a0a]/50 z-20 pointer-events-none" />
-
-                                        {/* Cybersecurity scanning laser */}
-                                        <motion.div 
-                                            animate={{ top: ['0%', '100%', '0%'] }}
-                                            transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
-                                            className="absolute left-0 right-0 h-[2px] bg-linear-to-r from-transparent via-[#FF6B00]/60 to-transparent shadow-[0_0_10px_#FF6B00] z-30 pointer-events-none" 
-                                        />
-
-                                        {/* Cybernetic Tech Corners */}
-                                        <div className="absolute top-4 right-4 w-4 h-4 border-t-2 border-r-2 border-[#FF6B00]/70 z-30 pointer-events-none" />
-                                        <div className="absolute top-4 left-4 w-4 h-4 border-t-2 border-l-2 border-[#FF6B00]/70 z-30 pointer-events-none" />
-                                        <div className="absolute bottom-4 right-4 w-4 h-4 border-b-2 border-r-2 border-[#FF6B00]/70 z-30 pointer-events-none" />
-                                        <div className="absolute bottom-4 left-4 w-4 h-4 border-b-2 border-l-2 border-[#FF6B00]/70 z-30 pointer-events-none" />
-
-                                        {/* HUD Dynamic badging */}
-                                        <div className="absolute top-5 left-5 bg-black/80 backdrop-blur-md px-2.5 py-1 rounded-md border border-[#FF6B00]/30 text-[9px] text-gray-300 font-mono font-bold z-30 pointer-events-none flex items-center gap-1.5 shadow-md">
-                                            <span className="w-1.5 h-1.5 rounded-full bg-[#FF6B00] animate-ping" />
-                                            <span>THREAT_LEVEL: 0%</span>
-                                        </div>
-
-                                        <div className="absolute top-5 right-5 bg-black/80 backdrop-blur-md px-2.5 py-1 rounded-md border border-white/10 text-[8px] text-gray-400 font-mono z-30 pointer-events-none shadow-md">
-                                            ZONE: CLOUD_SEC
-                                        </div>
-
-                                        {/* Interactive mouse coordinates overlay */}
-                                        <div className="absolute top-1/3 right-5 bg-black/90 backdrop-blur-md p-2 rounded-lg border border-[#FF6B00]/30 text-[8px] text-[#FF8C42] font-mono z-30 pointer-events-none shadow-md hidden group-hover/avatar:block">
-                                            <div>X_READ: {mouseCoords.x}px</div>
-                                            <div className="mt-1">Y_READ: {mouseCoords.y}px</div>
-                                            <div className="mt-1 text-emerald-400 font-bold">STATUS: OK</div>
-                                        </div>
-
-                                        {/* Live diagnostics indicator */}
-                                        <div className="absolute bottom-5 left-5 bg-black/85 backdrop-blur-md px-3 py-1.5 rounded-xl border border-[#FF6B00]/30 text-[9px] text-[#FF8C42] font-mono font-bold flex items-center gap-1.5 z-30 shadow-lg">
-                                            <Cpu size={12} className="text-[#FF6B00] animate-spin" style={{ animationDuration: '4s' }} />
-                                            <span>SHIELD: INTENT</span>
-                                        </div>
-
-                                        <div className="absolute bottom-5 right-5 bg-black/85 backdrop-blur-md px-3 py-1.5 rounded-xl border border-white/5 text-[9px] text-gray-400 font-mono z-30 shadow-lg">
-                                            RSA-4096
+                                        {/* Integrated Base Identity Plaque */}
+                                        <div className="absolute bottom-0 inset-x-0 p-5 sm:p-6 text-white text-left">
+                                            <div className="flex items-center justify-between gap-2 mb-1">
+                                                <div className="flex items-center gap-2">
+                                                    <h3 className="text-xl sm:text-2xl font-black tracking-tight text-white">YASSEEN SABRY ELAWAMY</h3>
+                                                    <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB]" />
+                                                </div>
+                                                <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 border border-white/20 font-mono text-gray-300">
+                                                    Founder
+                                                </span>
+                                            </div>
+                                            <p className="text-xs text-gray-300 font-medium">
+                                                المهندس ياسين صبري العوامي · Lead Systems Architect
+                                            </p>
                                         </div>
                                     </div>
 
-                                    {/* Brief identity description card */}
-                                    <div className="bg-white/5 border border-white/10 rounded-2xl p-4 flex items-center gap-4 mt-4 relative z-20">
-                                        <div className="w-12 h-12 bg-linear-to-tr from-[#FF6B00] to-[#FF8C42] rounded-xl flex items-center justify-center text-white font-black text-xl shadow-lg shadow-[#FF6B00]/25">
-                                            Y
+                                    {/* ─── Floating Telemetry HUD Chips (3D Spatial Layering) ─── */}
+                                    
+                                    {/* 1. Top-Left Floating Badge */}
+                                    <motion.div 
+                                        initial={{ opacity: 0, x: -20 }}
+                                        animate={{ opacity: 1, x: 0 }}
+                                        transition={{ duration: 0.6, delay: 0.5 }}
+                                        className={`absolute -top-4 -left-4 sm:-left-6 backdrop-blur-md px-3.5 py-2 rounded-2xl border shadow-lg flex items-center gap-2.5 text-left z-20 ${
+                                            isDark 
+                                                ? 'bg-[#141416]/95 border-white/15 text-white' 
+                                                : 'bg-white/95 border-[#E5E5E2] text-[#111111]'
+                                        }`}
+                                    >
+                                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                                        <div>
+                                            <span className={`block text-[11px] font-bold ${isDark ? 'text-white' : 'text-[#111111]'}`}>Systems Architect</span>
+                                            <span className={`block text-[9px] font-mono ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>Live In Production</span>
                                         </div>
-                                        <div className="text-left">
-                                            <h4 className="text-white font-bold text-sm">Yassin</h4>
-                                            <p className="text-gray-400 text-xs mt-0.5">Offensive Security & Software Architect</p>
+                                    </motion.div>
+
+                                    {/* 2. Top-Right Floating Tech Chip */}
+                                    <motion.div 
+                                        initial={{ opacity: 0, x: 20 }}
+                                        animate={{ opacity: 1, x: 0 }}
+                                        transition={{ duration: 0.6, delay: 0.6 }}
+                                        className="absolute top-10 -right-4 sm:-right-6 bg-[#111111]/95 text-white backdrop-blur-md px-3.5 py-2 rounded-2xl border border-white/15 shadow-xl flex items-center gap-2 text-left z-20"
+                                    >
+                                        <Zap size={14} className="text-[#2563EB] fill-[#2563EB]" />
+                                        <div>
+                                            <span className="block text-[11px] font-bold text-white">0.12ms Latency</span>
+                                            <span className="block text-[9px] text-gray-400 font-mono">Rust · Go · TS</span>
                                         </div>
-                                    </div>
+                                    </motion.div>
+
+                                    {/* 3. Bottom-Right Floating Outcome Pill */}
+                                    <motion.div 
+                                        initial={{ opacity: 0, y: 20 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        transition={{ duration: 0.6, delay: 0.7 }}
+                                        className={`absolute -bottom-4 -right-2 sm:-right-4 backdrop-blur-md px-4 py-2.5 rounded-2xl border shadow-lg flex items-center gap-3 text-left z-20 ${
+                                            isDark 
+                                                ? 'bg-[#141416]/95 border-white/15 text-white' 
+                                                : 'bg-white/95 border-[#E5E5E2] text-[#111111]'
+                                        }`}
+                                    >
+                                        <div className="w-8 h-8 rounded-xl bg-blue-500/10 text-[#3B82F6] flex items-center justify-center font-bold text-xs">
+                                            10K+
+                                        </div>
+                                        <div>
+                                            <div className="flex items-center gap-1">
+                                                <span className={`text-xs font-bold ${isDark ? 'text-white' : 'text-[#111111]'}`}>Engineers Mentored</span>
+                                                <CheckCircle2 size={13} className="text-emerald-400" />
+                                            </div>
+                                            <span className={`text-[10px] font-medium ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>95% Industry Placement</span>
+                                        </div>
+                                    </motion.div>
+
                                 </div>
                             </motion.div>
                         </div>
-                    </div>
-                </div>
-            </header>
 
-            {/* ─── 2. About / Core Capabilities Section ─── */}
-            <section id="about" className="relative py-32 border-t border-white/5 bg-[#0a0a0a]/30">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-                    <div className="grid lg:grid-cols-12 gap-16 items-center">
+                    </div>
+
+                    {/* ─── State-of-the-Art Architecture Bento & Core Engineering Standards ─── */}
+                    <div className={`mt-16 sm:mt-24 pt-12 border-t ${isDark ? 'border-white/10' : 'border-[#E5E5E2]/80'}`}>
                         
-                        <div className="lg:col-span-6 text-left">
-                            <span className="text-[#FF8C42] text-xs font-black tracking-widest uppercase bg-[#FF6B00]/10 border border-[#FF6B00]/20 px-4 py-1.5 rounded-full">
-                                Core Capabilities
-                            </span>
-                            <h2 className="text-3xl sm:text-5xl font-black text-white mt-6 mb-8 leading-tight">
-                                Bridging the Gap Between Code Execution & Penetration Testing
-                            </h2>
-                            <p className="text-gray-400 text-base leading-relaxed mb-8">
-                                My name is **Yassin**, a technical advisor specializing in secure software engineering and advanced ethical hacking. I founded Yassin Labs to build high-grade applications and teach the next generation of engineers the tactics necessary to secure systems in modern threat climates.
-                            </p>
-                            
-                            <div className="space-y-4">
-                                <div className="flex items-center gap-3">
-                                    <div className="w-5 h-5 rounded bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-                                        <CheckCircle size={14} />
-                                    </div>
-                                    <span className="text-sm font-semibold text-gray-300">OSCP, CEH Security standards compliance</span>
-                                </div>
-                                <div className="flex items-center gap-3">
-                                    <div className="w-5 h-5 rounded bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-                                        <CheckCircle size={14} />
-                                    </div>
-                                    <span className="text-sm font-semibold text-gray-300">Clean, concurrent architectures using Rust, Go, NestJS</span>
-                                </div>
-                                <div className="flex items-center gap-3">
-                                    <div className="w-5 h-5 rounded bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-                                        <CheckCircle size={14} />
-                                    </div>
-                                    <span className="text-sm font-semibold text-gray-300">Robust local AI RAG systems & secure pipeline deployment</span>
-                                </div>
+                        {/* Section Header */}
+                        <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4 text-left">
+                            <div>
+                                <span className="text-xs font-bold uppercase tracking-wider text-[#2563EB]">
+                                    Architectural Standards & Methodology
+                                </span>
+                                <h3 className={`text-2xl sm:text-3xl font-black tracking-tight mt-1 ${isDark ? 'text-white' : 'text-[#111111]'}`}>
+                                    How You Engineer at YASYNX.
+                                </h3>
                             </div>
+                            <p className={`text-xs font-medium max-w-md ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>
+                                Every track is built around real enterprise codebases, memory optimization, and strict production code reviews.
+                            </p>
                         </div>
 
-                        {/* Interactive Skills Metrics Column */}
-                        <div className="lg:col-span-6 bg-[#111111] border border-white/5 rounded-3xl p-8 shadow-xl">
-                            <h3 className="text-xl font-bold text-white mb-8 flex items-center gap-2.5">
-                                <Award size={22} className="text-[#FF6B00]" />
-                                Technical Diagnostics Matrix
-                            </h3>
+                        {/* 3-Column Bento Architecture Cards */}
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 text-left">
                             
-                            <div className="space-y-6">
-                                {TECHNICAL_SKILLS.map((skill, index) => (
-                                    <div key={index} className="space-y-2">
-                                        <div className="flex justify-between text-sm">
-                                            <span className="text-gray-300 font-bold">{skill.name}</span>
-                                            <span className="text-[#FF8C42] font-mono font-bold">{skill.percentage}%</span>
+                            {/* Bento Card 1 */}
+                            <motion.div 
+                                whileHover={{ y: -4 }}
+                                transition={{ duration: 0.2 }}
+                                className={`rounded-2xl p-6 transition-all flex flex-col justify-between border ${
+                                    isDark 
+                                        ? 'bg-[#121214] border-white/10 text-white hover:border-[#2563EB] shadow-none' 
+                                        : 'bg-[#FFFFFF] border-[#E5E5E2] text-[#111111] hover:border-[#2563EB] shadow-xs hover:shadow-md'
+                                }`}
+                            >
+                                <div>
+                                    <div className="flex items-center justify-between mb-4">
+                                        <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-[#3B82F6] flex items-center justify-center font-bold">
+                                            <Cpu size={20} />
                                         </div>
-                                        <div className="h-2 bg-white/5 rounded-full overflow-hidden">
-                                            <motion.div 
-                                                initial={{ width: 0 }}
-                                                whileInView={{ width: `${skill.percentage}%` }}
-                                                viewport={{ once: true }}
-                                                transition={{ duration: 1.2, delay: index * 0.1 }}
-                                                className="h-full bg-linear-to-r from-[#FF6B00] to-[#FF8C42] rounded-full"
-                                            />
-                                        </div>
-                                        <span className="block text-[10px] text-gray-500 font-mono">{skill.level}</span>
+                                        <span className="text-[10px] font-mono px-2.5 py-1 rounded-full bg-blue-500/10 text-blue-400 font-bold border border-blue-500/20">
+                                            0.12ms Latency
+                                        </span>
                                     </div>
+                                    <h4 className={`text-base font-bold mb-2 ${isDark ? 'text-white' : 'text-[#111111]'}`}>High-Performance Systems</h4>
+                                    <p className={`text-xs leading-relaxed mb-4 ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>
+                                        Engineer zero-allocation pipelines, asynchronous workers, and high-concurrency socket brokers using Rust and Go.
+                                    </p>
+                                </div>
+                                <div className={`pt-3 border-t flex items-center justify-between text-[11px] font-mono ${
+                                    isDark ? 'border-white/10 text-gray-400' : 'border-[#E5E5E2] text-[#666666]'
+                                }`}>
+                                    <span>Rust Tokio & Go Channels</span>
+                                    <span className="text-emerald-400 font-bold">50K Sockets</span>
+                                </div>
+                            </motion.div>
+
+                            {/* Bento Card 2 */}
+                            <motion.div 
+                                whileHover={{ y: -4 }}
+                                transition={{ duration: 0.2 }}
+                                className={`rounded-2xl p-6 transition-all flex flex-col justify-between border ${
+                                    isDark 
+                                        ? 'bg-[#121214] border-white/10 text-white hover:border-[#2563EB] shadow-none' 
+                                        : 'bg-[#FFFFFF] border-[#E5E5E2] text-[#111111] hover:border-[#2563EB] shadow-xs hover:shadow-md'
+                                }`}
+                            >
+                                <div>
+                                    <div className="flex items-center justify-between mb-4">
+                                        <div className="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center font-bold">
+                                            <Layers size={20} />
+                                        </div>
+                                        <span className="text-[10px] font-mono px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-400 font-bold border border-indigo-500/20">
+                                            ACID & Invalidation
+                                        </span>
+                                    </div>
+                                    <h4 className={`text-base font-bold mb-2 ${isDark ? 'text-white' : 'text-[#111111]'}`}>Enterprise SaaS Architecture</h4>
+                                    <p className={`text-xs leading-relaxed mb-4 ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>
+                                        Master Next.js 15 App Router, Server Actions, multi-tenant databases with PostgreSQL, and cache-aside with Redis.
+                                    </p>
+                                </div>
+                                <div className={`pt-3 border-t flex items-center justify-between text-[11px] font-mono ${
+                                    isDark ? 'border-white/10 text-gray-400' : 'border-[#E5E5E2] text-[#666666]'
+                                }`}>
+                                    <span>Next.js 15 · Postgres · Redis</span>
+                                    <span className="text-[#3B82F6] font-bold">Edge Ready</span>
+                                </div>
+                            </motion.div>
+
+                            {/* Bento Card 3 */}
+                            <motion.div 
+                                whileHover={{ y: -4 }}
+                                transition={{ duration: 0.2 }}
+                                className={`rounded-2xl p-6 shadow-sm flex flex-col justify-between border ${
+                                    isDark 
+                                        ? 'bg-linear-to-br from-[#121214] to-[#1A1A22] border-white/10 text-white' 
+                                        : 'bg-linear-to-br from-[#111111] to-[#1E293B] text-white'
+                                }`}
+                            >
+                                <div>
+                                    <div className="flex items-center justify-between mb-4">
+                                        <div className="w-10 h-10 rounded-xl bg-white/10 text-white flex items-center justify-center font-bold">
+                                            <GitPullRequest size={20} className="text-emerald-400" />
+                                        </div>
+                                        <span className="text-[10px] font-mono px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 font-bold border border-emerald-500/20 flex items-center gap-1">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                                            Merged to Main
+                                        </span>
+                                    </div>
+                                    <h4 className="text-base font-bold text-white mb-2">1-on-1 Code & System Reviews</h4>
+                                    <p className="text-xs text-gray-300 leading-relaxed mb-4">
+                                        Every major capstone project receives direct code reviews from Yasseen Sabry to eliminate race conditions and security leaks.
+                                    </p>
+                                </div>
+                                <div className="pt-3 border-t border-white/10 flex items-center justify-between text-[11px] font-mono text-gray-400">
+                                    <span>Mentor: Yasseen Sabry</span>
+                                    <span className="text-emerald-400 font-bold">100% Quality Standard</span>
+                                </div>
+                            </motion.div>
+
+                        </div>
+
+                        {/* Interactive Technology Pill Matrix Bar */}
+                        <div className={`mt-8 p-4 rounded-2xl border flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 text-left ${
+                            isDark ? 'bg-[#121214] border-white/10' : 'bg-[#FFFFFF] border-[#E5E5E2] shadow-2xs'
+                        }`}>
+                            <div className={`flex items-center gap-2 text-xs font-bold ${isDark ? 'text-white' : 'text-[#111111]'}`}>
+                                <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
+                                <span>Core Tech Stack:</span>
+                            </div>
+                            
+                            <div className="flex flex-wrap items-center gap-2">
+                                {[
+                                    { name: 'TypeScript', tag: 'v5.6' },
+                                    { name: 'Next.js 15', tag: 'App Router' },
+                                    { name: 'React 19', tag: 'Server Actions' },
+                                    { name: 'Rust', tag: 'Tokio Async' },
+                                    { name: 'Go', tag: 'Concurrency' },
+                                    { name: 'PostgreSQL', tag: 'ACID' },
+                                    { name: 'Redis', tag: 'Sub-ms Cache' },
+                                    { name: 'Docker', tag: 'OCI Containers' },
+                                ].map((tech) => (
+                                    <span 
+                                        key={tech.name}
+                                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border text-xs font-semibold transition-colors ${
+                                            isDark 
+                                                ? 'bg-[#18181C] border-white/10 text-gray-200 hover:border-blue-500' 
+                                                : 'bg-[#FAFAF9] border-[#E5E5E2] text-[#111111] hover:border-[#2563EB]'
+                                        }`}
+                                    >
+                                        <span>{tech.name}</span>
+                                        <span className="text-[10px] text-[#3B82F6] font-mono font-normal">[{tech.tag}]</span>
+                                    </span>
                                 ))}
                             </div>
                         </div>
 
                     </div>
+
                 </div>
             </section>
 
-            {/* ─── 3. Services / Specializations Section ─── */}
-            <section id="services" className="relative py-32 border-t border-white/5">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            {/* ─── 3. Trust / Statistics Section (Minimal, Clean) ─── */}
+            <section className={`py-16 border-y ${isDark ? 'bg-[#0E0E10] border-white/10' : 'bg-[#FFFFFF] border-[#E5E5E2]'}`}>
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className={`grid grid-cols-2 md:grid-cols-4 gap-8 md:gap-12 divide-y md:divide-y-0 md:divide-x ${isDark ? 'divide-white/10' : 'divide-[#E5E5E2]'}`}>
+                        
+                        <div className="pt-4 md:pt-0 text-left">
+                            <span className={`text-4xl sm:text-5xl font-black tracking-tight ${isDark ? 'text-white' : 'text-[#111111]'}`}>10K+</span>
+                            <h3 className={`text-sm font-bold mt-2 ${isDark ? 'text-white' : 'text-[#111111]'}`}>Engineers Mentored</h3>
+                            <p className={`text-xs mt-1 ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>Guided through real-world software architecture.</p>
+                        </div>
+
+                        <div className="pt-4 md:pt-0 md:pl-8 lg:pl-12 text-left">
+                            <span className={`text-4xl sm:text-5xl font-black tracking-tight ${isDark ? 'text-white' : 'text-[#111111]'}`}>50+</span>
+                            <h3 className={`text-sm font-bold mt-2 ${isDark ? 'text-white' : 'text-[#111111]'}`}>Production Modules</h3>
+                            <p className={`text-xs mt-1 ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>Curriculums mapped to modern tech company standards.</p>
+                        </div>
+
+                        <div className="pt-4 md:pt-0 md:pl-8 lg:pl-12 text-left">
+                            <span className={`text-4xl sm:text-5xl font-black tracking-tight ${isDark ? 'text-white' : 'text-[#111111]'}`}>100+</span>
+                            <h3 className={`text-sm font-bold mt-2 ${isDark ? 'text-white' : 'text-[#111111]'}`}>Real Projects</h3>
+                            <p className={`text-xs mt-1 ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>Portfolio projects built for real deployment.</p>
+                        </div>
+
+                        <div className="pt-4 md:pt-0 md:pl-8 lg:pl-12 text-left">
+                            <span className={`text-4xl sm:text-5xl font-black tracking-tight ${isDark ? 'text-white' : 'text-[#111111]'}`}>95%</span>
+                            <h3 className={`text-sm font-bold mt-2 ${isDark ? 'text-white' : 'text-[#111111]'}`}>Completion Satisfaction</h3>
+                            <p className={`text-xs mt-1 ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>Verified positive feedback and career outcomes.</p>
+                        </div>
+
+                    </div>
+                </div>
+            </section>
+
+            {/* ─── 4. Learning Paths ("اختر مسارك الأكاديمي والبرمجي") ─── */}
+            <section id="learning-paths" className={`py-24 sm:py-32 ${isDark ? 'bg-[#080808]' : 'bg-[#F7F7F5]'}`}>
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     
-                    <div className="text-center mb-24">
-                        <span className="text-[#FF8C42] text-xs font-black tracking-widest uppercase bg-[#FF6B00]/10 border border-[#FF6B00]/20 px-4 py-1.5 rounded-full">
-                            Specializations
-                        </span>
-                        <h2 className="text-3xl sm:text-5xl font-black text-white mt-6 mb-4">
-                            Hardened Technical Services
+                    {/* Header */}
+                    <div className="max-w-2xl text-left mb-16 sm:mb-20">
+                        <span className="text-xs font-bold uppercase tracking-wider text-[#2563EB]">Baccalaureate Learning Paths</span>
+                        <h2 className={`text-4xl sm:text-5xl font-black tracking-tight mt-2 mb-4 ${isDark ? 'text-white' : 'text-[#111111]'}`}>
+                            اختر مسارك الأكاديمي والبرمجي
                         </h2>
-                        <p className="text-gray-400 text-lg max-w-2xl mx-auto">
-                            Constructing bulletproof architectures and breaking systems defensively to ensure maximum data privacy.
+                        <p className={`text-lg leading-relaxed ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>
+                            خارطة طريق مدروسة خطوة بخطوة من استيعاب أساسيات المنهج الوزاري إلى بناء الخوارزميات المتقدمة والتفوق في الامتحانات الرسمية.
                         </p>
                     </div>
 
-                    <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-                        
-                        {/* Service 1 */}
-                        <div className="group bg-[#111111] border border-white/5 p-8 rounded-3xl hover:border-[#FF6B00] transition-all duration-300 hover:-translate-y-2 hover:shadow-[0_0_35px_rgba(255,107,0,0.15)] relative overflow-hidden">
-                            <div className="absolute top-0 right-0 w-24 h-24 bg-linear-to-bl from-[#FF6B00]/5 to-transparent rounded-bl-3xl pointer-events-none" />
-                            <div className="w-14 h-14 bg-[#FF6B00]/10 border border-[#FF6B00]/20 rounded-2xl flex items-center justify-center text-[#FF8C42] mb-6 group-hover:scale-110 transition-transform">
-                                <Code size={28} />
-                            </div>
-                            <h3 className="text-xl font-bold text-white mb-3">Secure Web Architecture</h3>
-                            <p className="text-gray-400 text-sm leading-relaxed mb-6">
-                                Crafting enterprise web platforms using Next.js, Go, or Rust. Integrating low-latency database queries with rigid backend validations.
-                            </p>
-                            <div className="h-6 overflow-hidden relative">
-                                <div className="text-[11px] text-[#FF8C42] font-black tracking-widest uppercase transition-all duration-300 group-hover:-translate-y-6">NEXTJS • GO • RUST • POSTGRES</div>
-                                <div className="text-[11px] text-emerald-400 font-mono font-bold absolute top-6 left-0 transition-all duration-300 group-hover:-translate-y-6">STATUS: PRODUCTION READY</div>
-                            </div>
-                        </div>
-
-                        {/* Service 2 */}
-                        <div className="group bg-[#111111] border border-white/5 p-8 rounded-3xl hover:border-[#FF6B00] transition-all duration-300 hover:-translate-y-2 hover:shadow-[0_0_35px_rgba(255,107,0,0.15)] relative overflow-hidden">
-                            <div className="absolute top-0 right-0 w-24 h-24 bg-linear-to-bl from-[#FF6B00]/5 to-transparent rounded-bl-3xl pointer-events-none" />
-                            <div className="w-14 h-14 bg-[#FF6B00]/10 border border-[#FF6B00]/20 rounded-2xl flex items-center justify-center text-[#FF8C42] mb-6 group-hover:scale-110 transition-transform">
-                                <Smartphone size={28} />
-                            </div>
-                            <h3 className="text-xl font-bold text-white mb-3">Mobile App Hardening</h3>
-                            <p className="text-gray-400 text-sm leading-relaxed mb-6">
-                                Custom hybrid development with React Native and native Android/iOS security modules to prevent unauthorized disassembly or runtime manipulation.
-                            </p>
-                            <div className="h-6 overflow-hidden relative">
-                                <div className="text-[11px] text-[#FF8C42] font-black tracking-widest uppercase transition-all duration-300 group-hover:-translate-y-6">EXPO • OBFUSCATION • SSL PINNING</div>
-                                <div className="text-[11px] text-emerald-400 font-mono font-bold absolute top-6 left-0 transition-all duration-300 group-hover:-translate-y-6">STATUS: COMPLIANCE ACTIVE</div>
-                            </div>
-                        </div>
-
-                        {/* Service 3 */}
-                        <div className="group bg-[#111111] border border-white/5 p-8 rounded-3xl hover:border-[#FF6B00] transition-all duration-300 hover:-translate-y-2 hover:shadow-[0_0_35px_rgba(255,107,0,0.15)] relative overflow-hidden">
-                            <div className="absolute top-0 right-0 w-24 h-24 bg-linear-to-bl from-[#FF6B00]/5 to-transparent rounded-bl-3xl pointer-events-none" />
-                            <div className="w-14 h-14 bg-[#FF6B00]/10 border border-[#FF6B00]/20 rounded-2xl flex items-center justify-center text-[#FF8C42] mb-6 group-hover:scale-110 transition-transform">
-                                <Shield size={28} />
-                            </div>
-                            <h3 className="text-xl font-bold text-white mb-3">Offensive Security & Pentesting</h3>
-                            <p className="text-gray-400 text-sm leading-relaxed mb-6">
-                                Rigorous gray-box and black-box penetration tests on your infrastructure, cloud environments, and codebases to locate zero-day vulnerabilities.
-                            </p>
-                            <div className="h-6 overflow-hidden relative">
-                                <div className="text-[11px] text-[#FF8C42] font-black tracking-widest uppercase transition-all duration-300 group-hover:-translate-y-6">OWASP AUDITS • EXPLOITATION • REPORTING</div>
-                                <div className="text-[11px] text-emerald-400 font-mono font-bold absolute top-6 left-0 transition-all duration-300 group-hover:-translate-y-6">STATUS: FULL DEFENSE ENGAGED</div>
-                            </div>
-                        </div>
-
-                        {/* Service 4 */}
-                        <div className="group bg-[#111111] border border-white/5 p-8 rounded-3xl hover:border-[#FF6B00] transition-all duration-300 hover:-translate-y-2 hover:shadow-[0_0_35px_rgba(255,107,0,0.15)] relative overflow-hidden">
-                            <div className="absolute top-0 right-0 w-24 h-24 bg-linear-to-bl from-[#FF6B00]/5 to-transparent rounded-bl-3xl pointer-events-none" />
-                            <div className="w-14 h-14 bg-[#FF6B00]/10 border border-[#FF6B00]/20 rounded-2xl flex items-center justify-center text-[#FF8C42] mb-6 group-hover:scale-110 transition-transform">
-                                <Cpu size={28} />
-                            </div>
-                            <h3 className="text-xl font-bold text-white mb-3">AI & Secure LLM Integrations</h3>
-                            <p className="text-gray-400 text-sm leading-relaxed mb-6">
-                                Safe deployment of Large Language Models (LLMs), structuring vector indexes (RAG), and defending models against prompt injection.
-                            </p>
-                            <div className="h-6 overflow-hidden relative">
-                                <div className="text-[11px] text-[#FF8C42] font-black tracking-widest uppercase transition-all duration-300 group-hover:-translate-y-6">PYTORCH • VECTOR DB • PROMPT DEFENSE</div>
-                                <div className="text-[11px] text-emerald-400 font-mono font-bold absolute top-6 left-0 transition-all duration-300 group-hover:-translate-y-6">STATUS: MODERATION PIPELINES</div>
-                            </div>
-                        </div>
-
-                        {/* Service 5 */}
-                        <div className="group bg-[#111111] border border-white/5 p-8 rounded-3xl hover:border-[#FF6B00] transition-all duration-300 hover:-translate-y-2 hover:shadow-[0_0_35px_rgba(255,107,0,0.15)] relative overflow-hidden">
-                            <div className="absolute top-0 right-0 w-24 h-24 bg-linear-to-bl from-[#FF6B00]/5 to-transparent rounded-bl-3xl pointer-events-none" />
-                            <div className="w-14 h-14 bg-[#FF6B00]/10 border border-[#FF6B00]/20 rounded-2xl flex items-center justify-center text-[#FF8C42] mb-6 group-hover:scale-110 transition-transform">
-                                <Sparkles size={28} />
-                            </div>
-                            <h3 className="text-xl font-bold text-white mb-3">Interactive UI/UX Design</h3>
-                            <p className="text-gray-400 text-sm leading-relaxed mb-6">
-                                Crafting minimalist, highly intuitive interfaces using Figma and Framer Motion, adhering to Vercel/Linear-grade design aesthetics.
-                            </p>
-                            <div className="h-6 overflow-hidden relative">
-                                <div className="text-[11px] text-[#FF8C42] font-black tracking-widest uppercase transition-all duration-300 group-hover:-translate-y-6">FIGMA • FRAMER MOTION • CSS GRID</div>
-                                <div className="text-[11px] text-emerald-400 font-mono font-bold absolute top-6 left-0 transition-all duration-300 group-hover:-translate-y-6">STATUS: PIXEL PERFECT</div>
-                            </div>
-                        </div>
-
-                        {/* Service 6: CTA Card */}
-                        <div className="group bg-[#FF6B00]/5 border border-[#FF6B00]/20 p-8 rounded-3xl flex flex-col justify-between relative overflow-hidden">
-                            <div>
-                                <div className="w-12 h-12 rounded-xl bg-[#FF6B00]/15 flex items-center justify-center text-[#FF8C42] mb-6">
-                                    <Zap size={24} className="animate-bounce" />
-                                </div>
-                                <h3 className="text-lg font-bold text-white mb-2">Need a custom technical build?</h3>
-                                <p className="text-gray-400 text-xs leading-relaxed">
-                                    Let\'s collaborate on securing your infrastructure, designing your API integrations, or auditing system security from day zero.
-                                </p>
-                            </div>
-                            <a href="#contact" className="mt-8 inline-flex items-center gap-2 text-sm text-[#FF8C42] font-bold hover:text-white transition-colors">
-                                Book Free Consultation <ChevronRight size={16} />
-                            </a>
-                        </div>
-
-                    </div>
-                </div>
-            </section>
-
-            {/* ─── 4. Portfolio Section ─── */}
-            <section id="portfolio" className="relative py-32 border-t border-white/5 bg-[#0a0a0a]/30">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-                    
-                    <div className="flex flex-col md:flex-row items-center justify-between mb-16 gap-6">
-                        <div className="text-left">
-                            <span className="text-[#FF8C42] text-xs font-black tracking-widest uppercase bg-[#FF6B00]/10 border border-[#FF6B00]/20 px-4 py-1.5 rounded-full">
-                                Proven Products
-                            </span>
-                            <h2 className="text-3xl sm:text-5xl font-black text-white mt-6">
-                                Advanced Technical Audits & Systems
-                            </h2>
-                        </div>
-                        
-                        {/* Filters */}
-                        <div className="flex flex-wrap gap-2 bg-white/5 p-2 rounded-2xl border border-white/5 backdrop-blur-md">
-                            {[
-                                { id: 'all', name: 'All' },
-                                { id: 'cybersecurity', name: 'Security' },
-                                { id: 'ai', name: 'AI Solutions' },
-                                { id: 'web', name: 'Web Apps' },
-                                { id: 'mobile', name: 'Mobile Apps' }
-                            ].map(filter => (
-                                <button
-                                    key={filter.id}
-                                    onClick={() => setPortfolioFilter(filter.id)}
-                                    className={`px-5 py-2 rounded-xl text-xs font-bold transition-all duration-300 ${
-                                        portfolioFilter === filter.id
-                                            ? 'bg-[#FF6B00] text-white shadow-[0_0_15px_rgba(255,107,0,0.3)]'
-                                            : 'text-gray-400 hover:text-white hover:bg-white/5'
-                                    }`}
-                                >
-                                    {filter.name}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-
-                    {/* Projects Grid */}
-                    <div className="grid md:grid-cols-2 gap-8">
-                        {filteredProjects.map((project) => (
-                            <motion.div
-                                key={project.id}
-                                layout
-                                className={`bg-[#111111] border border-white/5 rounded-3xl p-8 flex flex-col justify-between hover:border-[#FF6B00] transition-all duration-500 hover:-translate-y-1 ${project.glow}`}
+                    {/* Editorial Learning Path Blocks */}
+                    <div className="space-y-6">
+                        {LEARNING_PATHS.map((path) => (
+                            <div 
+                                key={path.number}
+                                className={`group relative rounded-3xl border p-8 lg:p-10 transition-all duration-300 text-left ${
+                                    isDark 
+                                        ? 'bg-[#121214] border-white/10 hover:border-[#2563EB] shadow-none' 
+                                        : 'bg-[#FFFFFF] border-[#E5E5E2] hover:border-[#111111] hover:shadow-[0_10px_30px_rgba(0,0,0,0.04)]'
+                                }`}
                             >
-                                <div>
-                                    <div className="flex flex-wrap gap-2 mb-6">
-                                        {project.tech.map((t, i) => (
-                                            <span key={i} className="text-[10px] font-bold px-3 py-1 bg-white/5 border border-white/10 rounded-full text-gray-300">
-                                                {t}
-                                            </span>
-                                        ))}
-                                    </div>
+                                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                                     
-                                    <h3 className="text-2xl font-black text-white mb-3 hover:text-[#FF8C42] transition-colors">{project.title}</h3>
-                                    <p className="text-gray-400 text-sm leading-relaxed mb-8">{project.description}</p>
-                                </div>
-
-                                <div className="flex items-center justify-between pt-6 border-t border-white/5">
-                                    <div className="flex gap-4">
-                                        {Object.entries(project.stats).map(([k, v], i) => (
-                                            <div key={i} className="text-left">
-                                                <span className="block text-[9px] text-gray-500 uppercase font-black font-mono">{k}</span>
-                                                <span className="text-white text-xs font-bold font-mono">{v}</span>
-                                            </div>
-                                        ))}
-                                    </div>
-                                    <button 
-                                        onClick={() => setSelectedProject(project)}
-                                        className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 hover:border-[#FF6B00] hover:bg-[#FF6B00] text-gray-300 hover:text-white flex items-center justify-center transition-all shadow-md"
-                                    >
-                                        <Eye size={18} />
-                                    </button>
-                                </div>
-                            </motion.div>
-                        ))}
-                    </div>
-
-                </div>
-
-                {/* Project Details Modal */}
-                <AnimatePresence>
-                    {selectedProject && (
-                        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-                            <motion.div 
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                exit={{ opacity: 0 }}
-                                onClick={() => setSelectedProject(null)}
-                                className="absolute inset-0 bg-black/85 backdrop-blur-md" 
-                            />
-                            
-                            <motion.div 
-                                initial={{ opacity: 0, scale: 0.95, y: 20 }}
-                                animate={{ opacity: 1, scale: 1, y: 0 }}
-                                exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                                className="relative bg-[#111111] border border-white/10 rounded-[2rem] max-w-2xl w-full p-8 overflow-y-auto max-h-[85vh] z-10 shadow-2xl text-left"
-                            >
-                                <button 
-                                    onClick={() => setSelectedProject(null)}
-                                    className="absolute right-6 top-6 w-10 h-10 rounded-full bg-white/5 border border-white/5 hover:border-white/10 flex items-center justify-center text-gray-400 hover:text-white transition-all"
-                                >
-                                    ✕
-                                </button>
-
-                                <div className="inline-block px-3 py-1 bg-[#FF6B00]/10 border border-[#FF6B00]/30 rounded-lg text-[#FF8C42] text-xs font-bold mb-4 uppercase">
-                                    {selectedProject.category}
-                                </div>
-                                <h3 className="text-3xl font-black text-white mb-6 pr-6">{selectedProject.title}</h3>
-                                
-                                <div className="space-y-6">
-                                    <div>
-                                        <h4 className="text-sm font-black text-gray-300 mb-2 flex items-center gap-2">
-                                            <div className="w-1.5 h-1.5 rounded-full bg-[#FF6B00]" /> Project Overview
-                                        </h4>
-                                        <p className="text-gray-400 text-sm leading-relaxed">{selectedProject.description}</p>
+                                    {/* Number & Primary Title */}
+                                    <div className="lg:col-span-4 flex items-start gap-6 text-left">
+                                        <span className={`text-3xl sm:text-4xl font-black transition-colors font-mono ${
+                                            isDark ? 'text-zinc-700 group-hover:text-[#2563EB]' : 'text-[#E5E5E2] group-hover:text-[#2563EB]'
+                                        }`}>
+                                            {path.number}
+                                        </span>
+                                        <div>
+                                            <h3 className={`text-2xl font-bold transition-colors ${
+                                                isDark ? 'text-white group-hover:text-[#2563EB]' : 'text-[#111111] group-hover:text-[#2563EB]'
+                                            }`}>
+                                                {path.title}
+                                            </h3>
+                                            <p className={`text-xs font-semibold mt-1 ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>
+                                                {path.subtitle}
+                                            </p>
+                                        </div>
                                     </div>
 
-                                    <div>
-                                        <h4 className="text-sm font-black text-gray-300 mb-2 flex items-center gap-2">
-                                            <div className="w-1.5 h-1.5 rounded-full bg-[#FF8C42]" /> Technical Challenge
-                                        </h4>
-                                        <p className="text-gray-400 text-sm leading-relaxed">{selectedProject.challenge}</p>
-                                    </div>
-
-                                    <div>
-                                        <h4 className="text-sm font-black text-gray-300 mb-2 flex items-center gap-2">
-                                            <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Implemented Solution
-                                        </h4>
-                                        <p className="text-gray-400 text-sm leading-relaxed">{selectedProject.solution}</p>
-                                    </div>
-
-                                    <div>
-                                        <h4 className="text-sm font-black text-gray-300 mb-2">Technologies Used</h4>
-                                        <div className="flex flex-wrap gap-2 mt-2">
-                                            {selectedProject.tech.map((t: string, i: number) => (
-                                                <span key={i} className="text-xs font-bold px-3 py-1 bg-[#FF6B00]/10 text-[#FF8C42] border border-[#FF6B00]/20 rounded-lg">
-                                                    {t}
+                                    {/* Description & Highlight */}
+                                    <div className="lg:col-span-5 text-left">
+                                        <p className={`text-sm leading-relaxed mb-4 ${isDark ? 'text-gray-300' : 'text-[#444444]'}`}>
+                                            {path.description}
+                                        </p>
+                                        
+                                        {/* Technology Tags */}
+                                        <div className="flex flex-wrap gap-1.5">
+                                            {path.tags.map((tag) => (
+                                                <span 
+                                                    key={tag} 
+                                                    className={`px-2.5 py-1 rounded-md border text-xs font-medium ${
+                                                        isDark ? 'bg-[#18181C] border-white/10 text-gray-300' : 'bg-[#F7F7F5] border-[#E5E5E2] text-[#444444]'
+                                                    }`}
+                                                >
+                                                    {tag}
                                                 </span>
                                             ))}
                                         </div>
                                     </div>
-                                </div>
 
-                                <div className="mt-8 pt-6 border-t border-white/5 flex justify-end">
-                                    <button 
-                                        onClick={() => setSelectedProject(null)}
-                                        className="px-6 py-2.5 bg-white/5 border border-white/10 hover:border-white/20 rounded-xl text-sm font-bold transition-all text-white shadow-md"
-                                    >
-                                        Close
-                                    </button>
-                                </div>
-                            </motion.div>
-                        </div>
-                    )}
-                </AnimatePresence>
-            </section>
+                                    {/* Metrics & Action Arrow */}
+                                    <div className={`lg:col-span-3 flex lg:flex-col items-center lg:items-end justify-between gap-4 pt-4 lg:pt-0 border-t lg:border-t-0 ${
+                                        isDark ? 'border-white/10' : 'border-[#E5E5E2]'
+                                    }`}>
+                                        <div className="text-left lg:text-right">
+                                            <span className={`block text-xs font-bold ${isDark ? 'text-white' : 'text-[#111111]'}`}>{path.duration}</span>
+                                            <span className={`block text-xs ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>{path.projects}</span>
+                                        </div>
 
-            {/* ─── 5. Academy Platform Section ─── */}
-            <section id="academy" className="relative py-32 border-t border-white/5">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-                    
-                    <div className="text-center mb-24">
-                        <span className="text-[#FF8C42] text-xs font-black tracking-widest uppercase bg-[#FF6B00]/10 border border-[#FF6B00]/20 px-4 py-1.5 rounded-full">
-                            Training Academy
-                        </span>
-                        <h2 className="text-3xl sm:text-5xl font-black text-white mt-6 mb-4">
-                            Hardened Cyber & Software Programs
-                        </h2>
-                        <p className="text-gray-400 text-lg max-w-2xl mx-auto">
-                            Skip years of theoretical research. Dive directly into hands-on attack scenarios and robust codebase construction.
-                        </p>
+                                        <a 
+                                            href="#courses"
+                                            className={`w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300 shadow-xs ${
+                                                isDark 
+                                                    ? 'bg-[#18181C] text-white group-hover:bg-[#2563EB] group-hover:text-white' 
+                                                    : 'bg-[#F7F7F5] text-[#111111] group-hover:bg-[#111111] group-hover:text-white'
+                                            }`}
+                                            aria-label={`View ${path.title}`}
+                                        >
+                                            <ArrowRight size={18} className="group-hover:translate-x-0.5 transition-transform" />
+                                        </a>
+                                    </div>
+
+                                </div>
+                            </div>
+                        ))}
                     </div>
 
-                    {/* Learning Path Nodes */}
-                    <div className="bg-[#111111] border border-white/5 rounded-3xl p-8 mb-16 relative overflow-hidden">
-                        <div className="absolute top-0 left-0 w-32 h-32 bg-linear-to-br from-[#FF6B00]/5 to-transparent pointer-events-none" />
-                        <h3 className="text-lg font-black text-white mb-8 flex items-center gap-2 relative z-10">
-                            <Layers size={20} className="text-[#FF6B00]" /> Curriculum Path Milestones
-                        </h3>
-                        
-                        <div className="grid grid-cols-1 md:grid-cols-4 gap-8 relative z-10">
-                            {[
-                                { step: '01', title: 'Networking & Web Fundamentals', desc: 'Master HTTP protocols, networking proxies, APIs, and writing performant secure server structures.' },
-                                { step: '02', title: 'Advanced Full-Stack Engineering', desc: 'Build scalable interfaces, process stream layers, and implement microservices.' },
-                                { step: '03', title: 'Offensive Security Audits', desc: 'Identify critical OWASP loopholes, deploy exploit scenarios, and reverse engineer applications.' },
-                                { step: '04', title: 'AI Engineering & SaaS Integration', desc: 'Secure models against malicious prompts, deploy vector indexes, and fine-tune localized LLMs.' }
-                            ].map((path, idx) => (
-                                <div key={idx} className="bg-[#080808] border border-white/5 p-6 rounded-2xl hover:border-[#FF6B00] transition-all relative group/node shadow-lg">
-                                    <div className="text-3xl font-mono font-black text-gray-800 absolute top-4 right-4 group-hover/node:text-[#FF6B00]/25 transition-colors">{path.step}</div>
-                                    <h4 className="text-white font-bold text-base mb-2 mt-4 group-hover/node:text-[#FF8C42] transition-colors">{path.title}</h4>
-                                    <p className="text-gray-500 text-xs leading-relaxed">{path.desc}</p>
-                                    
-                                    {idx < 3 && (
-                                        <div className="hidden md:block absolute -right-6 top-1/2 transform -translate-y-1/2 z-20 text-[#FF6B00] opacity-40 group-hover/node:opacity-100 transition-opacity">
-                                            <ChevronRight size={20} className="animate-pulse" />
-                                        </div>
-                                    )}
-                                </div>
+                </div>
+            </section>
+
+            {/* ─── 5. Featured Courses ("منهج البكالوريا وتأسيس علوم الحاسب") ─── */}
+            <section id="courses" className={`py-24 sm:py-32 border-t ${isDark ? 'bg-[#0E0E10] border-white/10' : 'bg-[#FFFFFF] border-[#E5E5E2]'}`}>
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    
+                    {/* Section Header with Category Filtering */}
+                    <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6">
+                        <div className="text-left max-w-xl">
+                            <span className="text-xs font-bold uppercase tracking-wider text-[#2563EB]">Baccalaureate Computer Science & Engineering</span>
+                            <h2 className={`text-4xl sm:text-5xl font-black tracking-tight mt-2 mb-3 ${isDark ? 'text-white' : 'text-[#111111]'}`}>
+                                منهج البكالوريا وهندسة البرمجيات
+                            </h2>
+                            <p className={`text-base leading-relaxed ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>
+                                شرح تطبيقي متكامل لمقررات البكالوريا (أولى، تانية، وتالتة بكالوريا) مع المهندس ياسين صبري: استيعاب المفاهيم النظرية، حل المسائل الوزارية، وبناء فكر برمجي هندسي حقيقي.
+                            </p>
+                        </div>
+
+                        {/* Filter Tabs */}
+                        <div className="flex flex-wrap gap-2">
+                            {['All', 'أولى بكالوريا', 'تانية بكالوريا', 'تالتة بكالوريا', 'مراجعات وامتحانات', 'الخوارزميات والبرمجة', 'أمن الويب'].map((cat) => (
+                                <button
+                                    key={cat}
+                                    onClick={() => setActiveCourseCategory(cat)}
+                                    className={`px-4 py-2 rounded-full text-xs font-semibold transition-all border ${
+                                        activeCourseCategory === cat
+                                            ? 'bg-[#2563EB] text-white border-[#2563EB] shadow-xs'
+                                            : (isDark 
+                                                ? 'bg-[#18181C] text-gray-400 hover:text-white border-white/10' 
+                                                : 'bg-[#F7F7F5] text-[#666666] hover:text-[#111111] border-[#E5E5E2]')
+                                    }`}
+                                >
+                                    {cat}
+                                </button>
                             ))}
                         </div>
                     </div>
 
-                    {/* Courses Grid */}
-                    <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-                        {ACADEMY_COURSES.map((course) => {
-                            const courseLink = `/register/student?subdomain=${subdomain}`;
-                            return (
-                                <div 
-                                    key={course.id}
-                                    className="bg-[#111111] border border-white/5 rounded-3xl overflow-hidden hover:border-[#FF6B00] transition-all duration-500 flex flex-col group shadow-lg"
-                                >
-                                    <div className="relative h-48 overflow-hidden">
-                                        <div className="absolute inset-0 bg-linear-to-t from-[#111111] to-transparent z-10" />
-                                        <img src={course.thumbnail} alt={course.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-85 group-hover:opacity-100" />
-                                        <div className="absolute top-4 right-4 z-20 px-3 py-1 bg-[#FF6B00] text-white text-xs font-black rounded-lg shadow-md">{course.category}</div>
+                    {/* Course Cards Grid */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                        {filteredCourses.map((course) => (
+                            <div 
+                                key={course.id}
+                                className={`group flex flex-col justify-between rounded-3xl border p-7 transition-all duration-300 text-left ${
+                                    isDark 
+                                        ? 'bg-[#141416] border-white/10 hover:border-[#2563EB] hover:bg-[#18181C]' 
+                                        : 'bg-[#FAFAF9] border-[#E5E5E2] hover:border-[#111111] hover:bg-[#FFFFFF] hover:shadow-[0_12px_32px_rgba(0,0,0,0.05)]'
+                                }`}
+                            >
+                                <div>
+                                    {/* Top Card Badges */}
+                                    <div className="flex items-center justify-between mb-5">
+                                        <span className={`text-[11px] font-semibold px-3 py-1 rounded-full border ${
+                                            isDark ? 'bg-blue-500/10 text-blue-400 border-blue-500/20' : course.badgeColor
+                                        }`}>
+                                            {course.levelBadge}
+                                        </span>
+                                        <span className={`text-xs font-medium flex items-center gap-1 ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>
+                                            <Star size={13} className="text-amber-400" fill="currentColor" />
+                                            {course.rating} ({course.students})
+                                        </span>
                                     </div>
 
-                                    <div className="p-6 flex-1 flex flex-col justify-between">
+                                    {/* Title & Description */}
+                                    <h3 className={`text-xl font-bold group-hover:text-[#2563EB] transition-colors mb-3 ${isDark ? 'text-white' : 'text-[#111111]'}`}>
+                                        {course.title}
+                                    </h3>
+                                    <p className={`text-sm leading-relaxed mb-6 font-normal ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>
+                                        {course.description}
+                                    </p>
+                                </div>
+
+                                <div>
+                                    {/* Metadata Details */}
+                                    <div className={`grid grid-cols-3 gap-2 py-4 border-y mb-6 text-xs ${
+                                        isDark ? 'border-white/10 text-gray-400' : 'border-[#E5E5E2] text-[#666666]'
+                                    }`}>
                                         <div>
-                                            <div className="flex items-center gap-1 text-yellow-400 text-xs mb-3 font-bold">
-                                                <Star size={14} fill="currentColor" /> {course.rating} <span className="text-gray-500 font-mono">({course.studentsCount})</span>
+                                            <span className={`block font-bold ${isDark ? 'text-white' : 'text-[#111111]'}`}>{course.duration}</span>
+                                            <span>Duration</span>
+                                        </div>
+                                        <div>
+                                            <span className={`block font-bold ${isDark ? 'text-white' : 'text-[#111111]'}`}>{course.lessons}</span>
+                                            <span>Lessons</span>
+                                        </div>
+                                        <div>
+                                            <span className={`block font-bold ${isDark ? 'text-white' : 'text-[#111111]'}`}>{course.difficulty}</span>
+                                            <span>Level</span>
+                                        </div>
+                                    </div>
+
+                                    {/* Instructor & CTA */}
+                                    <div className="flex items-center justify-between">
+                                        <div className="flex items-center gap-2.5">
+                                            <div className="w-8 h-8 rounded-full bg-[#2563EB] text-white flex items-center justify-center text-xs font-bold">
+                                                YS
                                             </div>
-                                            <h3 className="text-xl font-bold text-white mb-3 line-clamp-2 group-hover:text-[#FF8C42] transition-colors">{course.title}</h3>
-                                            
-                                            <div className="flex flex-wrap gap-1.5 mb-6">
-                                                {course.skills.map((s, i) => (
-                                                    <span key={i} className="text-[9px] font-bold px-2 py-0.5 bg-white/5 border border-white/5 rounded text-gray-400">{s}</span>
-                                                ))}
+                                            <div>
+                                                <span className={`block text-[10px] ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>Instructor</span>
+                                                <span className={`text-xs font-bold ${isDark ? 'text-white' : 'text-[#111111]'}`}>{course.instructor}</span>
                                             </div>
                                         </div>
 
-                                        <div>
-                                            {course.progress > 0 && (
-                                                <div className="mb-6 space-y-1.5">
-                                                    <div className="flex justify-between text-[10px] font-bold">
-                                                        <span className="text-gray-400">Preview Progress</span>
-                                                        <span className="text-[#FF8C42] font-mono">{course.progress}%</span>
-                                                    </div>
-                                                    <div className="h-1 bg-white/5 rounded-full overflow-hidden">
-                                                        <div className="h-full bg-[#FF6B00]" style={{ width: `${course.progress}%` }} />
-                                                    </div>
-                                                </div>
-                                            )}
-
-                                            <div className="flex items-center justify-between pt-4 border-t border-white/5 mt-auto">
-                                                <div className="text-left">
-                                                    <span className="block text-[9px] text-gray-500 line-through font-mono">{course.originalPrice}</span>
-                                                    <span className="text-white font-black text-lg font-mono">{course.price}</span>
-                                                </div>
-                                                <Link href={courseLink} className="px-5 py-2.5 bg-[#FF6B00]/10 border border-[#FF6B00]/20 hover:border-[#FF6B00] hover:bg-[#FF6B00] text-[#FF8C42] hover:text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1 shadow-md">
-                                                    Enroll Now <ChevronRight size={14} />
-                                                </Link>
-                                            </div>
-                                        </div>
+                                        <Link 
+                                            href={`/register/student?subdomain=${activeSub}&course=${course.id}`}
+                                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#2563EB] text-white text-xs font-semibold hover:bg-blue-500 transition-colors shadow-xs"
+                                        >
+                                            <span>Enroll</span>
+                                            <ChevronRight size={14} />
+                                        </Link>
                                     </div>
                                 </div>
-                            );
-                        })}
+                            </div>
+                        ))}
                     </div>
 
                 </div>
             </section>
 
-            {/* ─── 6. Cybersecurity Lab & Shell Interface ─── */}
-            <section id="lab" className="relative py-32 border-t border-white/5 bg-[#080808]">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            {/* ─── 6. Learning Experience ("Not just courses. A complete learning experience.") ─── */}
+            <section id="experience" className={`py-24 sm:py-32 border-t ${isDark ? 'bg-[#080808] border-white/10' : 'bg-[#F7F7F5] border-[#E5E5E2]'}`}>
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     
-                    <div className="text-center mb-24">
-                        <span className="text-[#FF8C42] text-xs font-black tracking-widest uppercase bg-[#FF6B00]/10 border border-[#FF6B00]/20 px-4 py-1.5 rounded-full">
-                            Ethical Hacking Lab
-                        </span>
-                        <h2 className="text-3xl sm:text-5xl font-black text-white mt-6 mb-4">
-                            Interactive Sandbox Core Shell
+                    {/* Header */}
+                    <div className="max-w-3xl text-left mb-16 sm:mb-20">
+                        <span className="text-xs font-bold uppercase tracking-wider text-[#2563EB]">Pedagogy & Methodology</span>
+                        <h2 className={`text-4xl sm:text-5xl font-black tracking-tight mt-2 mb-4 leading-tight ${isDark ? 'text-white' : 'text-[#111111]'}`}>
+                            Not just courses.<br />
+                            A complete learning experience.
                         </h2>
-                        <p className="text-gray-400 text-lg max-w-2xl mx-auto">
-                            Interact directly with our simulator to scan active ports, decrypt SHA-256 blocks, or trace network threats.
+                        <p className={`text-lg ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>
+                            We combined university rigor with real-world engineering speed so you actually become confident building production systems.
                         </p>
                     </div>
 
-                    <div className="grid lg:grid-cols-12 gap-8 items-stretch">
+                    {/* 4 Pillars Interactive Layout */}
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
                         
-                        {/* Interactive Terminal */}
-                        <div className="lg:col-span-8 bg-[#0a0a0c] border border-white/10 rounded-3xl overflow-hidden flex flex-col justify-between shadow-2xl relative">
-                            {/* Window Header */}
-                            <div className="bg-[#111113] px-6 py-4 flex items-center justify-between border-b border-white/5">
-                                <div className="flex items-center gap-2">
-                                    <div className="w-3.5 h-3.5 rounded-full bg-red-500/80" />
-                                    <div className="w-3.5 h-3.5 rounded-full bg-yellow-500/80" />
-                                    <div className="w-3.5 h-3.5 rounded-full bg-green-500/80" />
-                                </div>
-                                <span className="text-xs text-gray-400 font-black tracking-wider flex items-center gap-1.5 font-mono">
-                                    <Terminal size={14} className="text-[#FF6B00]" /> interactive_security_shell.sh
-                                </span>
-                                <div className="w-16 h-1" />
-                            </div>
-
-                            {/* Shell Output lines */}
-                            <div className="p-6 font-mono text-xs text-gray-300 space-y-3 min-h-[300px] overflow-y-auto max-h-[400px] text-left" dir="ltr">
-                                {terminalHistory.map((line, idx) => (
-                                    <div key={idx} className="whitespace-pre-wrap">
-                                        {line}
-                                    </div>
-                                ))}
-                                <div ref={terminalEndRef} />
-                            </div>
-
-                            {/* Shell command input */}
-                            <form onSubmit={handleTerminalSubmit} className="bg-[#0c0c0e] px-6 py-4 border-t border-white/5 flex items-center gap-2" dir="ltr">
-                                <span className="font-mono text-xs text-[#FF6B00] font-bold">yassin@labs:~$</span>
-                                <input
-                                    type="text"
-                                    value={terminalInput}
-                                    onChange={(e) => setTerminalInput(e.target.value)}
-                                    placeholder="Type 'help' and press Enter..."
-                                    className="flex-1 bg-transparent border-none outline-none font-mono text-xs text-white focus:ring-0 placeholder-gray-700"
-                                />
-                                <button type="submit" className="px-4 py-1.5 bg-[#FF6B00]/10 border border-[#FF6B00]/30 hover:bg-[#FF6B00] text-[#FF8C42] hover:text-white rounded-lg text-[10px] font-bold font-mono transition-all">
-                                    RUN_COMMAND
-                                </button>
-                            </form>
-                        </div>
-
-                        {/* Diagnostics metrics board */}
-                        <div className="lg:col-span-4 bg-[#111111] border border-white/5 rounded-3xl p-6 flex flex-col justify-between shadow-xl">
-                            <div>
-                                <h3 className="text-lg font-bold text-white mb-6 flex items-center gap-2 border-b border-white/5 pb-3">
-                                    <Activity size={18} className="text-[#FF8C42] animate-pulse" /> Active Host Status
-                                </h3>
-
-                                <div className="space-y-6">
-                                    {/* CPU */}
-                                    <div className="space-y-2">
-                                        <div className="flex justify-between text-xs font-bold font-mono">
-                                            <span className="text-gray-400">CPU Load Metrics</span>
-                                            <span className="text-white">{systemMetrics.cpu}%</span>
-                                        </div>
-                                        <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
-                                            <div 
-                                                className="h-full bg-linear-to-r from-[#FF6B00] to-[#FF8C42] transition-all duration-1000" 
-                                                style={{ width: `${systemMetrics.cpu}%` }} 
-                                            />
-                                        </div>
-                                    </div>
-
-                                    {/* RAM */}
-                                    <div className="space-y-2">
-                                        <div className="flex justify-between text-xs font-bold font-mono">
-                                            <span className="text-gray-400">Memory Load (RAM)</span>
-                                            <span className="text-white">{systemMetrics.ram}%</span>
-                                        </div>
-                                        <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
-                                            <div 
-                                                className="h-full bg-linear-to-r from-[#FF6B00] to-[#FF8C42] transition-all duration-1000" 
-                                                style={{ width: `${systemMetrics.ram}%` }} 
-                                            />
-                                        </div>
-                                    </div>
-
-                                    {/* Network traffic */}
-                                    <div className="flex justify-between items-center py-2 border-y border-white/5">
-                                        <span className="text-xs text-gray-400 font-bold">Network Traffic Flow</span>
-                                        <span className="text-xs text-emerald-400 font-mono font-bold flex items-center gap-1">
-                                            <Radio size={12} className="animate-ping" /> {systemMetrics.network} Mb/s
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Threat rating badging */}
-                            <div className="bg-[#08080a] border border-white/5 rounded-2xl p-4 mt-6 flex items-center justify-between">
-                                <div className="flex items-center gap-3">
-                                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-                                        systemMetrics.threatLevel === 'SECURE' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400 animate-pulse'
-                                    }`}>
-                                        <Shield size={20} />
-                                    </div>
-                                    <div className="text-left">
-                                        <span className="block text-[10px] text-gray-500 font-bold uppercase font-mono font-black">FIREWALL_RATING</span>
-                                        <span className="text-white text-xs font-black font-mono">{systemMetrics.threatLevel}</span>
-                                    </div>
-                                </div>
-                                <span className={`text-xs font-bold px-2.5 py-1 rounded-lg font-mono ${
-                                    systemMetrics.threatLevel === 'SECURE' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'
-                                }`}>
-                                    {systemMetrics.threatPercent}% Threat
-                                </span>
-                            </div>
-                        </div>
-
-                    </div>
-
-                </div>
-            </section>
-
-            {/* ─── 7. Mobile App Companion Section ─── */}
-            <section className="relative py-32 border-t border-white/5 bg-[#0a0a0c]/50">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-                    <div className="grid lg:grid-cols-12 gap-16 items-center">
-                        
-                        {/* Interactive iOS Mockup */}
-                        <div className="lg:col-span-5 flex justify-center">
-                            <div className="relative w-72 h-[550px] bg-black rounded-[3rem] border-4 border-white/10 shadow-2xl p-3 flex flex-col justify-between overflow-hidden">
-                                <div className="absolute top-4 left-1/2 -translate-x-1/2 w-28 h-6 bg-black rounded-full z-20 flex items-center justify-center border border-white/5">
-                                    <div className="w-3.5 h-3.5 rounded-full bg-slate-900 border border-white/10 mr-4" />
-                                    <div className="w-2 h-2 rounded-full bg-slate-950 border border-white/10" />
-                                </div>
-
-                                <div className="relative w-full h-full bg-[#08080a] rounded-[2.3rem] overflow-hidden p-5 flex flex-col justify-between border border-white/5">
-                                    <div className="space-y-4 mt-8">
-                                        <div className="flex justify-between items-center">
-                                            <span className="text-[10px] text-gray-500 font-bold font-mono">9:41 AM</span>
-                                            <div className="flex gap-1 items-center">
-                                                <div className="w-3 h-2 bg-white/30 rounded-sm" />
-                                                <div className="w-4 h-2 bg-[#FF6B00] rounded-sm" />
-                                            </div>
-                                        </div>
-
-                                        {/* Phone Dashboard view */}
-                                        <div className="space-y-4 text-left">
-                                            <div className="bg-[#111113] p-3.5 rounded-2xl border border-white/5 space-y-2">
-                                                <span className="text-[9px] text-[#FF8C42] font-black">Welcome back, User</span>
-                                                <h4 className="text-white text-xs font-bold">Secure Core Modules</h4>
-                                                <div className="flex justify-between text-[8px] text-gray-400">
-                                                    <span>Lab Progression</span>
-                                                    <span className="font-mono">72%</span>
-                                                </div>
-                                                <div className="h-1 bg-white/5 rounded-full overflow-hidden">
-                                                    <div className="h-full bg-[#FF6B00] w-[72%]" />
-                                                </div>
-                                            </div>
-
-                                            <div className="grid grid-cols-2 gap-2">
-                                                <div className="bg-white/5 p-3 rounded-xl border border-white/5 text-center">
-                                                    <span className="block text-[#FF8C42] font-black text-sm font-mono">12</span>
-                                                    <span className="text-[8px] text-gray-400">Pending Lectures</span>
-                                                </div>
-                                                <div className="bg-white/5 p-3 rounded-xl border border-white/5 text-center">
-                                                    <span className="block text-emerald-400 font-black text-sm font-mono">4</span>
-                                                    <span className="text-[8px] text-gray-400">Completed Audits</span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {/* Mobile push notification */}
-                                    <div className="bg-[#FF6B00]/10 border border-[#FF6B00]/30 p-3 rounded-xl flex items-center gap-2 text-left">
-                                        <Shield className="text-[#FF8C42] w-5 h-5 flex-shrink-0" />
-                                        <div>
-                                            <p className="text-[9px] text-white font-bold">New Security Sandbox</p>
-                                            <p className="text-[8px] text-gray-400 mt-0.5">Exploit Lab-05 is now online.</p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Mobile Capabilities Copy */}
-                        <div className="lg:col-span-7 text-left">
-                            <span className="text-[#FF8C42] text-xs font-black tracking-widest uppercase bg-[#FF6B00]/10 border border-[#FF6B00]/20 px-4 py-1.5 rounded-full">
-                                Native Companion Apps
-                            </span>
-                            <h2 className="text-3xl sm:text-5xl font-black text-white mt-6 mb-8">
-                                Learn Offensive Security Anywhere
-                            </h2>
-                            
-                            <p className="text-gray-400 text-base leading-relaxed mb-10">
-                                Access video lectures, download lab materials, and verify code security checks on the go. Our customized companion application offers synchronous offline reading modules.
-                            </p>
-
-                            <div className="space-y-6 mb-12">
-                                <div className="flex items-start gap-4">
-                                    <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-[#FF8C42] flex-shrink-0">
-                                        <Download size={20} />
-                                    </div>
-                                    <div>
-                                        <h4 className="text-white font-bold text-base mb-1">Offline Lecture Downloading</h4>
-                                        <p className="text-gray-500 text-xs leading-relaxed">Save course streams locally. Review complex reverse-engineering guides during offline periods.</p>
-                                    </div>
-                                </div>
-
-                                <div className="flex items-start gap-4">
-                                    <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-[#FF8C42] flex-shrink-0">
-                                        <PlayCircle size={20} />
-                                    </div>
-                                    <div>
-                                        <h4 className="text-white font-bold text-base mb-1">In-App Code Sandboxing</h4>
-                                        <p className="text-gray-500 text-xs leading-relaxed">Write minor code blocks and run security compilation diagnostics inside the sandbox shell.</p>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Download Badges */}
-                            <div className="flex flex-wrap gap-4">
-                                <a href="#" className="flex items-center gap-3 bg-[#111113] border border-white/10 hover:border-[#FF6B00] px-6 py-3 rounded-2xl transition-all shadow-md">
-                                    <AppleIcon className="w-6 h-6 text-white" />
-                                    <div className="text-left">
-                                        <span className="block text-[8px] text-gray-500 uppercase font-black">Download on the</span>
-                                        <span className="text-white font-bold text-sm">App Store</span>
-                                    </div>
-                                </a>
-                                <a href="#" className="flex items-center gap-3 bg-[#111113] border border-white/10 hover:border-[#FF6B00] px-6 py-3 rounded-2xl transition-all shadow-md">
-                                    <PlayIcon className="w-6 h-6 text-white" />
-                                    <div className="text-left">
-                                        <span className="block text-[8px] text-gray-500 uppercase font-black">Get it on</span>
-                                        <span className="text-white font-bold text-sm">Google Play</span>
-                                    </div>
-                                </a>
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
-            </section>
-
-            {/* ─── 8. Testimonials Section ─── */}
-            <section id="testimonials" className="relative py-32 border-t border-white/5">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-                    
-                    <div className="text-center mb-24">
-                        <span className="text-[#FF8C42] text-xs font-black tracking-widest uppercase bg-[#FF6B00]/10 border border-[#FF6B00]/20 px-4 py-1.5 rounded-full">
-                            Testimonials
-                        </span>
-                        <h2 className="text-3xl sm:text-5xl font-black text-white mt-6 mb-4">
-                            Vouched By Enterprise Engineers
-                        </h2>
-                    </div>
-
-                    <div className="max-w-4xl mx-auto">
-                        <div className="relative bg-[#111113] border border-white/5 rounded-3xl p-8 sm:p-12 shadow-2xl overflow-hidden min-h-[300px] flex flex-col justify-between">
-                            <div className="absolute top-0 right-0 w-32 h-32 bg-linear-to-bl from-[#FF6B00]/5 to-transparent rounded-bl-3xl pointer-events-none" />
-                            
-                            <AnimatePresence mode="wait">
-                                <motion.div
-                                    key={activeTestimonial}
-                                    initial={{ opacity: 0, x: 20 }}
-                                    animate={{ opacity: 1, x: 0 }}
-                                    exit={{ opacity: 0, x: -20 }}
-                                    transition={{ duration: 0.4 }}
-                                    className="text-left"
+                        {/* Left: Pillar Selectors */}
+                        <div className="lg:col-span-5 space-y-4">
+                            {[
+                                {
+                                    id: 'learn',
+                                    title: 'Learn',
+                                    subtitle: 'Structured lessons created by experienced engineers.',
+                                    details: 'Deep mental models, architectural decision trees, and crystal-clear engineering concepts without useless filler.'
+                                },
+                                {
+                                    id: 'practice',
+                                    title: 'Practice',
+                                    subtitle: 'Apply every concept through practical exercises.',
+                                    details: 'Interactive coding challenges, debugging broken production clusters, and benchmarking performance.'
+                                },
+                                {
+                                    id: 'build',
+                                    title: 'Build',
+                                    subtitle: 'Create real-world projects instead of following tutorials forever.',
+                                    details: 'Architect multi-tenant SaaS platforms, payment gateways, and high-load backend pipelines from zero to production.'
+                                },
+                                {
+                                    id: 'grow',
+                                    title: 'Grow',
+                                    subtitle: 'Track progress and continuously improve your skills.',
+                                    details: 'Detailed instructor code reviews by Yasseen Sabry, personalized career roadmap feedback, and community mentoring.'
+                                }
+                            ].map((pillar) => (
+                                <div
+                                    key={pillar.id}
+                                    onClick={() => setActivePillar(pillar.id as any)}
+                                    className={`p-6 rounded-2xl cursor-pointer transition-all duration-200 text-left border ${
+                                        activePillar === pillar.id
+                                            ? (isDark ? 'bg-[#141416] border-white/20 shadow-lg' : 'bg-[#FFFFFF] border-[#111111] shadow-[0_4px_20px_rgba(0,0,0,0.04)]')
+                                            : (isDark ? 'bg-transparent border-transparent hover:bg-white/5' : 'bg-transparent border-transparent hover:bg-black/3')
+                                    }`}
                                 >
-                                    {/* Star Rating */}
-                                    <div className="flex gap-1 text-yellow-400 mb-6">
-                                        {[...Array(TESTIMONIALS[activeTestimonial].rating)].map((_, i) => (
-                                            <Star key={i} size={16} fill="currentColor" />
-                                        ))}
+                                    <div className="flex items-center justify-between mb-2">
+                                        <h3 className={`text-xl font-bold ${activePillar === pillar.id ? 'text-[#2563EB]' : (isDark ? 'text-white' : 'text-[#111111]')}`}>
+                                            {pillar.title}
+                                        </h3>
+                                        {activePillar === pillar.id && (
+                                            <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
+                                        )}
                                     </div>
-                                    
-                                    <p className="text-gray-300 text-lg leading-relaxed mb-8 font-medium">
-                                        "{TESTIMONIALS[activeTestimonial].feedback}"
+                                    <p className={`text-sm font-semibold mb-1 ${isDark ? 'text-gray-200' : 'text-[#111111]'}`}>
+                                        {pillar.subtitle}
                                     </p>
+                                    <p className={`text-xs leading-relaxed ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>
+                                        {pillar.details}
+                                    </p>
+                                </div>
+                            ))}
+                        </div>
 
-                                    <div className="flex items-center gap-4 mt-8 pt-6 border-t border-white/5">
-                                        <img 
-                                            src={TESTIMONIALS[activeTestimonial].avatar} 
-                                            alt={TESTIMONIALS[activeTestimonial].name}
-                                            className="w-12 h-12 rounded-full border border-white/10 object-cover"
-                                        />
-                                        <div>
-                                            <h4 className="text-white font-bold text-base">{TESTIMONIALS[activeTestimonial].name}</h4>
-                                            <p className="text-gray-500 text-xs mt-0.5">
-                                                {TESTIMONIALS[activeTestimonial].role} @ <span className="text-[#FF8C42] font-semibold">{TESTIMONIALS[activeTestimonial].company}</span>
+                        {/* Right: Dynamic Visual Representation */}
+                        <div className={`lg:col-span-7 border rounded-3xl p-6 sm:p-8 shadow-sm text-left ${
+                            isDark ? 'bg-[#121214] border-white/10' : 'bg-[#FFFFFF] border-[#E5E5E2]'
+                        }`}>
+                            {activePillar === 'learn' && (
+                                <div>
+                                    <div className={`flex items-center justify-between pb-4 mb-6 border-b ${isDark ? 'border-white/10' : 'border-[#E5E5E2]'}`}>
+                                        <div className="flex items-center gap-2">
+                                            <BookOpen size={18} className="text-[#2563EB]" />
+                                            <span className={`text-sm font-bold ${isDark ? 'text-white' : 'text-[#111111]'}`}>Deep Conceptual Mastery</span>
+                                        </div>
+                                        <span className="text-xs font-mono text-[#666666]">LESSON_VIEWER</span>
+                                    </div>
+                                    <div className="space-y-4">
+                                        <div className={`p-4 rounded-xl border ${isDark ? 'bg-[#18181C] border-white/10' : 'bg-[#FAFAF9] border-[#E5E5E2]'}`}>
+                                            <span className="text-[11px] font-bold text-[#2563EB] uppercase tracking-wider">Concept 01</span>
+                                            <h4 className={`text-base font-bold mt-1 mb-2 ${isDark ? 'text-white' : 'text-[#111111]'}`}>How Distributed Systems Handle Eventual Consistency</h4>
+                                            <p className={`text-xs leading-relaxed ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>
+                                                Breaking down vector clocks, conflict-free replicated data types (CRDTs), and quorum consensus models with animated visualizations.
+                                            </p>
+                                        </div>
+                                        <div className={`p-4 rounded-xl border ${isDark ? 'bg-[#18181C] border-white/10' : 'bg-[#FAFAF9] border-[#E5E5E2]'}`}>
+                                            <span className="text-[11px] font-bold text-[#2563EB] uppercase tracking-wider">Concept 02</span>
+                                            <h4 className={`text-base font-bold mt-1 mb-2 ${isDark ? 'text-white' : 'text-[#111111]'}`}>Memory Layout & Pointer Mechanics in Rust vs C++</h4>
+                                            <p className={`text-xs leading-relaxed ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>
+                                                Visualizing stack vs heap allocations, borrow checker constraints, and zero-cost abstractions.
                                             </p>
                                         </div>
                                     </div>
-                                </motion.div>
-                            </AnimatePresence>
+                                </div>
+                            )}
 
-                            {/* Nav buttons */}
-                            <div className="flex gap-2 self-end mt-8">
-                                <button 
-                                    onClick={prevTestimonial}
-                                    className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 hover:border-[#FF6B00] text-gray-400 hover:text-white flex items-center justify-center transition-colors"
-                                >
-                                    <ChevronLeft size={18} />
-                                </button>
-                                <button 
-                                    onClick={nextTestimonial}
-                                    className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 hover:border-[#FF6B00] text-gray-400 hover:text-white flex items-center justify-center transition-colors"
-                                >
-                                    <ChevronRight size={18} />
-                                </button>
-                            </div>
+                            {activePillar === 'practice' && (
+                                <div>
+                                    <div className={`flex items-center justify-between pb-4 mb-6 border-b ${isDark ? 'border-white/10' : 'border-[#E5E5E2]'}`}>
+                                        <div className="flex items-center gap-2">
+                                            <Terminal size={18} className="text-[#2563EB]" />
+                                            <span className={`text-sm font-bold ${isDark ? 'text-white' : 'text-[#111111]'}`}>Interactive Debugging Sandbox</span>
+                                        </div>
+                                        <span className="text-xs font-mono text-emerald-400 font-bold">ALL TESTS PASSING</span>
+                                    </div>
+                                    <div className="p-4 rounded-xl bg-[#09090B] text-white font-mono text-xs space-y-2 border border-white/10">
+                                        <div className="text-gray-400"># Running automated unit & benchmark suite</div>
+                                        <div className="text-emerald-400">✓ Test: Concurrent JWT validation (0.4ms)</div>
+                                        <div className="text-emerald-400">✓ Test: Database connection pool auto-recovery (1.2ms)</div>
+                                        <div className="text-emerald-400">✓ Test: Optimistic UI lock on concurrent edit (0.8ms)</div>
+                                        <div className="text-blue-400 pt-2 font-sans font-bold">Result: 100% Code Coverage achieved across 34 assertions.</div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {activePillar === 'build' && (
+                                <div>
+                                    <div className={`flex items-center justify-between pb-4 mb-6 border-b ${isDark ? 'border-white/10' : 'border-[#E5E5E2]'}`}>
+                                        <div className="flex items-center gap-2">
+                                            <Boxes size={18} className="text-[#2563EB]" />
+                                            <span className={`text-sm font-bold ${isDark ? 'text-white' : 'text-[#111111]'}`}>End-to-End Startup Architecture</span>
+                                        </div>
+                                        <span className="text-xs font-mono text-[#666666]">PRODUCTION_DEPLOY</span>
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div className={`p-4 rounded-xl border ${isDark ? 'bg-[#18181C] border-white/10' : 'bg-[#FAFAF9] border-[#E5E5E2]'}`}>
+                                            <span className={`text-[10px] font-bold uppercase tracking-wider ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>FRONTEND ARCHITECTURE</span>
+                                            <h5 className={`font-bold text-sm mt-1 ${isDark ? 'text-white' : 'text-[#111111]'}`}>Next.js 15 App Router</h5>
+                                            <p className={`text-xs mt-1 ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>Streaming SSR, Server Actions & Tailwind design system.</p>
+                                        </div>
+                                        <div className={`p-4 rounded-xl border ${isDark ? 'bg-[#18181C] border-white/10' : 'bg-[#FAFAF9] border-[#E5E5E2]'}`}>
+                                            <span className={`text-[10px] font-bold uppercase tracking-wider ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>BACKEND ARCHITECTURE</span>
+                                            <h5 className={`font-bold text-sm mt-1 ${isDark ? 'text-white' : 'text-[#111111]'}`}>Go & PostgreSQL Microservices</h5>
+                                            <p className={`text-xs mt-1 ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>Connection pooling, Redis cache & Docker staging.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {activePillar === 'grow' && (
+                                <div>
+                                    <div className={`flex items-center justify-between pb-4 mb-6 border-b ${isDark ? 'border-white/10' : 'border-[#E5E5E2]'}`}>
+                                        <div className="flex items-center gap-2">
+                                            <Trophy size={18} className="text-[#2563EB]" />
+                                            <span className={`text-sm font-bold ${isDark ? 'text-white' : 'text-[#111111]'}`}>Mentorship & Code Reviews</span>
+                                        </div>
+                                        <span className="text-xs font-mono text-[#2563EB] font-bold">PR #12 APPROVED</span>
+                                    </div>
+                                    <div className="space-y-3">
+                                        <div className={`p-4 rounded-xl border flex items-start gap-3 ${isDark ? 'bg-[#18181C] border-white/10' : 'bg-[#FAFAF9] border-[#E5E5E2]'}`}>
+                                            <div className="w-8 h-8 rounded-full bg-[#2563EB] text-white flex items-center justify-center text-xs font-bold shrink-0">YS</div>
+                                            <div>
+                                                <div className="flex items-center gap-2">
+                                                    <span className={`text-xs font-bold ${isDark ? 'text-white' : 'text-[#111111]'}`}>Yasseen Sabry</span>
+                                                    <span className={`text-[10px] ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>Lead Architect & Instructor</span>
+                                                </div>
+                                                <p className={`text-xs mt-1 leading-relaxed ${isDark ? 'text-gray-300' : 'text-[#444444]'}`}>
+                                                    "Great refactor on the database query indexing! Switching to compound indexes reduced the table scan overhead by 92%."
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
                         </div>
+
                     </div>
 
                 </div>
             </section>
 
-            {/* ─── 9. Contact / Assistant Hybrid Section ─── */}
-            <section id="contact" className="relative py-32 border-t border-white/5 bg-[#080808]/80">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-                    <div className="grid lg:grid-cols-12 gap-16 items-start">
-                        
-                        {/* Intelligent Chatbot Assistance */}
-                        <div className="lg:col-span-6 bg-[#0a0a0c] border border-white/10 rounded-3xl p-6 shadow-2xl flex flex-col justify-between min-h-[450px]">
-                            <div>
-                                <div className="flex items-center justify-between pb-4 border-b border-white/5 mb-6">
-                                    <div className="flex items-center gap-3">
-                                        <div className="relative w-3 h-3 rounded-full bg-emerald-500">
-                                            <span className="absolute inset-0 rounded-full bg-emerald-500 animate-ping" />
-                                        </div>
-                                        <div>
-                                            <h3 className="text-white font-bold text-sm text-left">Intelligent Agent</h3>
-                                            <span className="block text-[8px] text-gray-500 text-left uppercase font-mono">AUTONOMOUS DIAGNOSTICS</span>
-                                        </div>
-                                    </div>
-                                    <span className="text-[10px] text-gray-500 font-mono font-bold">SYSTEM ACTIVE</span>
-                                </div>
-
-                                {/* Message log */}
-                                <div className="space-y-4 max-h-[300px] overflow-y-auto mb-6 text-left">
-                                    {chatMessages.map((msg, index) => (
-                                        <div 
-                                            key={index}
-                                            className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
-                                        >
-                                            <div className={`max-w-[80%] p-3.5 rounded-2xl text-xs leading-relaxed ${
-                                                msg.sender === 'user' 
-                                                    ? 'bg-[#FF6B00] text-white rounded-br-none' 
-                                                    : 'bg-[#111113] border border-white/5 text-gray-300 rounded-bl-none'
-                                            }`}>
-                                                {msg.text}
-                                            </div>
-                                        </div>
-                                    ))}
-                                    {isBotTyping && (
-                                        <div className="flex justify-start">
-                                            <div className="bg-[#111113] border border-white/5 text-gray-500 rounded-2xl rounded-bl-none px-4 py-2.5 text-xs font-mono animate-pulse">
-                                                agent is computing response...
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-
-                            {/* Chat input */}
-                            <form onSubmit={handleChatSubmit} className="flex gap-2 pt-4 border-t border-white/5">
-                                <input 
-                                    type="text"
-                                    value={userChatMessage}
-                                    onChange={(e) => setUserChatMessage(e.target.value)}
-                                    placeholder="Ask about cybersecurity audits, course curriculum..."
-                                    className="flex-1 bg-[#111113] border border-white/5 focus:border-[#FF6B00] rounded-xl px-4 py-3 text-xs text-white outline-none focus:ring-0 placeholder-gray-600"
-                                />
-                                <button type="submit" className="w-12 h-12 rounded-xl bg-[#FF6B00] hover:bg-[#FF8C42] text-white flex items-center justify-center transition-colors">
-                                    <Send size={18} />
-                                </button>
-                            </form>
-                        </div>
-
-                        {/* Traditional Request Form */}
-                        <div className="lg:col-span-6 bg-[#111113] border border-white/5 rounded-3xl p-8 shadow-xl text-left">
-                            <span className="text-[#FF8C42] text-xs font-black tracking-widest uppercase bg-[#FF6B00]/10 border border-[#FF6B00]/20 px-4 py-1.5 rounded-full">
-                                Consulting Form
-                            </span>
-                            <h2 className="text-2xl sm:text-3xl font-black text-white mt-6 mb-2">
-                                Launch Your Security Audit
+            {/* ─── 7. Real Projects ("Learn by building real things.") ─── */}
+            <section id="projects" className={`py-24 sm:py-32 border-t ${isDark ? 'bg-[#0E0E10] border-white/10' : 'bg-[#FFFFFF] border-[#E5E5E2]'}`}>
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    
+                    {/* Section Header */}
+                    <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6">
+                        <div className="text-left max-w-2xl">
+                            <span className="text-xs font-bold uppercase tracking-wider text-[#2563EB]">Real Startup Builds</span>
+                            <h2 className={`text-4xl sm:text-5xl font-black tracking-tight mt-2 mb-3 ${isDark ? 'text-white' : 'text-[#111111]'}`}>
+                                Learn by building real things.
                             </h2>
-                            <p className="text-gray-400 text-xs leading-relaxed mb-8">
-                                Leave your information below. We will review your application and send you a technical roadmap within 12 hours.
+                            <p className={`text-base ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>
+                                Turn what you learn into projects you can actually show to hiring managers, clients, and technical co-founders.
                             </p>
-
-                            <form className="space-y-6">
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div className="space-y-2">
-                                        <label className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Full Name</label>
-                                        <input 
-                                            type="text" 
-                                            placeholder="Enter your name" 
-                                            className="w-full bg-[#08080a] border border-white/5 focus:border-[#FF6B00] rounded-xl px-4 py-3 text-sm text-white outline-none focus:ring-0 placeholder-gray-700"
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <label className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Email Address</label>
-                                        <input 
-                                            type="email" 
-                                            placeholder="name@company.com" 
-                                            className="w-full bg-[#08080a] border border-white/5 focus:border-[#FF6B00] rounded-xl px-4 py-3 text-sm text-white outline-none focus:ring-0 placeholder-gray-700"
-                                        />
-                                    </div>
-                                </div>
-
-                                <div className="space-y-2">
-                                    <label className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Requested Service</label>
-                                    <select className="w-full bg-[#08080a] border border-white/5 focus:border-[#FF6B00] rounded-xl px-4 py-3 text-sm text-gray-400 outline-none focus:ring-0">
-                                        <option>Select an audit module...</option>
-                                        <option>Cybersecurity Audits / Vulnerability Assessments</option>
-                                        <option>Full-Stack Web Architecture Development</option>
-                                        <option>Mobile Application Obfuscation & Hardening</option>
-                                        <option>Secure AI Integrations & SaaS Builds</option>
-                                    </select>
-                                </div>
-
-                                <div className="space-y-2">
-                                    <label className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Project Outline</label>
-                                    <textarea 
-                                        rows={4}
-                                        placeholder="Describe your current software context, challenges, or security requirements..."
-                                        className="w-full bg-[#08080a] border border-white/5 focus:border-[#FF6B00] rounded-xl px-4 py-3 text-sm text-white outline-none focus:ring-0 placeholder-gray-700"
-                                    />
-                                </div>
-
-                                <button 
-                                    type="submit" 
-                                    className="w-full py-4 bg-[#FF6B00] hover:bg-[#FF8C42] text-white font-black text-base rounded-2xl transition-all shadow-[0_0_20px_rgba(255,107,0,0.3)]"
-                                >
-                                    Transmit Consulting Request
-                                </button>
-                            </form>
                         </div>
 
+                        {/* Project switcher tabs */}
+                        <div className="flex flex-wrap gap-2">
+                            {REAL_PROJECTS.map((proj, idx) => (
+                                <button
+                                    key={proj.id}
+                                    onClick={() => setActiveProjectTab(idx)}
+                                    className={`px-5 py-2.5 rounded-full text-xs font-bold transition-all border ${
+                                        activeProjectTab === idx
+                                            ? 'bg-[#2563EB] text-white border-[#2563EB] shadow-xs'
+                                            : (isDark 
+                                                ? 'bg-[#18181C] text-gray-400 hover:text-white border-white/10' 
+                                                : 'bg-[#F7F7F5] text-[#666666] hover:text-[#111111] border-[#E5E5E2]')
+                                    }`}
+                                >
+                                    {proj.title}
+                                </button>
+                            ))}
+                        </div>
                     </div>
+
+                    {/* Large Featured Project Preview Showcase */}
+                    {(() => {
+                        const currentProj = REAL_PROJECTS[activeProjectTab];
+                        return (
+                            <div className={`rounded-3xl border p-8 lg:p-12 shadow-sm text-left ${
+                                isDark ? 'bg-[#141416] border-white/10 text-white' : 'bg-[#FAFAF9] border-[#E5E5E2]'
+                            }`}>
+                                <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+                                    
+                                    {/* Left: Project Details */}
+                                    <div className="lg:col-span-6 space-y-6">
+                                        <div>
+                                            <span className="text-xs font-bold uppercase tracking-wider text-[#2563EB]">
+                                                {currentProj.category}
+                                            </span>
+                                            <h3 className={`text-3xl sm:text-4xl font-black mt-1 mb-2 ${isDark ? 'text-white' : 'text-[#111111]'}`}>
+                                                {currentProj.title}
+                                            </h3>
+                                            <p className={`text-sm font-semibold ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>
+                                                {currentProj.subtitle}
+                                            </p>
+                                        </div>
+
+                                        <p className={`text-sm leading-relaxed font-normal ${isDark ? 'text-gray-300' : 'text-[#444444]'}`}>
+                                            {currentProj.description}
+                                        </p>
+
+                                        {/* Technology Tags */}
+                                        <div className="flex flex-wrap gap-1.5">
+                                            {currentProj.tech.map((t) => (
+                                                <span key={t} className={`px-3 py-1 rounded-md border text-xs font-medium ${
+                                                    isDark ? 'bg-[#18181C] border-white/10 text-gray-200' : 'bg-[#FFFFFF] border-[#E5E5E2] text-[#111111]'
+                                                }`}>
+                                                    {t}
+                                                </span>
+                                            ))}
+                                        </div>
+
+                                        {/* Feature Highlights */}
+                                        <div className="space-y-2.5 pt-2">
+                                            {currentProj.highlights.map((h, i) => (
+                                                <div key={i} className={`flex items-start gap-2.5 text-xs ${isDark ? 'text-gray-300' : 'text-[#333333]'}`}>
+                                                    <CheckCircle2 size={16} className="text-[#2563EB] shrink-0 mt-0.5" />
+                                                    <span>{h}</span>
+                                                </div>
+                                            ))}
+                                        </div>
+
+                                        {/* Performance Metrics */}
+                                        <div className={`grid grid-cols-3 gap-3 pt-4 border-t ${isDark ? 'border-white/10' : 'border-[#E5E5E2]'}`}>
+                                            {Object.entries(currentProj.metrics).map(([key, val]) => (
+                                                <div key={key} className={`p-3 border rounded-xl ${
+                                                    isDark ? 'bg-[#18181C] border-white/10' : 'bg-[#FFFFFF] border-[#E5E5E2]'
+                                                }`}>
+                                                    <span className={`block text-[10px] uppercase font-bold ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>{key}</span>
+                                                    <span className={`text-xs font-bold ${isDark ? 'text-white' : 'text-[#111111]'}`}>{val}</span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    {/* Right: Realistic Product UI Mockup */}
+                                    <div className={`lg:col-span-6 border rounded-2xl p-6 shadow-md ${
+                                        isDark ? 'bg-[#18181C] border-white/10' : 'bg-[#FFFFFF] border-[#E5E5E2]'
+                                    }`}>
+                                        <div className={`flex items-center justify-between pb-4 mb-4 border-b ${isDark ? 'border-white/10' : 'border-[#E5E5E2]'}`}>
+                                            <div className="flex items-center gap-2">
+                                                <div className="w-2.5 h-2.5 rounded-full bg-red-400" />
+                                                <div className="w-2.5 h-2.5 rounded-full bg-amber-400" />
+                                                <div className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
+                                                <span className={`ml-2 text-xs font-mono ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>app.{currentProj.title.toLowerCase()}.io/dashboard</span>
+                                            </div>
+                                            <span className="text-[11px] font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20">
+                                                v2.4.0 Live
+                                            </span>
+                                        </div>
+
+                                        {/* Mockup Inner Body */}
+                                        <div className="space-y-4">
+                                            <div className="grid grid-cols-2 gap-3">
+                                                <div className={`p-4 rounded-xl border ${isDark ? 'bg-[#141416] border-white/10' : 'bg-[#FAFAF9] border-[#E5E5E2]'}`}>
+                                                    <span className={`text-[10px] uppercase font-bold ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>Total Processed Volume</span>
+                                                    <span className={`block text-xl font-black mt-1 ${isDark ? 'text-white' : 'text-[#111111]'}`}>$4,829,120</span>
+                                                    <span className="text-[10px] text-emerald-400 font-semibold">+18.4% this month</span>
+                                                </div>
+                                                <div className={`p-4 rounded-xl border ${isDark ? 'bg-[#141416] border-white/10' : 'bg-[#FAFAF9] border-[#E5E5E2]'}`}>
+                                                    <span className={`text-[10px] uppercase font-bold ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>Active API Gateway</span>
+                                                    <span className={`block text-xl font-black mt-1 ${isDark ? 'text-white' : 'text-[#111111]'}`}>99.99%</span>
+                                                    <span className="text-[10px] text-[#3B82F6] font-semibold">12ms average latency</span>
+                                                </div>
+                                            </div>
+
+                                            {/* Data Rows Preview */}
+                                            <div className="space-y-2">
+                                                <div className={`p-3 rounded-lg border flex items-center justify-between text-xs ${
+                                                    isDark ? 'bg-[#141416] border-white/10' : 'bg-[#FAFAF9] border-[#E5E5E2]'
+                                                }`}>
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                                                        <span className={`font-semibold ${isDark ? 'text-white' : 'text-[#111111]'}`}>Webhook Transaction Dispatched</span>
+                                                    </div>
+                                                    <span className={`font-mono ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>200 OK</span>
+                                                </div>
+                                                <div className={`p-3 rounded-lg border flex items-center justify-between text-xs ${
+                                                    isDark ? 'bg-[#141416] border-white/10' : 'bg-[#FAFAF9] border-[#E5E5E2]'
+                                                }`}>
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="w-2 h-2 rounded-full bg-blue-500" />
+                                                        <span className={`font-semibold ${isDark ? 'text-white' : 'text-[#111111]'}`}>Ledger Sync Completed</span>
+                                                    </div>
+                                                    <span className={`font-mono ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>0.4ms</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </div>
+                        );
+                    })()}
+
+                    {/* Explore Student Projects CTA */}
+                    <div className="mt-12 text-center">
+                        <Link 
+                            href={`/register/student?subdomain=${activeSub}`}
+                            className={`inline-flex items-center gap-2 text-sm font-bold transition-colors ${
+                                isDark ? 'text-white hover:text-blue-400' : 'text-[#111111] hover:text-[#2563EB]'
+                            }`}
+                        >
+                            <span>Explore Student Projects</span>
+                            <ArrowRight size={15} />
+                        </Link>
+                    </div>
+
                 </div>
             </section>
 
-            {/* ─── Premium Footer ─── */}
-            <footer className="relative py-16 border-t border-white/5 bg-[#050505]">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-                    <div className="flex flex-col md:flex-row justify-between items-center gap-8 pb-8 border-b border-white/5">
-                        
-                        <div className="text-left">
-                            <span className="text-xl font-bold bg-clip-text text-transparent bg-linear-to-r from-white to-gray-400">YASSIN LABS</span>
-                            <span className="block text-[8px] text-gray-500 uppercase tracking-widest mt-1">Offensive Security & Soft Arch</span>
-                        </div>
+            {/* ─── 8. Executive Engineering Manifesto & Leadership Standard: Yasseen Sabry ─── */}
+            <section id="about-yasseen" className={`py-24 sm:py-32 border-t ${isDark ? 'bg-[#080808] border-white/10' : 'bg-[#F7F7F5] border-[#E5E5E2]'}`}>
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    
+                    {/* Header */}
+                    <div className="max-w-3xl text-left mb-16 sm:mb-20">
+                        <span className="text-xs font-bold uppercase tracking-wider text-[#2563EB]">Engineering Leadership & Standard</span>
+                        <h2 className={`text-4xl sm:text-5xl font-black tracking-tight mt-2 mb-3 ${isDark ? 'text-white' : 'text-[#111111]'}`}>
+                            The Architectural Standard.
+                        </h2>
+                        <p className={`text-base ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>
+                            Real-world software engineering isn't about memorizing syntax or tutorials. It's about designing resilient, high-throughput systems from zero to production.
+                        </p>
+                    </div>
 
-                        {/* Social linkages */}
-                        <div className="flex gap-4">
-                            <a href="#" className="w-10 h-10 rounded-xl bg-white/5 hover:bg-[#FF6B00] text-gray-400 hover:text-white flex items-center justify-center transition-colors shadow-sm">
-                                <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
-                            </a>
-                            <a href="#" className="w-10 h-10 rounded-xl bg-white/5 hover:bg-[#FF6B00] text-gray-400 hover:text-white flex items-center justify-center transition-colors shadow-sm">
-                                <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.051.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
-                            </a>
+                    {/* Main Architectural Showcase */}
+                    <div className={`rounded-3xl border p-8 lg:p-12 shadow-[0_20px_50px_rgba(0,0,0,0.03)] text-left mb-12 ${
+                        isDark ? 'bg-[#121214] border-white/10' : 'bg-[#FFFFFF] border-[#E5E5E2]'
+                    }`}>
+                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+                            
+                            {/* Left: Cinematic Portrait with Telemetry Badges */}
+                            <div className="lg:col-span-4 flex flex-col items-center lg:items-start gap-4">
+                                <div className={`relative w-full max-w-[340px] rounded-2xl overflow-hidden bg-linear-to-b from-[#1E293B] to-[#0F172A] border shadow-md group ${
+                                    isDark ? 'border-white/15' : 'border-[#E5E5E2]'
+                                }`}>
+                                    <img 
+                                        src="/yassin-developer.png" 
+                                        alt="Eng. Yasseen Sabry Elawamy - Lead Systems Architect" 
+                                        className="w-full h-auto object-cover object-center group-hover:scale-105 transition-transform duration-700"
+                                    />
+                                    <div className="absolute inset-0 bg-linear-to-t from-black/90 via-black/30 to-transparent pointer-events-none" />
+                                    
+                                    <div className="absolute bottom-0 inset-x-0 p-5 text-white">
+                                        <div className="flex items-center gap-2 mb-1">
+                                            <h4 className="text-lg font-bold">YASSEEN SABRY ELAWAMY</h4>
+                                            <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB]" />
+                                        </div>
+                                        <p className="text-xs text-gray-300">المهندس ياسين صبري العوامي · Lead Systems Architect</p>
+                                    </div>
+                                </div>
+
+                                {/* Quick Verified Status Ribbon */}
+                                <div className={`w-full max-w-[340px] p-3.5 rounded-xl border flex items-center justify-between text-xs font-mono ${
+                                    isDark ? 'bg-[#18181C] border-white/10' : 'bg-[#FAFAF9] border-[#E5E5E2]'
+                                }`}>
+                                    <span className={`flex items-center gap-2 font-bold ${isDark ? 'text-white' : 'text-[#111111]'}`}>
+                                        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                                        Systems Architect
+                                    </span>
+                                    <span className="text-[#3B82F6] font-bold">50+ Enterprise Builds</span>
+                                </div>
+                            </div>
+
+                            {/* Right: The 4 Core Architectural Axioms & Manifesto */}
+                            <div className="lg:col-span-8 space-y-6">
+                                <div>
+                                    <span className="text-xs font-bold uppercase tracking-wider text-[#2563EB]">Core Axiom: Learn → Build → Engineer → Innovate</span>
+                                    <h3 className={`text-2xl sm:text-3xl font-black mt-1 mb-2 ${isDark ? 'text-white' : 'text-[#111111]'}`}>
+                                        Engineering Complete Systems, Not Just Code
+                                    </h3>
+                                    <p className={`text-sm leading-relaxed font-normal ${isDark ? 'text-gray-300' : 'text-[#555555]'}`}>
+                                        Software engineering begins where simple tutorials end. At YASYNX, every course and capstone project is governed by strict architectural principles designed to train developers to think like principal engineers.
+                                    </p>
+                                </div>
+
+                                {/* 4 Non-Negotiable Engineering Pillars */}
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                                    
+                                    {/* Pillar 1 */}
+                                    <div className={`p-4 rounded-xl border text-left ${
+                                        isDark ? 'bg-[#18181C] border-white/10' : 'bg-[#FAFAF9] border-[#E5E5E2]'
+                                    }`}>
+                                        <div className="flex items-center gap-2 mb-1.5">
+                                            <span className="w-6 h-6 rounded-lg bg-blue-500/10 text-[#3B82F6] flex items-center justify-center font-bold text-xs">
+                                                01
+                                            </span>
+                                            <h5 className={`text-xs font-bold ${isDark ? 'text-white' : 'text-[#111111]'}`}>Zero-Latency Execution</h5>
+                                        </div>
+                                        <p className={`text-[11px] leading-relaxed ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>
+                                            Zero-allocation parsing, asynchronous Tokio pipelines in Rust, and high-concurrency channel architectures in Go.
+                                        </p>
+                                    </div>
+
+                                    {/* Pillar 2 */}
+                                    <div className={`p-4 rounded-xl border text-left ${
+                                        isDark ? 'bg-[#18181C] border-white/10' : 'bg-[#FAFAF9] border-[#E5E5E2]'
+                                    }`}>
+                                        <div className="flex items-center gap-2 mb-1.5">
+                                            <span className="w-6 h-6 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center font-bold text-xs">
+                                                02
+                                            </span>
+                                            <h5 className={`text-xs font-bold ${isDark ? 'text-white' : 'text-[#111111]'}`}>Resilient Data Flows</h5>
+                                        </div>
+                                        <p className={`text-[11px] leading-relaxed ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>
+                                            Strict ACID transaction consistency with PostgreSQL, Redis cache-aside invalidation, and data modeling.
+                                        </p>
+                                    </div>
+
+                                    {/* Pillar 3 */}
+                                    <div className={`p-4 rounded-xl border text-left ${
+                                        isDark ? 'bg-[#18181C] border-white/10' : 'bg-[#FAFAF9] border-[#E5E5E2]'
+                                    }`}>
+                                        <div className="flex items-center gap-2 mb-1.5">
+                                            <span className="w-6 h-6 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center font-bold text-xs">
+                                                03
+                                            </span>
+                                            <h5 className={`text-xs font-bold ${isDark ? 'text-white' : 'text-[#111111]'}`}>Clean System Design</h5>
+                                        </div>
+                                        <p className={`text-[11px] leading-relaxed ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>
+                                            Domain-Driven Design (DDD), SOLID decoupling, clean microservices, and line-by-line pull request auditing.
+                                        </p>
+                                    </div>
+
+                                    {/* Pillar 4 */}
+                                    <div className={`p-4 rounded-xl border text-left ${
+                                        isDark ? 'bg-[#18181C] border-white/10' : 'bg-[#FAFAF9] border-[#E5E5E2]'
+                                    }`}>
+                                        <div className="flex items-center gap-2 mb-1.5">
+                                            <span className="w-6 h-6 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center font-bold text-xs">
+                                                04
+                                            </span>
+                                            <h5 className={`text-xs font-bold ${isDark ? 'text-white' : 'text-[#111111]'}`}>End-to-End Ownership</h5>
+                                        </div>
+                                        <p className={`text-[11px] leading-relaxed ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>
+                                            From pixel-perfect client state in Next.js & React Native down to Docker containerization and Edge routing.
+                                        </p>
+                                    </div>
+
+                                </div>
+
+                                {/* Key Highlights Metric Strip */}
+                                <div className={`grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t text-left ${
+                                    isDark ? 'border-white/10' : 'border-[#E5E5E2]'
+                                }`}>
+                                    <div className={`p-3 border rounded-xl ${isDark ? 'bg-[#18181C] border-white/10' : 'bg-[#FAFAF9] border-[#E5E5E2]'}`}>
+                                        <span className={`block text-[10px] uppercase font-bold ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>Engineers Guided</span>
+                                        <span className={`text-sm font-bold ${isDark ? 'text-white' : 'text-[#111111]'}`}>10,000+</span>
+                                    </div>
+                                    <div className={`p-3 border rounded-xl ${isDark ? 'bg-[#18181C] border-white/10' : 'bg-[#FAFAF9] border-[#E5E5E2]'}`}>
+                                        <span className={`block text-[10px] uppercase font-bold ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>Production Systems</span>
+                                        <span className={`text-sm font-bold ${isDark ? 'text-white' : 'text-[#111111]'}`}>50+ Scaled Apps</span>
+                                    </div>
+                                    <div className={`p-3 border rounded-xl ${isDark ? 'bg-[#18181C] border-white/10' : 'bg-[#FAFAF9] border-[#E5E5E2]'}`}>
+                                        <span className={`block text-[10px] uppercase font-bold ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>Standard</span>
+                                        <span className={`text-sm font-bold ${isDark ? 'text-white' : 'text-[#111111]'}`}>100% Production TDD</span>
+                                    </div>
+                                    <div className={`p-3 border rounded-xl ${isDark ? 'bg-[#18181C] border-white/10' : 'bg-[#FAFAF9] border-[#E5E5E2]'}`}>
+                                        <span className={`block text-[10px] uppercase font-bold ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>Rating</span>
+                                        <span className="text-sm font-bold text-emerald-400">4.98 / 5 Score</span>
+                                    </div>
+                                </div>
+
+                            </div>
+
                         </div>
                     </div>
 
-                    <div className="flex flex-col md:flex-row justify-between items-center gap-4 mt-8">
-                        <p className="text-gray-600 text-xs font-bold">
-                            &copy; {new Date().getFullYear()} Yassin Labs Academy & Security Diagnostics. All rights reserved.
-                        </p>
-                        
-                        <div className="text-xs font-bold text-gray-500">
-                            Powered by <span className="text-[#FF8C42] font-black">Al-Shater Academy</span>
+                    {/* Interactive Tech Capabilities Matrix */}
+                    <div className={`rounded-3xl border p-8 lg:p-10 shadow-sm text-left ${
+                        isDark ? 'bg-[#121214] border-white/10' : 'bg-[#FFFFFF] border-[#E5E5E2]'
+                    }`}>
+                        <div className="mb-6">
+                            <span className="text-xs font-bold uppercase tracking-wider text-[#2563EB]">Technical Competencies</span>
+                            <h3 className={`text-2xl font-bold mt-1 ${isDark ? 'text-white' : 'text-[#111111]'}`}>
+                                Complete Stack Mastery & Systems Expertise
+                            </h3>
                         </div>
+
+                        {/* Category selector pills */}
+                        <div className="flex flex-wrap gap-2 mb-6">
+                            {TECH_STACK_MATRIX.map((stack, idx) => (
+                                <button
+                                    key={stack.category}
+                                    onClick={() => setActiveTechCategory(idx)}
+                                    className={`px-4 py-2 rounded-xl text-xs font-bold transition-all border ${
+                                        activeTechCategory === idx
+                                            ? 'bg-[#2563EB] text-white border-[#2563EB] shadow-xs'
+                                            : (isDark 
+                                                ? 'bg-[#18181C] text-gray-400 hover:text-white border-white/10' 
+                                                : 'bg-[#FAFAF9] text-[#666666] hover:text-[#111111] border-[#E5E5E2]')
+                                    }`}
+                                >
+                                    {stack.category}
+                                </button>
+                            ))}
+                        </div>
+
+                        {/* Selected Stack Details */}
+                        {(() => {
+                            const currentStack = TECH_STACK_MATRIX[activeTechCategory];
+                            return (
+                                <div className={`p-6 rounded-2xl border ${isDark ? 'bg-[#18181C] border-white/10' : 'bg-[#FAFAF9] border-[#E5E5E2]'}`}>
+                                    <h4 className={`text-base font-bold mb-1 ${isDark ? 'text-white' : 'text-[#111111]'}`}>{currentStack.category}</h4>
+                                    <p className={`text-xs mb-4 ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>{currentStack.desc}</p>
+                                    
+                                    <div className="flex flex-wrap gap-2">
+                                        {currentStack.skills.map((skill) => (
+                                            <span 
+                                                key={skill}
+                                                className={`px-3.5 py-1.5 rounded-lg border text-xs font-bold shadow-2xs ${
+                                                    isDark ? 'bg-[#141416] border-white/10 text-white' : 'bg-[#FFFFFF] border-[#E5E5E2] text-[#111111]'
+                                                }`}
+                                            >
+                                                {skill}
+                                            </span>
+                                        ))}
+                                    </div>
+                                </div>
+                            );
+                        })()}
+
+                    </div>
+
+                </div>
+            </section>
+
+            {/* ─── 9. Interactive Systems Code Lab ("The Engineering Standard") ─── */}
+            <section id="code-lab" className={`py-24 sm:py-32 border-t ${isDark ? 'bg-[#0E0E10] border-white/10' : 'bg-[#FFFFFF] border-[#E5E5E2]'}`}>
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    
+                    <div className="max-w-3xl text-left mb-16">
+                        <span className="text-xs font-bold uppercase tracking-wider text-[#2563EB]">Real Engineering Artifacts</span>
+                        <h2 className={`text-4xl sm:text-5xl font-black tracking-tight mt-2 mb-3 ${isDark ? 'text-white' : 'text-[#111111]'}`}>
+                            Architected by Yasseen Sabry.
+                        </h2>
+                        <p className={`text-base ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>
+                            Explore live snippets representing the exact architectural standards, memory constraints, and high-concurrency patterns taught inside the academy.
+                        </p>
+                    </div>
+
+                    {/* Interactive Code IDE Showcase */}
+                    <div className="rounded-3xl bg-[#09090B] text-white p-6 sm:p-8 shadow-2xl border border-white/10 text-left">
+                        
+                        {/* IDE Header & Language Switcher */}
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-6 border-b border-white/10 gap-4">
+                            <div className="flex items-center gap-2">
+                                <span className="w-3 h-3 rounded-full bg-red-500/80" />
+                                <span className="w-3 h-3 rounded-full bg-amber-500/80" />
+                                <span className="w-3 h-3 rounded-full bg-emerald-500/80" />
+                                <span className="ml-3 font-mono text-xs text-gray-400">
+                                    {STACK_CODE_SNIPPETS[activeSnippet].file}
+                                </span>
+                            </div>
+
+                            {/* Language Pills */}
+                            <div className="flex items-center gap-2">
+                                {(['nextjs', 'rust', 'go', 'ai'] as const).map((key) => (
+                                    <button
+                                        key={key}
+                                        onClick={() => setActiveSnippet(key)}
+                                        className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition-all ${
+                                            activeSnippet === key
+                                                ? 'bg-[#2563EB] text-white'
+                                                : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10'
+                                        }`}
+                                    >
+                                        {STACK_CODE_SNIPPETS[key].lang}
+                                    </button>
+                                ))}
+
+                                <button
+                                    onClick={handleCopyCode}
+                                    className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white transition-colors ml-2"
+                                    title="Copy Code"
+                                >
+                                    {copied ? <CheckCheck size={16} className="text-emerald-400" /> : <Copy size={16} />}
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Code Body */}
+                        <div className="py-6 font-mono text-xs sm:text-sm text-gray-200 overflow-x-auto leading-relaxed">
+                            <pre className="selection:bg-blue-600">
+                                <code>{STACK_CODE_SNIPPETS[activeSnippet].code}</code>
+                            </pre>
+                        </div>
+
+                        {/* Benchmark & Diagnostic Status Line */}
+                        <div className="flex items-center justify-between pt-4 border-t border-white/10 text-xs font-mono text-gray-400">
+                            <div className="flex items-center gap-2">
+                                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+                                <span>{STACK_CODE_SNIPPETS[activeSnippet].output}</span>
+                            </div>
+                            <span className="text-gray-500 hidden sm:inline">ZERO_ALLOC_STANDARD</span>
+                        </div>
+
+                    </div>
+
+                </div>
+            </section>
+
+            {/* ─── 10. Student Reviews & Verified Career Outcomes ─── */}
+            <section id="reviews" className={`py-24 sm:py-32 border-t ${isDark ? 'bg-[#080808] border-white/10' : 'bg-[#F7F7F5] border-[#E5E5E2]'}`}>
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    
+                    <div className="max-w-2xl text-left mb-16">
+                        <span className="text-xs font-bold uppercase tracking-wider text-[#2563EB]">Verified Results</span>
+                        <h2 className={`text-4xl sm:text-5xl font-black tracking-tight mt-2 mb-3 ${isDark ? 'text-white' : 'text-[#111111]'}`}>
+                            Real student career outcomes.
+                        </h2>
+                        <p className={`text-base ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>
+                            Hear from engineers who transitioned from junior developers to lead architects studying under Yasseen Sabry.
+                        </p>
+                    </div>
+
+                    {/* Reviews Grid */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        {STUDENT_REVIEWS.map((review, idx) => (
+                            <div 
+                                key={idx}
+                                className={`p-8 rounded-3xl border shadow-xs text-left flex flex-col justify-between ${
+                                    isDark ? 'bg-[#121214] border-white/10 text-white' : 'bg-[#FFFFFF] border-[#E5E5E2]'
+                                }`}
+                            >
+                                <div>
+                                    <div className="flex items-center justify-between mb-4">
+                                        <span className="text-[11px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-full">
+                                            {review.badge}
+                                        </span>
+                                        <div className="flex text-amber-400">
+                                            {[...Array(5)].map((_, i) => (
+                                                <Star key={i} size={13} fill="currentColor" />
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    <p className={`text-xs leading-relaxed mb-6 font-medium ${isDark ? 'text-gray-300' : 'text-[#444444]'}`}>
+                                        &ldquo;{review.comment}&rdquo;
+                                    </p>
+                                </div>
+
+                                <div className={`pt-4 border-t ${isDark ? 'border-white/10' : 'border-[#E5E5E2]'}`}>
+                                    <span className={`font-bold text-sm block ${isDark ? 'text-white' : 'text-[#111111]'}`}>{review.student}</span>
+                                    <span className={`text-xs block mt-0.5 ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>{review.role}</span>
+                                    <span className="text-[11px] font-semibold text-[#3B82F6] block mt-2">{review.metric}</span>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                </div>
+            </section>
+
+            {/* ─── 11. Final CTA ("Build your future with code.") ─── */}
+            <section className={`py-24 sm:py-32 border-t ${isDark ? 'bg-[#0E0E10] border-white/10' : 'bg-[#FFFFFF] border-[#E5E5E2]'}`}>
+                <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+                    
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#2563EB] mb-3 inline-block">
+                        Begin Your Engineering Journey
+                    </span>
+                    
+                    <h2 className={`text-4xl sm:text-6xl font-black tracking-tight mb-6 leading-tight ${isDark ? 'text-white' : 'text-[#111111]'}`}>
+                        Build your future with code.
+                    </h2>
+                    
+                    <p className={`text-lg sm:text-xl max-w-2xl mx-auto mb-10 font-normal leading-relaxed ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>
+                        Join Yasseen Sabry's engineering academy today and transform your skills into real, production-grade software architectures.
+                    </p>
+
+                    <div className="flex flex-wrap items-center justify-center gap-4">
+                        <Link 
+                            href={`/register/student?subdomain=${activeSub}`}
+                            className="inline-flex items-center gap-2.5 px-8 py-4 rounded-full bg-[#2563EB] text-white text-base font-semibold hover:bg-blue-500 transition-all duration-200 shadow-md hover:shadow-lg hover:-translate-y-0.5"
+                        >
+                            <span>Start Learning Now</span>
+                            <ArrowRight size={17} />
+                        </Link>
+
+                        <a 
+                            href="#courses"
+                            className={`inline-flex items-center gap-2 px-8 py-4 rounded-full border text-base font-semibold transition-all duration-200 shadow-xs ${
+                                isDark 
+                                    ? 'bg-[#18181C] border-white/15 text-white hover:bg-white/10' 
+                                    : 'bg-[#F7F7F5] border-[#E5E5E2] text-[#111111] hover:bg-[#E5E5E2]'
+                            }`}
+                        >
+                            Explore Courses
+                        </a>
+                    </div>
+
+                </div>
+            </section>
+
+            {/* ─── 12. Footer (Multi-Column) ─── */}
+            <footer className={`py-16 border-t ${isDark ? 'bg-[#050507] border-white/10' : 'bg-[#FAFAF9] border-[#E5E5E2]'}`}>
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    
+                    <div className={`grid grid-cols-2 md:grid-cols-5 gap-8 pb-12 border-b text-left ${isDark ? 'border-white/10' : 'border-[#E5E5E2]'}`}>
+                        
+                        {/* Brand Column */}
+                        <div className="col-span-2 space-y-4">
+                            <div className="flex items-center gap-3">
+                                <YasynxLogoIcon className="w-9 h-9" />
+                                <span className={`text-base font-bold tracking-tight ${isDark ? 'text-white' : 'text-[#111111]'}`}>YASYNX</span>
+                            </div>
+                            <p className={`text-xs leading-relaxed max-w-sm ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>
+                                Premium engineering education platform & software ecosystem founded and led by Yasseen Sabry. Teaching modern full-stack, distributed backend systems, mobile development, and AI engineering.
+                            </p>
+                            <div className={`text-xs pt-1 ${isDark ? 'text-gray-500' : 'text-[#666666]'}`}>
+                                Subdomain: <span className="font-mono text-[#3B82F6]">yasynx.alshateracademy.com</span>
+                            </div>
+                        </div>
+
+                        {/* Navigation Links Column */}
+                        <div>
+                            <h4 className={`text-xs font-bold uppercase tracking-wider mb-4 ${isDark ? 'text-white' : 'text-[#111111]'}`}>Curriculum</h4>
+                            <ul className={`space-y-2.5 text-xs ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>
+                                <li><a href="#courses" className={`transition-colors ${isDark ? 'hover:text-white' : 'hover:text-[#111111]'}`}>منهج البكالوريا (Baccalaureate)</a></li>
+                                <li><a href="#courses" className={`transition-colors ${isDark ? 'hover:text-white' : 'hover:text-[#111111]'}`}>Next.js 15 Full-Stack</a></li>
+                                <li><a href="#courses" className={`transition-colors ${isDark ? 'hover:text-white' : 'hover:text-[#111111]'}`}>Rust Systems Engineering</a></li>
+                                <li><a href="#courses" className={`transition-colors ${isDark ? 'hover:text-white' : 'hover:text-[#111111]'}`}>Go Concurrency & Sockets</a></li>
+                                <li><a href="#courses" className={`transition-colors ${isDark ? 'hover:text-white' : 'hover:text-[#111111]'}`}>React Native & Expo Mobile</a></li>
+                                <li><a href="#courses" className={`transition-colors ${isDark ? 'hover:text-white' : 'hover:text-[#111111]'}`}>Web AppSec & Pentesting</a></li>
+                                <li><a href="#courses" className={`transition-colors ${isDark ? 'hover:text-white' : 'hover:text-[#111111]'}`}>AI Agents & Vector DBs</a></li>
+                            </ul>
+                        </div>
+
+                        {/* Platform Column */}
+                        <div className="space-y-3 text-xs">
+                            <h4 className={`font-bold uppercase tracking-wider text-[11px] ${isDark ? 'text-white' : 'text-[#111111]'}`}>Platform</h4>
+                            <ul className={`space-y-2 ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>
+                                <li><a href="#courses" className={`transition-colors ${isDark ? 'hover:text-white' : 'hover:text-[#111111]'}`}>Courses</a></li>
+                                <li><a href="#learning-paths" className={`transition-colors ${isDark ? 'hover:text-white' : 'hover:text-[#111111]'}`}>Learning Paths</a></li>
+                                <li><a href="#projects" className={`transition-colors ${isDark ? 'hover:text-white' : 'hover:text-[#111111]'}`}>Projects</a></li>
+                                <li><a href="#about-yasseen" className={`transition-colors ${isDark ? 'hover:text-white' : 'hover:text-[#111111]'}`}>About Yasseen</a></li>
+                            </ul>
+                        </div>
+
+                        {/* Resources Column */}
+                        <div className="space-y-3 text-xs">
+                            <h4 className={`font-bold uppercase tracking-wider text-[11px] ${isDark ? 'text-white' : 'text-[#111111]'}`}>Resources</h4>
+                            <ul className={`space-y-2 ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>
+                                <li><a href="#experience" className={`transition-colors ${isDark ? 'hover:text-white' : 'hover:text-[#111111]'}`}>Methodology</a></li>
+                                <li><a href="#code-lab" className={`transition-colors ${isDark ? 'hover:text-white' : 'hover:text-[#111111]'}`}>Systems Code Lab</a></li>
+                                <li><a href="#reviews" className={`transition-colors ${isDark ? 'hover:text-white' : 'hover:text-[#111111]'}`}>Student Outcomes</a></li>
+                                <li><Link href={`/register/student?subdomain=${activeSub}`} className={`transition-colors ${isDark ? 'hover:text-white' : 'hover:text-[#111111]'}`}>Join Academy</Link></li>
+                            </ul>
+                        </div>
+
+                        {/* Company Column */}
+                        <div className="space-y-3 text-xs">
+                            <h4 className={`font-bold uppercase tracking-wider text-[11px] ${isDark ? 'text-white' : 'text-[#111111]'}`}>Access & Legal</h4>
+                            <ul className={`space-y-2 ${isDark ? 'text-gray-400' : 'text-[#666666]'}`}>
+                                <li><Link href="/login" className={`transition-colors ${isDark ? 'hover:text-white' : 'hover:text-[#111111]'}`}>Student Login</Link></li>
+                                <li><Link href="/privacy" className={`transition-colors ${isDark ? 'hover:text-white' : 'hover:text-[#111111]'}`}>Privacy Policy</Link></li>
+                                <li><Link href="/terms" className={`transition-colors ${isDark ? 'hover:text-white' : 'hover:text-[#111111]'}`}>Terms of Service</Link></li>
+                                <li><a href="mailto:contact@yasynx.com" className={`transition-colors ${isDark ? 'hover:text-white' : 'hover:text-[#111111]'}`}>Support & Inquiries</a></li>
+                            </ul>
+                        </div>
+
+                    </div>
+
+                    {/* Bottom Copyright */}
+                    <div className={`pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs ${
+                        isDark ? 'text-gray-500' : 'text-[#666666]'
+                    }`}>
+                        <p>&copy; {new Date().getFullYear()} YASYNX & Eng. Yasseen Sabry Elawamy. All rights reserved.</p>
+                        <p className="font-medium">Learn → Build → Engineer → Innovate.</p>
                     </div>
 
                 </div>
             </footer>
 
         </div>
-    );
-}
-
-// ────────── SVG Icon Helpers ──────────
-function AppleIcon(props: React.SVGProps<SVGSVGElement>) {
-    return (
-        <svg fill="currentColor" viewBox="0 0 24 24" {...props}>
-            <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 4.17c.66-.81 1.11-1.93.99-3.06-1 .04-2.2.67-2.92 1.49-.62.71-1.16 1.85-1.01 2.96 1.09.08 2.22-.58 2.94-1.39z"/>
-        </svg>
-    );
-}
-
-function PlayIcon(props: React.SVGProps<SVGSVGElement>) {
-    return (
-        <svg fill="currentColor" viewBox="0 0 24 24" {...props}>
-            <path d="M3.609 0c-.355.012-.663.155-.89.373L14.78 12.413l7.971-8.083c-.3-.298-.8-.328-1.314-.078L3.987.03C3.864.01 3.737.002 3.609 0zm19.141 5.39c-.116.059-.226.136-.328.228L15.42 12.986l7.002 7.1c.3-.3.49-.78.49-1.395V6.785c0-.623-.195-1.104-.492-1.395a1.2 1.2 0 00-.31-.194v.194zm-14.73 8.35L2.695 23.633c.227.218.535.36.89.367a1.2 1.2 0 00.402-.078l17.453-4.223c.513-.25 1.013-.22 1.313.078l-7.972-8.082-7.16 7.234zM1.002 1.22v21.562c0 .615.19 1.095.49 1.395l11.458-11.602L1.492.32c-.3.3-.49.78-.49 1.395z"/>
-        </svg>
     );
 }

@@ -56,7 +56,12 @@ export default function AvailableCoursesPage() {
                                             <span className="text-teal-700 font-extrabold text-[13px]">{course.price > 0 ? `${course.price}.00 جنيه` : 'مجاني'}</span>
                                             <span className="bg-orange-50 text-orange-600 px-2 py-0.5 rounded flex items-center gap-1"><Star size={10} fill="currentColor" /> مميزة</span>
                                         </div>
-                                        <span className="text-slate-500">{course.gradeLevel === 'SECONDARY_3' ? '3 ثانوي 2026' : (course.gradeLevel || 'عام')}</span>
+                                        <span className="text-slate-500">
+                                            {course.gradeLevel === 'BAC_1' ? 'أولى بكالوريا' :
+                                             course.gradeLevel === 'BAC_2' ? 'تانية بكالوريا' :
+                                             course.gradeLevel === 'BAC_3' ? 'تالتة بكالوريا' :
+                                             course.gradeLevel === 'SECONDARY_3' ? '3 ثانوي 2026' : (course.gradeLevel || 'عام')}
+                                        </span>
                                     </div>
                                     <h3 className="font-bold text-slate-800 leading-normal line-clamp-2 md:text-base group-hover:text-teal-700 transition-colors">
                                         {course.title}

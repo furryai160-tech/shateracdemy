@@ -12,6 +12,53 @@ const BASE_DOMAIN =
     process.env.NODE_ENV === 'production' ? 'alshateracademy.com' : 'localhost:3000';
 const PROTOCOL = process.env.NODE_ENV === 'production' ? 'https' : 'http';
 
+const DEFAULT_YASSIN_TENANT = {
+    id: 'yasynx',
+    name: 'المهندس ياسين صبري العوامي (Eng. Yasseen Sabry Elawamy)',
+    subject: 'منهج البكالوريا، علوم الحاسب، الخوارزميات وهندسة البرمجيات',
+    grades: 'أولى بكالوريا · تانية بكالوريا · تالتة بكالوريا (Baccalauréat)',
+    description: 'المنصة الأولى لتعلم برمجة وعلوم حاسب البكالوريا (أولى، تانية، وتالتة بكالوريا) مع المهندس ياسين صبري العوامي. شرح متكامل للمنهج النظري والعملي، الخوارزميات، قواعد البيانات SQL، أمن الويب، وحل نماذج الامتحانات الوزارية للدرجة النهائية.',
+    logoUrl: '/yassin-developer.png',
+    themeConfig: {
+        heroImage: '/yassin-developer.png',
+        introText: 'أكاديمية YASYNX الهندسية — منهج البكالوريا وعلوم الحاسب والبرمجة الاحترافية بإشراف المهندس ياسين صبري العوامي.'
+    },
+    courses: [
+        {
+            id: 'bac1-foundations',
+            title: 'منهج أولى بكالوريا: مبادئ الخوارزميات والتفكير المنطقي',
+            description: 'المفاهيم التأسيسية لمنهج أولى بكالوريا: المتغيرات، الأنواع، العمليات المنطقية، الجمل الشرطية، الحلقات، مخططات التدفق وحل التمارين الوزارية.',
+            price: 1200,
+            gradeLevel: 'أولى بكالوريا (1ère Bac)',
+            thumbnail: '/yassin-developer.png'
+        },
+        {
+            id: 'bac2-algorithms-ds',
+            title: 'منهج تانية بكالوريا: الخوارزميات المتقدمة وهياكل البيانات',
+            description: 'المنهج الشامل لتانية بكالوريا: الجداول والمصفوفات، الدوال والإجراءات، خوارزميات الفرز والبحث والتحليل الرياضي للمسائل.',
+            price: 1400,
+            gradeLevel: 'تانية بكالوريا (2ème Bac)',
+            thumbnail: '/yassin-developer.png'
+        },
+        {
+            id: 'bac3-finals-mastery',
+            title: 'منهج تالتة بكالوريا: علوم الحاسب وقواعد البيانات وتطبيقات الويب',
+            description: 'مقرر تالتة بكالوريا الكامل: تصميم ونمذجة قواعد البيانات SQL & ERD، تطوير واجهات الويب، وحل امتحانات البكالوريا الرسمية بامتياز.',
+            price: 1600,
+            gradeLevel: 'تالتة بكالوريا (Final Bac)',
+            thumbnail: '/yassin-developer.png'
+        },
+        {
+            id: 'bac-exam-camp',
+            title: 'معسكر المراجعة الشاملة وحل الامتحانات الوزارية للبكالوريا',
+            description: 'حل أكثر من 25 نموذج امتحان وزاري سابق خطوة بخطوة، تصحيح الأخطاء الشائعة، استراتيجيات إدارة وقت الامتحان لنيل الدرجة النهائية.',
+            price: 950,
+            gradeLevel: 'مراجعة وزارية نهائية',
+            thumbnail: '/yassin-developer.png'
+        }
+    ]
+};
+
 // ─── Metadata ──────────────────────────────────────────────────────────────────
 export async function generateMetadata({
     params,
@@ -22,32 +69,71 @@ export async function generateMetadata({
 
     try {
         // نستخدم نفس الدالة للحصول على البيانات الغنية للـ SEO
-        const tenant = await fetchAPI(`/tenants/subdomain/${subdomain}`);
+        let tenant = await fetchAPI(`/tenants/subdomain/${subdomain}`);
 
-        if (!tenant?.name) return fallbackMetadata(subdomain);
+        if (!tenant?.name) {
+            if (subdomain === 'yaseenlabs' || subdomain === 'yasynx') {
+                tenant = DEFAULT_YASSIN_TENANT;
+            } else {
+                return fallbackMetadata(subdomain);
+            }
+        }
 
+        const isYasynx = subdomain === 'yasynx' || subdomain === 'yaseenlabs';
         const teacherName   = tenant.name;
         const subject       = tenant.subject         || 'مختلف المواد الدراسية';
         const grades        = tenant.grades           || tenant.educationalStages || 'جميع المراحل';
         const description   = tenant.description     || tenant.themeConfig?.introText || '';
         const logoUrl       = tenant.logoUrl         || tenant.themeConfig?.heroImage || null;
-        const tenantId      = tenant.id              as string;   // ← الـ ID الفريد
+        const tenantId      = tenant.id              as string;
 
         const canonicalUrl  = `${PROTOCOL}://${subdomain}.${BASE_DOMAIN}`;
 
-        const title       = `أ. ${teacherName} | ${subject} | ${SITE_NAME}`;
-        const fullDesc    = `تعلم مادة ${subject} لـ ${grades} مع أ. ${teacherName} على منصة ${SITE_NAME}. ${description}`.trim();
-        const keywords    = [
-            teacherName,
-            `مدرس ${subject}`,
-            subject,
-            grades,
-            SITE_NAME,
-            'منصة تعليمية',
-            'أونلاين',
-            subdomain,
-            tenantId,           // ← الـ ID ضمن الكلمات المفتاحية
-        ].filter(Boolean).join(', ');
+        const title       = isYasynx 
+            ? `منهج البكالوريا وعلوم الحاسب | م. ياسين صبري (YASYNX) — تعلم البرمجة والخوارزميات`
+            : `أ. ${teacherName} | ${subject} | ${SITE_NAME}`;
+
+        const fullDesc    = isYasynx
+            ? `المنصة الأولى لتعلم برمجة وعلوم حاسب البكالوريا (أولى، تانية، وتالتة بكالوريا) مع المهندس ياسين صبري. شرح مبسط للخوارزميات، هياكل البيانات، قواعد البيانات SQL، أمن الويب، وحل نماذج الامتحانات الوزارية السابقة للحصول على الدرجة النهائية 100%.`
+            : `تعلم مادة ${subject} لـ ${grades} مع أ. ${teacherName} على منصة ${SITE_NAME}. ${description}`.trim();
+
+        const keywords    = isYasynx
+            ? [
+                'تعلم برمجة البكالوريا',
+                'منهج البكالوريا علوم الحاسب',
+                'خوارزميات البكالوريا',
+                'برمجة أولى بكالوريا',
+                'خوارزميات تانية بكالوريا',
+                'قواعد بيانات تالتة بكالوريا',
+                'امتحانات البكالوريا حاسب آلي',
+                'معلوماتية البكالوريا',
+                'ياسين صبري برمجة',
+                'موقع ياسين صبري',
+                'YASYNX Engineering Academy',
+                'حل امتحانات بكالوريا برمجة',
+                'مراجعة نهائية بكالوريا حاسب',
+                'تعلم البرمجة من الصفر للبكالوريا',
+                'شرح خوارزميات البكالوريا',
+                'SQL للبكالوريا',
+                'أمن تطبيقات الويب للبكالوريا',
+                'أولى بكالوريا',
+                'تانية بكالوريا',
+                'تالتة بكالوريا',
+                '1ère Bac',
+                '2ème Bac',
+                'Baccalauréat Computer Science'
+            ].join(', ')
+            : [
+                teacherName,
+                `مدرس ${subject}`,
+                subject,
+                grades,
+                SITE_NAME,
+                'منصة تعليمية',
+                'أونلاين',
+                subdomain,
+                tenantId,
+            ].filter(Boolean).join(', ');
 
         const ogImage = logoUrl
             ? logoUrl
@@ -73,14 +159,14 @@ export async function generateMetadata({
                 title,
                 description: fullDesc,
                 url: canonicalUrl,
-                siteName: SITE_NAME,
+                siteName: isYasynx ? 'YASYNX Engineering Academy' : SITE_NAME,
                 locale: 'ar_EG',
                 images: [
                     {
                         url: ogImage,
                         width: 1200,
                         height: 630,
-                        alt: `صفحة أ. ${teacherName} - مدرس ${subject}`,
+                        alt: isYasynx ? 'أكاديمية YASYNX - منهج البكالوريا وعلوم الحاسب' : `صفحة أ. ${teacherName} - مدرس ${subject}`,
                     },
                 ],
             },
@@ -111,6 +197,12 @@ export async function generateMetadata({
             },
         };
     } catch {
+        if (subdomain === 'yaseenlabs' || subdomain === 'yasynx') {
+            return {
+                title: `منهج البكالوريا وعلوم الحاسب | م. ياسين صبري (YASYNX) — تعلم البرمجة والخوارزميات`,
+                description: `المنصة الأولى لتعلم برمجة وعلوم حاسب البكالوريا (أولى، تانية، وتالتة بكالوريا) مع المهندس ياسين صبري. شرح متكامل للمنهج النظري والعملي، الخوارزميات، قواعد البيانات SQL، أمن الويب، وحل نماذج الامتحانات الوزارية للدرجة النهائية.`,
+            };
+        }
         return fallbackMetadata(subdomain);
     }
 }
@@ -125,6 +217,7 @@ function fallbackMetadata(subdomain: string): Metadata {
 
 // ─── JSON-LD Structured Data ───────────────────────────────────────────────────
 function buildJsonLd(tenant: any, subdomain: string): string {
+    const isYasynx = subdomain === 'yasynx' || subdomain === 'yaseenlabs';
     const teacherName  = tenant.name;
     const subject      = tenant.subject || 'مختلف المواد الدراسية';
     const grades       = tenant.grades || tenant.educationalStages || 'جميع المراحل';
@@ -140,7 +233,7 @@ function buildJsonLd(tenant: any, subdomain: string): string {
         provider: {
             '@type': 'EducationalOrganization',
             '@id': `${canonicalUrl}#org-${tenantId}`,
-            name: tenant.name,
+            name: isYasynx ? 'أكاديمية YASYNX الهندسية' : tenant.name,
         },
         educationalLevel: course.gradeLevel || grades,
         inLanguage: 'ar',
@@ -154,26 +247,62 @@ function buildJsonLd(tenant: any, subdomain: string): string {
         image: course.thumbnail || logoUrl || undefined,
     }));
 
+    const faqNode = isYasynx ? {
+        '@type': 'FAQPage',
+        '@id': `${canonicalUrl}#faq`,
+        mainEntity: [
+            {
+                '@type': 'Question',
+                name: 'كيف أبدأ دراسة منهج البكالوريا وعلوم الحاسب مع المهندس ياسين صبري؟',
+                acceptedAnswer: {
+                    '@type': 'Answer',
+                    text: 'يمكنك التسجيل في منصة YASYNX واختيار مستواك الدراسي (أولى بكالوريا، تانية بكالوريا، أو تالتة بكالوريا) للوصول المباشر للمحاضرات، مختبر الأكواد السحابي، ونماذج الامتحانات الوزارية المحلولة.'
+                }
+            },
+            {
+                '@type': 'Question',
+                name: 'ما هي المواد والمحاور المغطاة في منصة YASYNX للبكالوريا؟',
+                acceptedAnswer: {
+                    '@type': 'Answer',
+                    text: 'تغطي المنصة التفكير الخوارزمي، مخططات التدفق، هياكل البيانات والمصفوفات، الدوال والإجراءات، قواعد البيانات SQL، أمن تطبيقات الويب OWASP، وحل الامتحانات الوزارية الرسمية السابقة بالتفصيل.'
+                }
+            },
+            {
+                '@type': 'Question',
+                name: 'هل توفر منصة YASYNX محرر أكواد لتطبيق المسائل البرمجية عملياً؟',
+                acceptedAnswer: {
+                    '@type': 'Answer',
+                    text: 'نعم، المنصة تحتوي على مختبر الأكواد السحابي ومحرر تفاعلي عائم يمكن استخدامه أثناء مشاهدة المحاضرات مع دعم كامل للوحة المفاتيح لتعلم كتابة الأكواد بسلاسة.'
+                }
+            }
+        ]
+    } : null;
+
     const graph = {
         '@context': 'https://schema.org',
         '@graph': [
             {
                 '@type': 'WebSite',
                 '@id': `${canonicalUrl}#website`,
-                name: tenant.name,
+                name: isYasynx ? 'أكاديمية YASYNX لعلوم الحاسب ومنهج البكالوريا' : tenant.name,
                 url: canonicalUrl,
                 inLanguage: 'ar',
-                description: `منصة ${teacherName} التعليمية`,
+                description: isYasynx ? 'المنصة الأولى لتعلم برمجة وعلوم حاسب البكالوريا وهندسة البرمجيات مع المهندس ياسين صبري' : `منصة ${teacherName} التعليمية`,
+                potentialAction: {
+                    '@type': 'SearchAction',
+                    target: `${canonicalUrl}/#courses?search={search_term_string}`,
+                    'query-input': 'required name=search_term_string'
+                }
             },
             {
                 '@type': 'Person',
                 '@id': `${canonicalUrl}#teacher-${tenantId}`,
-                name: `أ. ${teacherName}`,
+                name: isYasynx ? 'المهندس ياسين صبري العوامي (Eng. Yasseen Sabry Elawamy)' : `أ. ${teacherName}`,
                 identifier: tenantId,
                 url: canonicalUrl,
-                jobTitle: `مدرس ${subject}`,
-                description: `مدرس ${subject} لـ ${grades} على منصة ${SITE_NAME}`,
-                knowsAbout: [subject, grades, 'التعليم الإلكتروني'],
+                jobTitle: isYasynx ? 'Lead Systems Architect & Computer Science Instructor' : `مدرس ${subject}`,
+                description: isYasynx ? 'مهندس برمجيات ونظم ومعلم علوم الحاسب والخوارزميات لطلاب البكالوريا' : `مدرس ${subject} لـ ${grades} على منصة ${SITE_NAME}`,
+                knowsAbout: ['منهج البكالوريا', 'علوم الحاسب', 'الخوارزميات', 'هياكل البيانات', 'قواعد البيانات SQL', 'أمن تطبيقات الويب', 'هندسة البرمجيات'],
                 ...(logoUrl && {
                     image: { '@type': 'ImageObject', url: logoUrl, name: `صورة أ. ${teacherName}` },
                 }),
@@ -193,11 +322,11 @@ function buildJsonLd(tenant: any, subdomain: string): string {
                 '@type': 'EducationalOrganization',
                 '@id': `${canonicalUrl}#org-${tenantId}`,
                 identifier: tenantId,
-                name: tenant.name,
+                name: isYasynx ? 'أكاديمية YASYNX الهندسية (YASYNX Engineering Academy)' : tenant.name,
                 url: canonicalUrl,
                 ...(logoUrl && { logo: logoUrl }),
-                description: `أكاديمية ${teacherName} لتدريس ${subject} لـ ${grades}`,
-                founder: { '@type': 'Person', name: `أ. ${teacherName}` },
+                description: isYasynx ? 'أكاديمية متخصصة في تدريس منهج البكالوريا لعلوم الحاسب والمعلوماتية وهندسة البرمجيات' : `أكاديمية ${teacherName} لتدريس ${subject} لـ ${grades}`,
+                founder: { '@type': 'Person', name: isYasynx ? 'المهندس ياسين صبري العوامي' : `أ. ${teacherName}` },
                 ...(tenant.mobileNumber && {
                     contactPoint: {
                         '@type': 'ContactPoint',
@@ -209,6 +338,7 @@ function buildJsonLd(tenant: any, subdomain: string): string {
                 inLanguage: 'ar',
             },
             ...courseNodes,
+            ...(faqNode ? [faqNode] : []),
         ],
     };
 
@@ -227,10 +357,16 @@ export default async function TenantPage({
     try {
         tenant = await fetchAPI(`/tenants/subdomain/${subdomain}`);
     } catch {
-        // null will trigger notFound correctly
+        // Fallback for custom configured pages if not in backend yet
     }
 
-    if (!tenant) notFound();
+    if (!tenant) {
+        if (subdomain === 'yaseenlabs' || subdomain === 'yasynx') {
+            tenant = DEFAULT_YASSIN_TENANT;
+        } else {
+            notFound();
+        }
+    }
 
     const jsonLd = buildJsonLd(tenant, subdomain);
 
@@ -243,7 +379,7 @@ export default async function TenantPage({
             />
             {subdomain === 'fatehimoosa' ? (
                 <FatehiMoosaLandingPage subdomain={subdomain} tenant={tenant} />
-            ) : subdomain === 'yaseenlabs' ? (
+            ) : (subdomain === 'yaseenlabs' || subdomain === 'yasynx') ? (
                 <YassinLabsLandingPage subdomain={subdomain} tenant={tenant} />
             ) : subdomain === 'dr-ayaatnabil' ? (
                 <DrAyaatNabilLandingPage subdomain={subdomain} tenant={tenant} />

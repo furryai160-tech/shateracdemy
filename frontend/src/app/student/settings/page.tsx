@@ -25,6 +25,22 @@ export default function StudentSettingsPage() {
     if (!user) return <div className="p-12 text-center text-teal-700 animate-pulse font-bold text-lg">جاري التحميل...</div>;
 
     const translateGrade = (grade: string) => {
+        const isYasynx = Boolean(
+            user?.tenantSubdomain === 'yasynx' ||
+            user?.tenant?.subdomain === 'yasynx' ||
+            (typeof window !== 'undefined' && (
+                window.location.hostname.includes('yasynx') ||
+                window.location.hostname.includes('yaseen') ||
+                localStorage.getItem('tenant_subdomain') === 'yasynx'
+            ))
+        );
+
+        if (isYasynx) {
+            if (grade === 'SECONDARY_1' || grade === 'BAC_1') return 'أولى بكالوريا';
+            if (grade === 'SECONDARY_2' || grade === 'BAC_2') return 'تانية بكالوريا';
+            if (grade === 'SECONDARY_3' || grade === 'BAC_3') return 'تالتة بكالوريا';
+        }
+
         const map: any = {
             'PRIMARY_1': 'الصف الأول الابتدائي',
             'PRIMARY_2': 'الصف الثاني الابتدائي',
@@ -37,7 +53,10 @@ export default function StudentSettingsPage() {
             'PREP_3': 'الصف الثالث الإعدادي',
             'SECONDARY_1': 'الصف الأول الثانوي',
             'SECONDARY_2': 'الصف الثاني الثانوي',
-            'SECONDARY_3': '3 ثانوي 2026'
+            'SECONDARY_3': 'الصف الثالث الثانوي (3 ثانوي 2026)',
+            'BAC_1': 'أولى بكالوريا',
+            'BAC_2': 'تانية بكالوريا',
+            'BAC_3': 'تالتة بكالوريا'
         };
         return map[grade] || grade || 'عام';
     };

@@ -11,6 +11,7 @@ import { fetchAPI, getFileUrl } from '../../../../lib/api';
 import { QuizPlayer } from '../../../../components/student/QuizPlayer';
 import { SecureVideoPlayer } from '../../../../components/student/SecureVideoPlayer';
 import { HomeworkSubmission } from '../../../../components/student/HomeworkSubmission';
+import FloatingCodeStudio from '../../../../components/FloatingCodeStudio';
 import Link from 'next/link';
 
 export default function CoursePlayerPage() {
@@ -638,6 +639,28 @@ export default function CoursePlayerPage() {
                     </div>
                 </div>
             </main>
+
+            {/* Draggable, Resizable Floating Code Studio (For YASYNX Programming Courses Only) */}
+            {Boolean(
+                course?.instructor?.toLowerCase().includes('yasseen') ||
+                course?.tenant?.subdomain === 'yasynx' ||
+                course?.tenantSubdomain === 'yasynx' ||
+                course?.category?.toLowerCase().includes('programming') ||
+                course?.category?.toLowerCase().includes('frontend') ||
+                course?.category?.toLowerCase().includes('backend') ||
+                course?.category?.toLowerCase().includes('systems') ||
+                course?.category?.toLowerCase().includes('security') ||
+                course?.category?.toLowerCase().includes('mobile') ||
+                course?.category?.toLowerCase().includes('baccalaureate') ||
+                course?.category?.toLowerCase().includes('البكالوريا') ||
+                (typeof window !== 'undefined' && (
+                    window.location.hostname.includes('yasynx') ||
+                    window.location.hostname.includes('yaseen') ||
+                    localStorage.getItem('tenant_subdomain') === 'yasynx'
+                ))
+            ) && (
+                <FloatingCodeStudio courseId={courseId} lessonId={activeLesson?.id} />
+            )}
         </div>
     );
 }
