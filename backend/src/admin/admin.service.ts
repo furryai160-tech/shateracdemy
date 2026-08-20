@@ -156,6 +156,46 @@ export class AdminService {
     }
 
     async createUser(data: any, currentUser?: any) {
+        if (!data) {
+            throw new BadRequestException('بيانات المستخدم غير موجودة');
+        }
+
+        const email = data.email ? String(data.email).trim().toLowerCase() : '';
+        if (!email) {
+            throw new BadRequestException('البريد الإلكتروني مطلوب');
+        }
+
+        const password = data.password ? String(data.password).trim() : '';
+        if (!password || password.length < 6) {
+            throw new BadRequestException('كلمة المرور مطلوبة ويجب ألا تقل عن 6 أحرف');
+        }
+
+        const name = data.name ? String(data.name).trim() : '';
+        if (!name) {
+            throw new BadRequestException('اسم المستخدم مطلوب');
+        }
+
+        const phone = data.phone ? String(data.phone).trim() : null;
+
+        // Check if user with this email already exists
+        const existingUser = await this.prisma.user.findUnique({
+            where: { email }
+        });
+
+        if (existingUser) {
+            throw new BadRequestException('البريد الإلكتروني مسجل بالفعل لمستخدم آخر');
+        }
+
+        // Check phone if provided
+        if (phone) {
+            const existingByPhone = await this.prisma.user.findFirst({
+                where: { phone }
+            });
+            if (existingByPhone) {
+                throw new BadRequestException('رقم الهاتف مسجل بالفعل لمستخدم آخر');
+            }
+        }
+
         // Enforce employee creation rules
         if (data.role === 'EMPLOYEE') {
             if (currentUser && currentUser.role !== 'SUPER_ADMIN') {
@@ -163,21 +203,42 @@ export class AdminService {
             }
         }
 
-        const hashedPassword = await bcrypt.hash(data.password, 10);
-        return this.prisma.user.create({
-            data: {
-                name: data.name,
-                email: data.email,
-                phone: data.phone,
-                role: data.role || 'STUDENT',
-                gradeLevel: data.gradeLevel,
-                password: hashedPassword,
-                tenantId: currentUser?.role === 'TEACHER' ? currentUser.tenantId : undefined
+        try {
+            const hashedPassword = await bcrypt.hash(password, 10);
+            return await this.prisma.user.create({
+                data: {
+                    name,
+                    email,
+                    phone,
+                    role: data.role || 'STUDENT',
+                    gradeLevel: data.gradeLevel || undefined,
+                    password: hashedPassword,
+                    tenantId: currentUser?.role === 'TEACHER' ? currentUser.tenantId : undefined
+                },
+                select: {
+                    id: true,
+                    name: true,
+                    email: true,
+                    phone: true,
+                    role: true,
+                    gradeLevel: true,
+                    tenantId: true,
+                    createdAt: true
+                }
+            });
+        } catch (error: any) {
+            console.error('Error in createUser:', error);
+            if (error?.code === 'P2002') {
+                throw new BadRequestException('البريد الإلكتروني أو رقم الهاتف مسجل بالفعل');
             }
-        });
+            throw new BadRequestException(error.message || 'فشل إنشاء المستخدم، يرجى التحقق من صحة البيانات');
+        }
     }
 
     async changeUserPassword(userId: string, newPassword: string, currentUser?: any) {
+        if (!newPassword || newPassword.trim().length < 6) {
+            throw new BadRequestException('كلمة المرور يجب أن تكون 6 أحرف على الأقل');
+        }
         const user = await this.prisma.user.findUnique({ where: { id: userId } });
         if (!user) {
             throw new BadRequestException('المستخدم غير موجود');
@@ -186,7 +247,7 @@ export class AdminService {
         if (currentUser?.role === 'TEACHER' && user.tenantId !== currentUser.tenantId) {
             throw new BadRequestException('غير مسموح لك بتغيير باسورد هذا المستخدم');
         }
-        const hashedPassword = await bcrypt.hash(newPassword, 10);
+        const hashedPassword = await bcrypt.hash(newPassword.trim(), 10);
         await this.prisma.user.update({
             where: { id: userId },
             data: { password: hashedPassword },
@@ -488,14 +549,31 @@ export class AdminService {
             throw new BadRequestException('لا يمكن حذف حساب المسؤول الرئيسي');
         }
 
-        // Delete related records first
-        await this.prisma.enrollment.deleteMany({ where: { userId } });
-        await this.prisma.quizResult.deleteMany({ where: { userId } });
-        await this.prisma.lessonProgress.deleteMany({ where: { userId } });
-        await this.prisma.walletTransaction.deleteMany({ where: { userId } });
+        try {
+            // Delete related records across all models in safe order
+            await this.prisma.enrollment.deleteMany({ where: { userId } }).catch(() => {});
+            await this.prisma.partEnrollment.deleteMany({ where: { userId } }).catch(() => {});
+            await this.prisma.quizResult.deleteMany({ where: { userId } }).catch(() => {});
+            await this.prisma.lessonProgress.deleteMany({ where: { userId } }).catch(() => {});
+            await this.prisma.walletTransaction.deleteMany({ where: { userId } }).catch(() => {});
+            await this.prisma.notePurchase.deleteMany({ where: { userId } }).catch(() => {});
+            await this.prisma.homeworkSubmission.deleteMany({ where: { userId } }).catch(() => {});
+            await this.prisma.appNotification.deleteMany({ where: { userId } }).catch(() => {});
+            await this.prisma.exemptionRequest.deleteMany({ where: { userId } }).catch(() => {});
+            await this.prisma.attendance.deleteMany({ where: { studentId: userId } }).catch(() => {});
+            await this.prisma.attendanceSession.deleteMany({ where: { teacherId: userId } }).catch(() => {});
+            await this.prisma.liveSession.deleteMany({ where: { teacherId: userId } }).catch(() => {});
+            await this.prisma.forumVote.deleteMany({ where: { userId } }).catch(() => {});
+            await this.prisma.forumComment.deleteMany({ where: { userId } }).catch(() => {});
+            await this.prisma.forumPost.deleteMany({ where: { userId } }).catch(() => {});
+            await this.prisma.blogPost.deleteMany({ where: { authorId: userId } }).catch(() => {});
 
-        await this.prisma.user.delete({ where: { id: userId } });
-        return { message: 'تم حذف المستخدم بنجاح' };
+            await this.prisma.user.delete({ where: { id: userId } });
+            return { message: 'تم حذف المستخدم بنجاح' };
+        } catch (error: any) {
+            console.error('Error in deleteUser:', error);
+            throw new BadRequestException('فشل حذف المستخدم، يرجى التأكد من عدم ارتباطه بعمليات نشطة');
+        }
     }
 
     async factoryReset() {

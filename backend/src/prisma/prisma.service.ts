@@ -14,8 +14,14 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
     async onModuleInit() {
         try {
             await this.$connect();
-        } catch (e) {
-            console.error('Prisma connection bypassed for local testing', e.message);
+            try {
+                // Ensure EMPLOYEE role value is present in PostgreSQL enum
+                await this.$executeRawUnsafe(`ALTER TYPE "Role" ADD VALUE IF NOT EXISTS 'EMPLOYEE'`);
+            } catch (enumErr) {
+                // Ignore if already present or not PostgreSQL
+            }
+        } catch (e: any) {
+            console.error('Prisma connection bypassed for local testing', e?.message);
         }
     }
 

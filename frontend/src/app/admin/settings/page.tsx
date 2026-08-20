@@ -52,15 +52,33 @@ export default function AdminSettingsPage() {
 
     const handleCreateEmployee = async (e: React.FormEvent) => {
         e.preventDefault();
+        const trimmedName = formData.name.trim();
+        const trimmedEmail = formData.email.trim().toLowerCase();
+        const trimmedPhone = formData.phone.trim();
+        const password = formData.password;
+
+        if (!trimmedName) {
+            alert('❌ يرجى إدخال اسم الموظف');
+            return;
+        }
+        if (!trimmedEmail) {
+            alert('❌ يرجى إدخال البريد الإلكتروني');
+            return;
+        }
+        if (!password || password.length < 6) {
+            alert('❌ كلمة المرور يجب ألا تقل عن 6 أحرف');
+            return;
+        }
+
         setIsSubmitting(true);
         try {
             await fetchAPI('/admin/users', {
                 method: 'POST',
                 body: JSON.stringify({
-                    name: formData.name,
-                    email: formData.email,
-                    phone: formData.phone,
-                    password: formData.password,
+                    name: trimmedName,
+                    email: trimmedEmail,
+                    phone: trimmedPhone || undefined,
+                    password: password,
                     role: 'EMPLOYEE'
                 })
             });
@@ -76,6 +94,7 @@ export default function AdminSettingsPage() {
             });
             loadTeam();
         } catch (error: any) {
+            console.error('Create employee error:', error);
             alert('❌ ' + (error.message || 'فشل إنشاء حساب الموظف'));
         } finally {
             setIsSubmitting(false);

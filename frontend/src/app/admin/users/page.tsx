@@ -91,20 +91,45 @@ export default function AdminUsersPage() {
 
     const handleCreateUser = async (e: React.FormEvent) => {
         e.preventDefault();
+        const trimmedName = formData.name.trim();
+        const trimmedEmail = formData.email.trim().toLowerCase();
+        const trimmedPhone = formData.phone.trim();
+        const password = formData.password;
+
+        if (!trimmedName) {
+            alert('❌ يرجى إدخال اسم المستخدم');
+            return;
+        }
+        if (!trimmedEmail) {
+            alert('❌ يرجى إدخال البريد الإلكتروني');
+            return;
+        }
+        if (!password || password.length < 6) {
+            alert('❌ كلمة المرور يجب ألا تقل عن 6 أحرف');
+            return;
+        }
+
         setSubmitting(true);
         try {
             await fetchAPI('/admin/users', {
                 method: 'POST',
-                body: JSON.stringify(formData)
+                body: JSON.stringify({
+                    name: trimmedName,
+                    email: trimmedEmail,
+                    password: password,
+                    phone: trimmedPhone || undefined,
+                    role: formData.role,
+                    gradeLevel: formData.gradeLevel
+                })
             });
             setShowModal(false);
             setFormData({ name: '', email: '', password: '', phone: '', role: 'STUDENT', gradeLevel: 'SECONDARY' });
             // Reload users
             const data = await fetchAPI('/admin/users');
             setUsers(data);
-            alert('تم إنشاء المستخدم بنجاح');
+            alert('✅ تم إنشاء المستخدم بنجاح');
         } catch (error: any) {
-            alert(error.message || 'فشل إنشاء المستخدم');
+            alert('❌ ' + (error.message || 'فشل إنشاء المستخدم'));
         } finally {
             setSubmitting(false);
         }
