@@ -115,6 +115,11 @@ export class AdminController {
         return this.adminService.createInstructor(body);
     }
 
+    @Post('send-sms')
+    sendSms(@Body() body: { phone: string; message: string }) {
+        return this.adminService.sendManualSms(body.phone, body.message);
+    }
+
     @Delete('factory-reset')
     factoryReset(@Req() req: any) {
         if (req.user.role !== 'SUPER_ADMIN') {

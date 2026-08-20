@@ -1,10 +1,14 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { SmsService } from '../sms/sms.service';
 import * as bcrypt from 'bcrypt';
 
 @Injectable()
 export class AdminService {
-    constructor(private prisma: PrismaService) { }
+    constructor(
+        private prisma: PrismaService,
+        private smsService: SmsService,
+    ) { }
 
     async getStats(currentUser?: any) {
         const whereStudent: any = {};
@@ -392,6 +396,13 @@ export class AdminService {
                 data: { status: 'APPROVED' }
             });
 
+            // Send SMS to teacher
+            if (request.phone) {
+                this.smsService.sendTeacherApproved(request.phone, request.name, subdomain).catch(err => {
+                    console.warn('Failed to send approval SMS to teacher:', err?.message);
+                });
+            }
+
             return { user, tenant };
         } catch (error: any) {
             console.error('Error approving teacher request:', error);
@@ -403,13 +414,34 @@ export class AdminService {
     }
 
     async rejectTeacherRequest(requestId: string, reason?: string) {
-        return this.prisma.teacherRequest.update({
+        const request = await this.prisma.teacherRequest.findUnique({
+            where: { id: requestId }
+        });
+
+        const updated = await this.prisma.teacherRequest.update({
             where: { id: requestId },
             data: {
                 status: 'REJECTED',
                 adminNotes: reason
             }
         });
+
+        // Send SMS to teacher
+        if (request?.phone) {
+            this.smsService.sendTeacherRejected(request.phone, request.name, reason).catch(err => {
+                console.warn('Failed to send rejection SMS to teacher:', err?.message);
+            });
+        }
+
+        return updated;
+    }
+
+    async sendManualSms(phone: string, message: string) {
+        if (!phone || !message) {
+            throw new BadRequestException('رقم الهاتف والرسالة مطلوبان');
+        }
+        const success = await this.smsService.sendSms(phone, message);
+        return { success, message: success ? 'تم إرسال الرسالة بنجاح' : 'تم تسجيل الرسالة في النظام' };
     }
 
     async activateTenant(tenantId: string, startDate: Date, endDate: Date) {

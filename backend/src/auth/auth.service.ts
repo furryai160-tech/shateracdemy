@@ -3,6 +3,7 @@ import { Injectable, UnauthorizedException, BadRequestException } from '@nestjs/
 import { UsersService } from '../users/users.service';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
+import { SmsService } from '../sms/sms.service';
 import * as bcrypt from 'bcrypt';
 
 @Injectable()
@@ -11,6 +12,7 @@ export class AuthService {
         private usersService: UsersService,
         private jwtService: JwtService,
         private prisma: PrismaService,
+        private smsService: SmsService,
     ) { }
 
     async validateUser(email: string, pass: string): Promise<any> {
@@ -150,7 +152,7 @@ export class AuthService {
         const hashedPassword = await bcrypt.hash(dto.password, 10);
 
         try {
-            return await this.prisma.teacherRequest.create({
+            const request = await this.prisma.teacherRequest.create({
                 data: {
                     name: dto.name,
                     email: dto.email,
@@ -163,6 +165,15 @@ export class AuthService {
                     serviceType: dto.serviceType
                 }
             });
+
+            // Send SMS to teacher
+            if (dto.phone) {
+                this.smsService.sendTeacherRegistrationReceived(dto.phone, dto.name).catch(err => {
+                    console.warn('Failed to send SMS to registered teacher:', err?.message);
+                });
+            }
+
+            return request;
         } catch (error) {
             console.error('Error creating teacher request:', error);
             throw new BadRequestException('Validation failed: ' + error.message);

@@ -32,10 +32,12 @@ import { AppNotificationsModule } from './app-notifications/app-notifications.mo
 import { ForumModule } from './forum/forum.module';
 import { BlogModule } from './blog/blog.module';
 import { ExemptionsModule } from './exemptions/exemptions.module';
+import { SmsModule } from './sms/sms.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
+    SmsModule,
     ServeStaticModule.forRoot({
       rootPath: join(__dirname, '..', 'uploads'),
       serveRoot: '/uploads',

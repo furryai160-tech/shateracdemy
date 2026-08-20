@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import {
     Users, BookOpen, DollarSign, TrendingUp,
-    Activity, Check, X, Calendar, Server, MoreHorizontal, Loader2, Search, Trash2
+    Activity, Check, X, Calendar, Server, MoreHorizontal, Loader2, Search, Trash2, Smartphone
 } from 'lucide-react';
 import { fetchAPI } from '../../lib/api';
 import { format } from 'date-fns';
@@ -62,6 +62,28 @@ export default function AdminDashboard() {
             loadData();
         } catch (error) {
             console.error(error);
+        }
+    };
+
+    const handleSendTeacherSms = async (req: any) => {
+        if (!req.phone) {
+            alert('❌ لا يوجد رقم هاتف مسجل لهذا الطلب');
+            return;
+        }
+        const message = prompt(`اكتب نص رسالة الـ SMS للمعلم "${req.name}" (${req.phone}):`);
+        if (!message || !message.trim()) return;
+
+        try {
+            const res = await fetchAPI('/admin/send-sms', {
+                method: 'POST',
+                body: JSON.stringify({
+                    phone: req.phone,
+                    message: message.trim()
+                })
+            });
+            alert('✅ ' + (res.message || 'تم إرسال رسالة الـ SMS للمعلم بنجاح'));
+        } catch (error: any) {
+            alert('❌ ' + (error.message || 'فشل إرسال رسالة الـ SMS'));
         }
     };
 
@@ -201,20 +223,29 @@ export default function AdminDashboard() {
                                             </span>
                                         </td>
                                         <td className="px-6 py-4 text-left">
-                                            {req.status === 'PENDING' && (
-                                                <div className="flex justify-end gap-2">
-                                                    <button
-                                                        onClick={() => handleApprove(req.id)}
-                                                        className="p-2 bg-green-50 text-green-600 rounded-lg hover:bg-green-100" title="قبول">
-                                                        <Check size={18} />
-                                                    </button>
-                                                    <button
-                                                        onClick={() => handleReject(req.id)}
-                                                        className="p-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100" title="رفض">
-                                                        <X size={18} />
-                                                    </button>
-                                                </div>
-                                            )}
+                                            <div className="flex justify-end gap-2">
+                                                <button
+                                                    onClick={() => handleSendTeacherSms(req)}
+                                                    className="p-2 bg-indigo-50 text-indigo-600 rounded-lg hover:bg-indigo-100"
+                                                    title="إرسال رسالة SMS للمعلم"
+                                                >
+                                                    <Smartphone size={18} />
+                                                </button>
+                                                {req.status === 'PENDING' && (
+                                                    <>
+                                                        <button
+                                                            onClick={() => handleApprove(req.id)}
+                                                            className="p-2 bg-green-50 text-green-600 rounded-lg hover:bg-green-100" title="قبول">
+                                                            <Check size={18} />
+                                                        </button>
+                                                        <button
+                                                            onClick={() => handleReject(req.id)}
+                                                            className="p-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100" title="رفض">
+                                                            <X size={18} />
+                                                        </button>
+                                                    </>
+                                                )}
+                                            </div>
                                         </td>
                                     </tr>
                                 ))}
