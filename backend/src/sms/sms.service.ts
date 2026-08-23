@@ -5,20 +5,28 @@ import axios from 'axios';
 export class SmsService {
   private readonly logger = new Logger(SmsService.name);
 
-  // SMS Misr Config
+  // TextBee Config (Android Gateway - Primary)
+  private readonly textBeeApiKey = process.env.TEXTBEE_API_KEY || '';
+  private readonly textBeeDeviceId = process.env.TEXTBEE_DEVICE_ID || '';
+
+  // SMS Misr Config (Fallback 1)
   private readonly smsMisrUsername = process.env.SMSMISR_USERNAME || 'furryai160@gmail.com';
   private readonly smsMisrPassword = process.env.SMSMISR_PASSWORD || '4843d25970f924a7587606a55973681196fe7e330d521832e9e315d1ffeb588e';
   private readonly smsMisrApiKey = process.env.SMSMISR_API_KEY || '7cb04e0f-2768-49a9-9bac-be9a7d1c820c';
   private readonly smsMisrSender = process.env.SMSMISR_SENDER || 'SMS Misr';
   private readonly smsMisrEnv = process.env.SMSMISR_ENVIRONMENT || '1'; // 1 = Live, 2 = Test
 
-  // Twilio Config (Fallback)
+  // Twilio Config (Fallback 2)
   private twilioClient: any = null;
   private twilioFrom: string = '';
 
   constructor() {
     this.initTwilio();
-    this.logger.log('✅ SmsService initialized with SMS Misr credentials');
+    if (this.textBeeApiKey) {
+      this.logger.log('✅ SmsService initialized with TextBee Android Gateway (Primary)');
+    } else {
+      this.logger.log('✅ SmsService initialized with SMS Misr credentials');
+    }
   }
 
   private initTwilio() {
@@ -52,21 +60,66 @@ export class SmsService {
 
     const cleanPhone = this.formatEgyptianPhone(to);
 
-    // 1. تجربة الإرسال عبر SMS Misr أولاً
+    // 1. تجربة الإرسال عبر TextBee (موبايل الأندرويد والشريحة المجانية) كخيار أساسي
+    if (this.textBeeApiKey) {
+      const success = await this.sendViaTextBee(cleanPhone, message);
+      if (success) return true;
+      this.logger.warn(`⚠️ TextBee gateway failed, attempting fallbacks for ${cleanPhone}...`);
+    }
+
+    // 2. تجربة الإرسال عبر SMS Misr كبديل أول
     if (this.smsMisrUsername && (this.smsMisrPassword || this.smsMisrApiKey)) {
       const success = await this.sendViaSmsMisr(cleanPhone, message);
       if (success) return true;
     }
 
-    // 2. تجربة Twilio كبديل (Fallback)
+    // 3. تجربة Twilio كبديل ثانٍ
     if (this.twilioClient && this.twilioFrom) {
       const success = await this.sendViaTwilio(cleanPhone, message);
       if (success) return true;
     }
 
-    // 3. وضع التطوير / السجل
+    // 4. وضع التطوير / السجل
     this.logger.log(`📱 [SMS LOG - DEV MODE] To: ${cleanPhone} | Message: ${message}`);
     return true;
+  }
+
+  /**
+   * إرسال عبر بوابة TextBee (موبايل الأندرويد)
+   */
+  private async sendViaTextBee(phone: string, message: string): Promise<boolean> {
+    try {
+      this.logger.log(`📱 Sending SMS via TextBee Android Gateway to: +${phone}`);
+
+      const url = 'https://api.textbee.dev/api/v1/gateway/send-sms';
+      const payload: any = {
+        recipients: [`+${phone}`],
+        message: message,
+      };
+
+      if (this.textBeeDeviceId) {
+        payload.deviceId = this.textBeeDeviceId;
+      }
+
+      const response = await axios.post(url, payload, {
+        headers: {
+          'x-api-key': this.textBeeApiKey,
+          'Content-Type': 'application/json',
+        },
+        timeout: 15000,
+      });
+
+      if (response.status >= 200 && response.status < 300) {
+        this.logger.log(`✅ SMS queued/sent successfully via TextBee to +${phone}`);
+        return true;
+      }
+
+      this.logger.warn(`⚠️ TextBee responded with status: ${response.status}`);
+      return false;
+    } catch (error: any) {
+      this.logger.error(`❌ TextBee error: ${error?.response?.data?.message || error?.response?.data || error?.message}`);
+      return false;
+    }
   }
 
   /**
