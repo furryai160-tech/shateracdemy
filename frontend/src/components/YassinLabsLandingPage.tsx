@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { fetchAPI } from '../lib/api';
+import { getStoredToken, getStoredUser, clearAuthSession, getDashboardUrlForUser } from '../lib/auth';
 import {
     ArrowRight, CheckCircle2, Star, Play, Code2, Database, Shield, Smartphone,
     Cpu, Sparkles, Layers, BookOpen, Users, Trophy, Compass, ArrowUpRight,
@@ -367,6 +368,23 @@ export default function YassinLabsLandingPage({ subdomain, tenant }: { subdomain
         }
     }, [tenant?.id, tenant?.courses]);
 
+    const [currentUser, setCurrentUser] = useState<any>(null);
+
+    useEffect(() => {
+        const syncAuth = () => {
+            const token = getStoredToken();
+            const user = getStoredUser();
+            if (token && user) {
+                setCurrentUser(user);
+            } else {
+                setCurrentUser(null);
+            }
+        };
+        syncAuth();
+        window.addEventListener('authChanged', syncAuth);
+        return () => window.removeEventListener('authChanged', syncAuth);
+    }, []);
+
     useEffect(() => {
         const saved = typeof window !== 'undefined' ? localStorage.getItem('yasynx_theme') as 'dark' | 'light' | null : null;
         if (saved) {
@@ -551,22 +569,44 @@ export default function YassinLabsLandingPage({ subdomain, tenant }: { subdomain
                             {isDark ? <Sun size={16} /> : <Moon size={16} />}
                         </button>
 
-                        <Link 
-                            href="/login" 
-                            className={`hidden sm:inline-flex text-sm font-semibold px-4 py-2 transition-colors ${
-                                isDark ? 'text-gray-200 hover:text-blue-400' : 'text-[#111111] hover:text-[#2563EB]'
-                            }`}
-                        >
-                            Log in
-                        </Link>
-                        
-                        <Link 
-                            href={`/register/student?subdomain=${activeSub}`}
-                            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#2563EB] text-white text-sm font-semibold hover:bg-blue-500 transition-all duration-200 shadow-sm hover:shadow-md hover:-translate-y-0.5"
-                        >
-                            <span>Get Started</span>
-                            <ArrowRight size={15} />
-                        </Link>
+                        {currentUser ? (
+                            <div className="flex items-center gap-3">
+                                <Link
+                                    href={getDashboardUrlForUser(currentUser)}
+                                    className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#2563EB] text-white text-sm font-semibold hover:bg-blue-500 transition-all duration-200 shadow-sm hover:shadow-md hover:-translate-y-0.5"
+                                >
+                                    <span>لوحة التحكم</span>
+                                    <ArrowRight size={15} />
+                                </Link>
+                                <button
+                                    onClick={() => clearAuthSession()}
+                                    className={`hidden sm:inline-flex text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors ${
+                                        isDark ? 'text-red-400 border-red-500/20 hover:bg-red-500/10' : 'text-red-600 border-red-200 hover:bg-red-50'
+                                    }`}
+                                >
+                                    خروج
+                                </button>
+                            </div>
+                        ) : (
+                            <>
+                                <Link 
+                                    href="/login" 
+                                    className={`hidden sm:inline-flex text-sm font-semibold px-4 py-2 transition-colors ${
+                                        isDark ? 'text-gray-200 hover:text-blue-400' : 'text-[#111111] hover:text-[#2563EB]'
+                                    }`}
+                                >
+                                    Log in
+                                </Link>
+                                
+                                <Link 
+                                    href={`/register/student?subdomain=${activeSub}`}
+                                    className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#2563EB] text-white text-sm font-semibold hover:bg-blue-500 transition-all duration-200 shadow-sm hover:shadow-md hover:-translate-y-0.5"
+                                >
+                                    <span>Get Started</span>
+                                    <ArrowRight size={15} />
+                                </Link>
+                            </>
+                        )}
 
                         {/* Mobile Menu Button */}
                         <button 
@@ -614,8 +654,17 @@ export default function YassinLabsLandingPage({ subdomain, tenant }: { subdomain
                                             <span>{isDark ? 'Light Mode' : 'Dark Mode'}</span>
                                         </button>
                                     </div>
-                                    <Link href="/login" onClick={() => setMobileMenuOpen(false)} className="text-sm font-semibold text-center py-2.5 rounded-lg border border-current/20">Log in</Link>
-                                    <Link href={`/register/student?subdomain=${activeSub}`} onClick={() => setMobileMenuOpen(false)} className="text-sm font-semibold text-center py-2.5 rounded-lg bg-[#2563EB] text-white">Join Academy</Link>
+                                    {currentUser ? (
+                                        <>
+                                            <Link href={getDashboardUrlForUser(currentUser)} onClick={() => setMobileMenuOpen(false)} className="text-sm font-semibold text-center py-2.5 rounded-lg bg-[#2563EB] text-white">لوحة التحكم</Link>
+                                            <button onClick={() => { clearAuthSession(); setMobileMenuOpen(false); }} className="text-sm font-semibold text-center py-2.5 rounded-lg border border-red-500/20 text-red-500">تسجيل الخروج</button>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Link href="/login" onClick={() => setMobileMenuOpen(false)} className="text-sm font-semibold text-center py-2.5 rounded-lg border border-current/20">Log in</Link>
+                                            <Link href={`/register/student?subdomain=${activeSub}`} onClick={() => setMobileMenuOpen(false)} className="text-sm font-semibold text-center py-2.5 rounded-lg bg-[#2563EB] text-white">Join Academy</Link>
+                                        </>
+                                    )}
                                 </div>
                             </div>
                         </motion.div>

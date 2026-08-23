@@ -31,6 +31,7 @@ import {
 import { usePathname } from 'next/navigation';
 import { useState, useEffect, useRef } from 'react';
 import { fetchAPI } from '../../lib/api';
+import { getStoredToken, getStoredUser, clearAuthSession } from '../../lib/auth';
 import FloatingCodeStudio from '../../components/FloatingCodeStudio';
 
 export default function StudentDashboardLayout({ children }: { children: React.ReactNode }) {
@@ -38,6 +39,7 @@ export default function StudentDashboardLayout({ children }: { children: React.R
     const router = useRouter();
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [user, setUser] = useState<any>(null);
+    const [authChecked, setAuthChecked] = useState(false);
     const [avatar, setAvatar] = useState<string | null>(null);
     const [realNotifications, setRealNotifications] = useState<any[]>([]);
     
@@ -65,18 +67,31 @@ export default function StudentDashboardLayout({ children }: { children: React.R
     }, []);
 
     useEffect(() => {
-        const userStr = localStorage.getItem('user');
-        if (userStr) {
-            setUser(JSON.parse(userStr));
-            fetchAPI('/wallet/transactions').then(txs => {
-                if (Array.isArray(txs)) {
-                    setRealNotifications(txs.sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
-                }
-            }).catch(err => console.error("Could not fetch notifications", err));
+        const token = getStoredToken();
+        const storedUser = getStoredUser();
+
+        if (!token || !storedUser) {
+            router.replace(`/login?redirect=${encodeURIComponent(pathname)}`);
+            return;
         }
 
+        // If a teacher accidentally navigates to /student/dashboard, send them to /dashboard
+        if (storedUser.role === 'TEACHER') {
+            router.replace('/dashboard');
+            return;
+        }
+
+        setUser(storedUser);
+        setAuthChecked(true);
+
+        fetchAPI('/wallet/transactions').then(txs => {
+            if (Array.isArray(txs)) {
+                setRealNotifications(txs.sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
+            }
+        }).catch(err => console.error("Could not fetch notifications", err));
+
         const loadAvatar = () => {
-            const savedAvatar = localStorage.getItem('user_avatar');
+            const savedAvatar = typeof window !== 'undefined' ? localStorage.getItem('user_avatar') : null;
             if (savedAvatar) setAvatar(savedAvatar);
         };
         
@@ -84,14 +99,12 @@ export default function StudentDashboardLayout({ children }: { children: React.R
 
         window.addEventListener('avatarChanged', loadAvatar);
         return () => window.removeEventListener('avatarChanged', loadAvatar);
-    }, []);
+    }, [pathname, router]);
 
     const isActive = (path: string) => pathname === path;
 
     const handleLogout = () => {
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
-        localStorage.removeItem('user_avatar');
+        clearAuthSession();
         router.push('/login');
     };
 
@@ -139,6 +152,24 @@ export default function StudentDashboardLayout({ children }: { children: React.R
         { name: 'روابطنا الرسمية', href: '/student/links', icon: LinkIcon },
         { name: 'المساعدة', href: '/student/help', icon: HelpIcon },
     ];
+
+    if (!authChecked || !user) {
+        return (
+            <div className="flex h-screen items-center justify-center bg-slate-900" dir="rtl">
+                <div className="flex flex-col items-center gap-4">
+                    <div className="w-14 h-14 bg-teal-500/20 rounded-2xl flex items-center justify-center border border-teal-500/30 animate-pulse">
+                        <span className="text-2xl">🎓</span>
+                    </div>
+                    <p className="text-slate-400 text-sm font-medium">جاري فتح لوحة الطالب...</p>
+                    <div className="flex gap-1">
+                        <span className="w-2 h-2 bg-teal-500 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+                        <span className="w-2 h-2 bg-teal-500 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+                        <span className="w-2 h-2 bg-teal-500 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                    </div>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="flex h-screen bg-slate-50 font-sans text-slate-800" dir="rtl">
@@ -302,7 +333,7 @@ export default function StudentDashboardLayout({ children }: { children: React.R
                                 </div>
                             )}
                         </div>
-                        <div className="flex items-center gap-3 cursor-pointer bg-slate-50 hover:bg-slate-100 pr-3 pl-1 py-1 rounded-full transition-colors border border-slate-100">
+                        <Link href="/student/settings" title="إعدادات الحساب" className="flex items-center gap-3 bg-slate-50 hover:bg-slate-100 pr-3 pl-1 py-1 rounded-full transition-colors border border-slate-100">
                             {user?.name && <span className="font-bold text-sm text-slate-700 hidden md:block">{user.name.split(' ')[0]}</span>}
                             <div className="w-8 h-8 rounded-full bg-teal-100 flex items-center justify-center overflow-hidden border border-teal-200 shadow-sm">
                                 {avatar ? (
@@ -313,7 +344,7 @@ export default function StudentDashboardLayout({ children }: { children: React.R
                                     <User size={16} className="text-teal-600" />
                                 )}
                             </div>
-                        </div>
+                        </Link>
 
                         {/* Logout Button in Header */}
                         <button

@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 
 import { motion, AnimatePresence } from 'framer-motion';
+import { getStoredToken, getStoredUser, clearAuthSession } from '../../lib/auth';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
     const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -20,28 +21,34 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     const [currentUser, setCurrentUser] = useState<any>(null);
 
     useEffect(() => {
-        const token = localStorage.getItem('token');
-        const userRaw = localStorage.getItem('user');
+        const token = getStoredToken();
+        const storedUser = getStoredUser();
 
-        if (!token || !userRaw) {
-            router.replace('/login');
+        if (!token || !storedUser) {
+            router.replace(`/login?redirect=${encodeURIComponent(pathname)}`);
             return;
         }
 
         try {
-            const user = JSON.parse(userRaw);
-            if (user?.role !== 'SUPER_ADMIN' && user?.role !== 'EMPLOYEE') {
+            if (storedUser.role !== 'SUPER_ADMIN' && storedUser.role !== 'EMPLOYEE') {
+                if (storedUser.role === 'STUDENT') {
+                    router.replace('/student/dashboard');
+                    return;
+                } else if (storedUser.role === 'TEACHER') {
+                    router.replace('/dashboard');
+                    return;
+                }
                 router.replace('/login');
                 return;
             }
-            setCurrentUser(user);
+            setCurrentUser(storedUser);
             setAuthorized(true);
         } catch {
             router.replace('/login');
         } finally {
             setAuthChecked(true);
         }
-    }, [router]);
+    }, [pathname, router]);
 
     // ── Loading screen while checking auth ──
     if (!authChecked || !authorized) {
@@ -123,8 +130,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                         <div className="p-5 border-t border-slate-800 shrink-0 bg-slate-900/50">
                             <button
                                 onClick={() => {
-                                    localStorage.removeItem('token');
-                                    localStorage.removeItem('user');
+                                    clearAuthSession();
                                     window.location.href = '/login';
                                 }}
                                 className="flex items-center gap-3 px-4 py-3.5 w-full rounded-[1.25rem] text-slate-400 hover:bg-red-500/10 hover:text-red-400 transition-colors mb-4 font-bold group">
@@ -154,7 +160,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                         {sidebarOpen ? <X size={22} /> : <Menu size={22} />}
                     </button>
 
-                    <div className="flex items-center gap-4">
+                    <Link href="/admin/settings" title="إعدادات المنصة والحساب" className="flex items-center gap-4 hover:opacity-80 transition-opacity">
                         <div className="text-right hidden md:block">
                             <p className="text-sm font-bold text-slate-800">{currentUser?.name || 'المدير العام'}</p>
                             <p className="text-xs font-medium text-slate-500 mt-0.5">
@@ -164,7 +170,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                         <div className="w-11 h-11 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold text-lg border-2 border-indigo-200 shadow-inner">
                             {currentUser?.name?.[0] || 'A'}
                         </div>
-                    </div>
+                    </Link>
                 </header>
 
                 <div className="flex-1 overflow-y-auto">

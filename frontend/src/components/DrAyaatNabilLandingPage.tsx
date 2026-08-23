@@ -12,6 +12,7 @@ import {
     User, Lightbulb, Play, BookOpenCheck
 } from 'lucide-react';
 import { fetchAPI } from '../lib/api';
+import { getStoredToken, getStoredUser, clearAuthSession, getDashboardUrlForUser } from '../lib/auth';
 
 interface Course {
     id: string | number;
@@ -173,12 +174,29 @@ export default function DrAyaatNabilLandingPage({ tenant, subdomain }: { tenant:
     const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(null);
 
     const activeWord = WORDS_OF_THE_DAY[wordIdx];
+    const [currentUser, setCurrentUser] = useState<any>(null);
 
     useEffect(() => {
-        setIsLoggedIn(!!localStorage.getItem('token'));
+        const syncAuth = () => {
+            const token = getStoredToken();
+            const user = getStoredUser();
+            if (token && user) {
+                setCurrentUser(user);
+                setIsLoggedIn(true);
+            } else {
+                setCurrentUser(null);
+                setIsLoggedIn(false);
+            }
+        };
+        syncAuth();
+        window.addEventListener('authChanged', syncAuth);
+
         const handleScroll = () => setScrolled(window.scrollY > 50);
         window.addEventListener('scroll', handleScroll);
-        return () => window.removeEventListener('scroll', handleScroll);
+        return () => {
+            window.removeEventListener('authChanged', syncAuth);
+            window.removeEventListener('scroll', handleScroll);
+        };
     }, []);
 
     useEffect(() => {
@@ -336,14 +354,28 @@ export default function DrAyaatNabilLandingPage({ tenant, subdomain }: { tenant:
                         </div>
                     </div>
 
-                    <div className="flex gap-4">
-                        <Link href="/login" className="px-5 py-2 text-slate-300 hover:text-white font-bold transition-colors flex items-center text-sm sm:text-base">
-                            دخول الطلاب
-                        </Link>
-                        <Link href={`/register/student?subdomain=${subdomain}`} className="relative group overflow-hidden rounded-xl px-5 py-2 bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-bold shadow-[0_0_20px_rgba(99,102,241,0.2)] hover:shadow-[0_0_30px_rgba(99,102,241,0.4)] hover:scale-105 transition-all text-sm sm:text-base">
-                            <span className="relative z-10 flex items-center gap-1">ابدأ رحلتك <ChevronLeft size={16} /></span>
-                            <div className="absolute inset-0 bg-white/20 transform -translate-x-full group-hover:translate-x-0 transition-transform duration-300"></div>
-                        </Link>
+                    <div className="flex gap-4 items-center">
+                        {currentUser ? (
+                            <>
+                                <Link href={getDashboardUrlForUser(currentUser)} className="relative group overflow-hidden rounded-xl px-5 py-2 bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-bold shadow-[0_0_20px_rgba(99,102,241,0.2)] hover:shadow-[0_0_30px_rgba(99,102,241,0.4)] hover:scale-105 transition-all text-sm sm:text-base flex items-center gap-1.5">
+                                    <span>لوحة التحكم</span>
+                                    <ChevronLeft size={16} />
+                                </Link>
+                                <button onClick={() => clearAuthSession()} className="px-3 py-1.5 text-xs text-indigo-300 hover:text-red-400 font-bold transition-colors">
+                                    تسجيل الخروج
+                                </button>
+                            </>
+                        ) : (
+                            <>
+                                <Link href="/login" className="px-5 py-2 text-slate-300 hover:text-white font-bold transition-colors flex items-center text-sm sm:text-base">
+                                    دخول الطلاب
+                                </Link>
+                                <Link href={`/register/student?subdomain=${subdomain}`} className="relative group overflow-hidden rounded-xl px-5 py-2 bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-bold shadow-[0_0_20px_rgba(99,102,241,0.2)] hover:shadow-[0_0_30px_rgba(99,102,241,0.4)] hover:scale-105 transition-all text-sm sm:text-base">
+                                    <span className="relative z-10 flex items-center gap-1">ابدأ رحلتك <ChevronLeft size={16} /></span>
+                                    <div className="absolute inset-0 bg-white/20 transform -translate-x-full group-hover:translate-x-0 transition-transform duration-300"></div>
+                                </Link>
+                            </>
+                        )}
                     </div>
                 </div>
             </nav>

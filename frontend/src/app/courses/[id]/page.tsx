@@ -9,6 +9,7 @@ import {
     ShieldCheck, Zap, ChevronLeft, Star
 } from 'lucide-react';
 import { fetchAPI } from '../../../lib/api';
+import { getStoredToken } from '../../../lib/auth';
 import Link from 'next/link';
 
 export default function PublicCoursePage() {
@@ -24,6 +25,7 @@ export default function PublicCoursePage() {
     const [selectedPart, setSelectedPart] = useState<any>(null);
     const [walletBalance, setWalletBalance] = useState<number>(0);
     const [isLoggedIn, setIsLoggedIn] = useState(false);
+    const [isProcessing, setIsProcessing] = useState(false);
 
     // Modal state
     const [showModal, setShowModal] = useState(false);
@@ -36,7 +38,7 @@ export default function PublicCoursePage() {
                 const data = await fetchAPI(`/courses/${courseId}`);
                 setCourse(data);
 
-                const token = localStorage.getItem('token');
+                const token = getStoredToken();
                 setIsLoggedIn(!!token);
 
                 if (token) {

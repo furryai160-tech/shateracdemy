@@ -23,6 +23,7 @@ import {
     Check
 } from 'lucide-react';
 import { fetchAPI, getApiUrl } from '../../../../lib/api';
+import { getStoredToken } from '../../../../lib/auth';
 import { AudioPlayer, AudioRecorder } from '../../../../components/community/AudioRecorderPlayer';
 import MiniWhiteboard from '../../../../components/community/MiniWhiteboard';
 import AiHintBox from '../../../../components/community/AiHintBox';
@@ -134,7 +135,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
             const formData = new FormData();
             formData.append('file', files[0]);
 
-            const token = localStorage.getItem('token');
+            const token = getStoredToken();
             const baseUrl = getApiUrl();
 
             const res = await fetch(`${baseUrl}/uploads`, {

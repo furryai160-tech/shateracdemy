@@ -26,6 +26,7 @@ import {
     X
 } from 'lucide-react';
 import { fetchAPI } from '@/lib/api';
+import { getStoredToken, getStoredUser, clearAuthSession, getDashboardUrlForUser } from '@/lib/auth';
 
 export default function MainLandingPage() {
     const [plans, setPlans] = useState<any[]>([]);
@@ -45,11 +46,19 @@ export default function MainLandingPage() {
         fetchAPI('/tenants/public/teachers').then(data => setTeachers(data)).catch(console.error);
         fetchAPI('/programming-instructors/public').then(data => setProgInstructors(data)).catch(() => setProgInstructors([]));
 
-        // Load logged-in user from localStorage
-        try {
-            const raw = localStorage.getItem('user');
-            if (raw) setCurrentUser(JSON.parse(raw));
-        } catch {}
+        const syncAuth = () => {
+            const token = getStoredToken();
+            const user = getStoredUser();
+            if (token && user) {
+                setCurrentUser(user);
+            } else {
+                setCurrentUser(null);
+            }
+        };
+
+        syncAuth();
+        window.addEventListener('authChanged', syncAuth);
+        return () => window.removeEventListener('authChanged', syncAuth);
     }, []);
 
     // Close user menu on outside click
@@ -64,8 +73,7 @@ export default function MainLandingPage() {
     }, []);
 
     const handleLogout = () => {
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
+        clearAuthSession();
         setCurrentUser(null);
         setShowUserMenu(false);
     };
@@ -157,7 +165,7 @@ export default function MainLandingPage() {
                                             <p className="text-slate-400 text-xs truncate mt-0.5">{currentUser.email}</p>
                                         </div>
                                         <Link
-                                            href={currentUser.role === 'STUDENT' ? '/student/dashboard' : '/dashboard'}
+                                            href={getDashboardUrlForUser(currentUser)}
                                             onClick={() => setShowUserMenu(false)}
                                             className="flex items-center gap-2.5 px-4 py-3 text-slate-300 hover:text-white hover:bg-white/5 text-sm transition-colors"
                                         >
@@ -193,7 +201,7 @@ export default function MainLandingPage() {
                     {/* Mobile Menu Button */}
                     <div className="md:hidden flex items-center gap-3">
                         {currentUser ? (
-                            <Link href={currentUser.role === 'STUDENT' ? '/student/dashboard' : '/dashboard'} className="text-xs font-bold px-3 py-1.5 rounded-lg bg-orange-500/10 text-orange-400 border border-orange-500/20">
+                            <Link href={getDashboardUrlForUser(currentUser)} className="text-xs font-bold px-3 py-1.5 rounded-lg bg-orange-500/10 text-orange-400 border border-orange-500/20">
                                 لوحة التحكم
                             </Link>
                         ) : (

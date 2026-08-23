@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { NotificationsDropdown } from '../../components/dashboard/NotificationsDropdown';
+import { getStoredToken, getStoredUser, clearAuthSession } from '../../lib/auth';
 
 export default function DashboardLayout({
     children,
@@ -44,21 +45,27 @@ export default function DashboardLayout({
     const [authorized, setAuthorized] = useState(false);
 
     useEffect(() => {
-        const token = localStorage.getItem('token');
-        const userRaw = localStorage.getItem('user');
+        const token = getStoredToken();
+        const storedUser = getStoredUser();
 
-        if (!token || !userRaw) {
-            router.replace('/login');
+        if (!token || !storedUser) {
+            router.replace(`/login?redirect=${encodeURIComponent(pathname)}`);
             return;
         }
 
         try {
-            const parsed = JSON.parse(userRaw);
-            if (parsed?.role !== 'TEACHER') {
+            if (storedUser.role !== 'TEACHER' && storedUser.role !== 'SUPER_ADMIN') {
+                if (storedUser.role === 'STUDENT') {
+                    router.replace('/student/dashboard');
+                    return;
+                } else if (storedUser.role === 'SUPER_ADMIN' || storedUser.role === 'EMPLOYEE') {
+                    router.replace('/admin');
+                    return;
+                }
                 router.replace('/login');
                 return;
             }
-            setUser(parsed);
+            setUser(storedUser);
             setAuthorized(true);
         } catch {
             router.replace('/login');
@@ -70,7 +77,7 @@ export default function DashboardLayout({
         if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
             setDarkMode(true);
         }
-    }, [router]);
+    }, [pathname, router]);
 
     useEffect(() => {
         if (darkMode) {
@@ -169,8 +176,7 @@ export default function DashboardLayout({
                         <div className="p-4 border-t border-slate-100 dark:border-slate-800">
                             <button
                                 onClick={() => {
-                                    localStorage.removeItem('token');
-                                    localStorage.removeItem('user');
+                                    clearAuthSession();
                                     window.location.href = '/login';
                                 }}
                                 className="flex items-center gap-3 px-4 py-3 w-full rounded-xl text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors font-medium mb-4"

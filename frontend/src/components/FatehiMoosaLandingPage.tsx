@@ -10,6 +10,7 @@ import {
     Volume2, Compass, RefreshCw
 } from 'lucide-react';
 import { fetchAPI } from '../lib/api';
+import { getStoredToken, getStoredUser, clearAuthSession, getDashboardUrlForUser } from '../lib/auth';
 
 interface Course {
     id: string | number;
@@ -112,10 +113,19 @@ export default function FatehiMoosaLandingPage({ tenant, subdomain }: { tenant: 
     const activeAudioRef = useRef<HTMLAudioElement | null>(null);
 
     const currentQuote = DAILY_QUOTES[quoteIndex] || DAILY_QUOTES[0];
+    const [currentUser, setCurrentUser] = useState<any>(null);
 
-
-
-
+    useEffect(() => {
+        const syncAuth = () => {
+            const token = getStoredToken();
+            const user = getStoredUser();
+            if (token && user) setCurrentUser(user);
+            else setCurrentUser(null);
+        };
+        syncAuth();
+        window.addEventListener('authChanged', syncAuth);
+        return () => window.removeEventListener('authChanged', syncAuth);
+    }, []);
 
     useEffect(() => {
         const handleScroll = () => setScrolled(window.scrollY > 50);
@@ -289,14 +299,28 @@ export default function FatehiMoosaLandingPage({ tenant, subdomain }: { tenant: 
                             <p className="text-xs text-amber-400/80 font-medium tracking-wider">خبير العلوم الشرعية بالأزهر الشريف</p>
                         </div>
                     </div>
-                    <div className="flex gap-4">
-                        <Link href="/login" className="px-5 py-2 text-slate-300 hover:text-white font-bold transition-colors flex items-center text-sm sm:text-base">
-                            تسجيل الدخول
-                        </Link>
-                        <Link href={`/register/student?subdomain=${subdomain}`} className="relative group overflow-hidden rounded-xl px-5 py-2 sm:px-6 sm:py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 text-[#031410] font-black shadow-[0_0_20px_rgba(245,158,11,0.2)] hover:shadow-[0_0_30px_rgba(245,158,11,0.5)] hover:scale-105 transition-all text-sm sm:text-base">
-                            <span className="relative z-10 flex items-center gap-2">ابدأ الآن <ChevronLeft size={16} /></span>
-                            <div className="absolute inset-0 bg-white/20 transform -translate-x-full group-hover:translate-x-0 transition-transform duration-300 ease-in-out"></div>
-                        </Link>
+                    <div className="flex gap-4 items-center">
+                        {currentUser ? (
+                            <>
+                                <Link href={getDashboardUrlForUser(currentUser)} className="relative group overflow-hidden rounded-xl px-5 py-2 sm:px-6 sm:py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 text-[#031410] font-black shadow-[0_0_20px_rgba(245,158,11,0.2)] hover:shadow-[0_0_30px_rgba(245,158,11,0.5)] hover:scale-105 transition-all text-sm sm:text-base flex items-center gap-2">
+                                    <span>لوحة التحكم</span>
+                                    <ChevronLeft size={16} />
+                                </Link>
+                                <button onClick={() => clearAuthSession()} className="px-3 py-1.5 text-xs text-amber-300 hover:text-red-400 font-bold transition-colors">
+                                    تسجيل الخروج
+                                </button>
+                            </>
+                        ) : (
+                            <>
+                                <Link href="/login" className="px-5 py-2 text-slate-300 hover:text-white font-bold transition-colors flex items-center text-sm sm:text-base">
+                                    تسجيل الدخول
+                                </Link>
+                                <Link href={`/register/student?subdomain=${subdomain}`} className="relative group overflow-hidden rounded-xl px-5 py-2 sm:px-6 sm:py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 text-[#031410] font-black shadow-[0_0_20px_rgba(245,158,11,0.2)] hover:shadow-[0_0_30px_rgba(245,158,11,0.5)] hover:scale-105 transition-all text-sm sm:text-base">
+                                    <span className="relative z-10 flex items-center gap-2">ابدأ الآن <ChevronLeft size={16} /></span>
+                                    <div className="absolute inset-0 bg-white/20 transform -translate-x-full group-hover:translate-x-0 transition-transform duration-300 ease-in-out"></div>
+                                </Link>
+                            </>
+                        )}
                     </div>
                 </div>
             </nav>

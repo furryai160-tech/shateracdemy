@@ -22,6 +22,7 @@ import {
     Trash2
 } from 'lucide-react';
 import { fetchAPI, getFileUrl, getApiUrl } from '../../../lib/api';
+import { getStoredToken } from '../../../lib/auth';
 
 export default function StudentExemptionPage() {
     const [requestType, setRequestType] = useState<'FULL_EXEMPTION' | 'DISCOUNT'>('FULL_EXEMPTION');
@@ -87,7 +88,7 @@ export default function StudentExemptionPage() {
 
         try {
             const baseUrl = getApiUrl();
-            const token = localStorage.getItem('token');
+            const token = getStoredToken();
             const res = await fetch(`${baseUrl}/uploads`, {
                 method: 'POST',
                 headers: token ? { Authorization: `Bearer ${token}` } : {},

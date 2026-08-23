@@ -1,3 +1,5 @@
+import { getStoredToken } from './auth';
+
 export function getApiUrl(): string {
     if (typeof window !== 'undefined') {
         const hostname = window.location.hostname;
@@ -29,7 +31,7 @@ export async function fetchAPI(endpoint: string, options: RequestInit = {}) {
         ...options.headers,
     };
 
-    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    const token = typeof window !== 'undefined' ? getStoredToken() : null;
     if (token) {
         (headers as any)['Authorization'] = `Bearer ${token}`;
     }

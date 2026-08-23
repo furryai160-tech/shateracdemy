@@ -8,6 +8,7 @@ import {
     BookOpen, MessageSquare, Award, Loader2, ArrowRight, FileText
 } from 'lucide-react';
 import { fetchAPI, getFileUrl } from '../../../../lib/api';
+import { getStoredToken } from '../../../../lib/auth';
 import { QuizPlayer } from '../../../../components/student/QuizPlayer';
 import { SecureVideoPlayer } from '../../../../components/student/SecureVideoPlayer';
 import { HomeworkSubmission } from '../../../../components/student/HomeworkSubmission';
@@ -34,7 +35,7 @@ export default function CoursePlayerPage() {
         async function loadCourseAndEnrollment() {
             try {
                 // Check login first
-                const token = localStorage.getItem('token');
+                const token = getStoredToken();
                 if (!token) {
                     router.replace(`/login?redirect=/learn/course/${courseId}`);
                     return;

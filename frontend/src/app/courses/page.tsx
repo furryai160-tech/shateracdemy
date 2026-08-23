@@ -3,25 +3,32 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { Search, Filter, BookOpen, Clock, User, Loader2 } from 'lucide-react';
+import { Search, Filter, BookOpen, Clock, User, Loader2, LayoutDashboard } from 'lucide-react';
 import { fetchAPI } from '../../lib/api';
+import { getStoredToken, getStoredUser, clearAuthSession, getDashboardUrlForUser } from '../../lib/auth';
 
 export default function CourseCatalog() {
     const [courses, setCourses] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+    const [currentUser, setCurrentUser] = useState<any>(null);
+
+    useEffect(() => {
+        const syncAuth = () => {
+            const token = getStoredToken();
+            const user = getStoredUser();
+            if (token && user) setCurrentUser(user);
+            else setCurrentUser(null);
+        };
+        syncAuth();
+        window.addEventListener('authChanged', syncAuth);
+        return () => window.removeEventListener('authChanged', syncAuth);
+    }, []);
 
     useEffect(() => {
         async function loadCourses() {
             try {
-                // In a real app, this should be a public endpoint /public/courses that doesn't need auth
-                // For MVP, we'll use the existing /courses endpoint (protected) or update it to be public for GET
-                // Let's assume we update the backend controller or use a try/catch if unauthorized.
-                // Or better: Let's create a public endpoint logic assumption.
-                // Currently, `CoursesController` has `@UseGuards(AuthGuard('jwt'))`.
-                // Students should be able to browse without logging in? usually yes.
-                // We'll address backend auth in a moment. For now let's build the page.
                 const data = await fetchAPI('/courses');
                 setCourses(data);
             } catch (error) {
@@ -50,8 +57,20 @@ export default function CourseCatalog() {
                         <span className="font-bold text-lg dark:text-white">El Shate' Academy</span>
                     </Link>
                     <div className="flex items-center gap-4">
-                        <Link href="/login" className="text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-blue-600">Log In</Link>
-                        <Link href="/register" className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700">Sign Up</Link>
+                        {currentUser ? (
+                            <div className="flex items-center gap-3">
+                                <Link href={getDashboardUrlForUser(currentUser)} className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 flex items-center gap-2">
+                                    <LayoutDashboard size={16} />
+                                    <span>لوحة التحكم</span>
+                                </Link>
+                                <button onClick={() => clearAuthSession()} className="text-xs text-red-500 hover:text-red-600 font-medium">خروج</button>
+                            </div>
+                        ) : (
+                            <>
+                                <Link href="/login" className="text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-blue-600">Log In</Link>
+                                <Link href="/register" className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700">Sign Up</Link>
+                            </>
+                        )}
                     </div>
                 </div>
             </header>

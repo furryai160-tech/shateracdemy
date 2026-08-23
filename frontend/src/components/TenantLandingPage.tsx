@@ -1,15 +1,16 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     PlayCircle, BookOpen, User, Loader2,
     Facebook, Instagram, Twitter, Youtube, Linkedin, Globe,
     ArrowRight, Star, CheckCircle, Zap, Shield, Sparkles, Download,
-    X, MessageCircle, Users, Clock, GraduationCap, ChevronDown
+    X, MessageCircle, Users, Clock, GraduationCap, ChevronDown, LogOut, LayoutDashboard
 } from 'lucide-react';
 import { fetchAPI } from '../lib/api';
+import { getStoredToken, getStoredUser, clearAuthSession, getDashboardUrlForUser } from '../lib/auth';
 
 interface TenantLandingPageProps {
     subdomain?: string;
@@ -21,12 +22,45 @@ export default function TenantLandingPage({ subdomain, initialTenantData }: Tena
     const [loading, setLoading] = useState(!initialTenantData);
     const [scrolled, setScrolled] = useState(false);
     const [isLoggedIn, setIsLoggedIn] = useState(false);
+    const [currentUser, setCurrentUser] = useState<any>(null);
+    const [userMenuOpen, setUserMenuOpen] = useState(false);
+    const userMenuRef = useRef<HTMLDivElement>(null);
     const [showVideo, setShowVideo] = useState(false);
     const [announcementClosed, setAnnouncementClosed] = useState(false);
 
     useEffect(() => {
-        setIsLoggedIn(!!localStorage.getItem('token'));
+        const syncAuth = () => {
+            const token = getStoredToken();
+            const user = getStoredUser();
+            if (token && user) {
+                setCurrentUser(user);
+                setIsLoggedIn(true);
+            } else {
+                setCurrentUser(null);
+                setIsLoggedIn(false);
+            }
+        };
+
+        syncAuth();
+        window.addEventListener('authChanged', syncAuth);
+        return () => window.removeEventListener('authChanged', syncAuth);
     }, []);
+
+    // Close user menu on outside click
+    useEffect(() => {
+        const handler = (e: MouseEvent) => {
+            if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+                setUserMenuOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handler);
+        return () => document.removeEventListener('mousedown', handler);
+    }, []);
+
+    const handleLogout = () => {
+        clearAuthSession();
+        setUserMenuOpen(false);
+    };
 
     useEffect(() => {
         if (initialTenantData) {
@@ -182,6 +216,9 @@ export default function TenantLandingPage({ subdomain, initialTenantData }: Tena
                 )}
             </AnimatePresence>
 
+            {/* ── Auth Widget Helper ── */}
+            {(() => null)()}
+
             {/* ── Navbar ── */}
             {headerStyle === 'classic' && (
                 <nav className={`fixed w-full z-50 transition-all duration-500 ${showAnnouncement ? 'top-10' : 'top-0'} ${scrolled ? 'bg-slate-950/80 backdrop-blur-xl border-b border-white/5 py-4 shadow-lg' : 'py-8 bg-transparent'}`}>
@@ -204,13 +241,61 @@ export default function TenantLandingPage({ subdomain, initialTenantData }: Tena
                                 </a>
                             ))}
                         </div>
-                        <div className="flex items-center gap-4">
-                            <Link href="/login" className="text-slate-300 hover:text-white font-medium transition-colors px-4 py-2 hover:bg-white/5 rounded-lg">دخول</Link>
-                            <Link href="/register/student" className="group relative px-6 py-3 rounded-xl font-bold text-white overflow-hidden border border-white/10 hover:border-indigo-500/50 transition-all hover:scale-105 active:scale-95" style={{ backgroundColor: primaryColor + '99' }}>
-                                <div className="absolute inset-0 opacity-60 group-hover:opacity-100 transition-opacity" style={{ background: `linear-gradient(to right, ${primaryColor}, ${primaryColor}cc)` }} />
-                                <span className="relative flex items-center gap-2 z-10">ابدأ رحلتك <ArrowRight size={18} /></span>
-                            </Link>
-                        </div>
+                        {currentUser ? (
+                            <div className="relative flex items-center gap-3" ref={userMenuRef}>
+                                <Link
+                                    href={getDashboardUrlForUser(currentUser)}
+                                    className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-white text-sm transition-all hover:scale-105 shadow-lg"
+                                    style={{ backgroundColor: primaryColor }}
+                                >
+                                    <LayoutDashboard size={16} />
+                                    <span>لوحة التحكم</span>
+                                </Link>
+                                <button
+                                    onClick={() => setUserMenuOpen(!userMenuOpen)}
+                                    className="flex items-center gap-2 p-1.5 rounded-full hover:bg-white/10 transition-colors border border-white/10"
+                                    title={currentUser.name}
+                                >
+                                    <div className="w-9 h-9 rounded-full flex items-center justify-center font-bold text-white text-sm" style={{ backgroundColor: primaryColor }}>
+                                        {currentUser.name ? currentUser.name.charAt(0).toUpperCase() : <User size={16} />}
+                                    </div>
+                                    <ChevronDown size={14} className={`text-slate-300 transition-transform ${userMenuOpen ? 'rotate-180' : ''}`} />
+                                </button>
+                                {userMenuOpen && (
+                                    <div className="absolute top-full left-0 mt-2 w-52 bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden z-[100] text-right">
+                                        <div className="p-3.5 border-b border-slate-800 bg-slate-800/40">
+                                            <p className="text-white text-sm font-bold truncate">{currentUser.name}</p>
+                                            <p className="text-slate-400 text-xs truncate mt-0.5">{currentUser.email || currentUser.phone}</p>
+                                        </div>
+                                        <div className="p-1.5">
+                                            <Link
+                                                href={getDashboardUrlForUser(currentUser)}
+                                                onClick={() => setUserMenuOpen(false)}
+                                                className="flex items-center gap-2.5 px-3 py-2.5 text-slate-300 hover:text-white hover:bg-white/5 rounded-xl text-xs font-bold transition-colors"
+                                            >
+                                                <LayoutDashboard size={15} />
+                                                <span>الانتقال إلى لوحة التحكم</span>
+                                            </Link>
+                                            <button
+                                                onClick={handleLogout}
+                                                className="w-full flex items-center gap-2.5 px-3 py-2.5 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-xl text-xs font-bold transition-colors"
+                                            >
+                                                <LogOut size={15} />
+                                                <span>تسجيل الخروج</span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        ) : (
+                            <div className="flex items-center gap-4">
+                                <Link href="/login" className="text-slate-300 hover:text-white font-medium transition-colors px-4 py-2 hover:bg-white/5 rounded-lg">دخول</Link>
+                                <Link href={`/register/student${subdomain ? `?subdomain=${subdomain}` : ''}`} className="group relative px-6 py-3 rounded-xl font-bold text-white overflow-hidden border border-white/10 hover:border-indigo-500/50 transition-all hover:scale-105 active:scale-95" style={{ backgroundColor: primaryColor + '99' }}>
+                                    <div className="absolute inset-0 opacity-60 group-hover:opacity-100 transition-opacity" style={{ background: `linear-gradient(to right, ${primaryColor}, ${primaryColor}cc)` }} />
+                                    <span className="relative flex items-center gap-2 z-10">ابدأ رحلتك <ArrowRight size={18} /></span>
+                                </Link>
+                            </div>
+                        )}
                     </div>
                 </nav>
             )}
@@ -235,10 +320,20 @@ export default function TenantLandingPage({ subdomain, initialTenantData }: Tena
                                 <a key={i} href="#" className="text-sm font-medium text-white/70 hover:text-white transition-colors">{item}</a>
                             ))}
                         </div>
-                        <div className="flex items-center gap-3">
-                            <Link href="/login" className="text-sm text-white/70 hover:text-white transition-colors px-3 py-1.5">دخول</Link>
-                            <Link href="/register/student" className="px-5 py-2 rounded-xl font-bold text-white text-sm transition-all hover:opacity-90 hover:scale-105" style={{ backgroundColor: primaryColor }}>ابدأ الآن</Link>
-                        </div>
+                        {currentUser ? (
+                            <div className="flex items-center gap-3">
+                                <Link href={getDashboardUrlForUser(currentUser)} className="px-4 py-2 rounded-xl font-bold text-white text-xs transition-all hover:opacity-90 hover:scale-105 flex items-center gap-1.5" style={{ backgroundColor: primaryColor }}>
+                                    <LayoutDashboard size={14} />
+                                    <span>لوحة التحكم</span>
+                                </Link>
+                                <button onClick={handleLogout} className="text-xs text-red-400 hover:text-red-300 font-bold px-2 py-1">خروج</button>
+                            </div>
+                        ) : (
+                            <div className="flex items-center gap-3">
+                                <Link href="/login" className="text-sm text-white/70 hover:text-white transition-colors px-3 py-1.5">دخول</Link>
+                                <Link href={`/register/student${subdomain ? `?subdomain=${subdomain}` : ''}`} className="px-5 py-2 rounded-xl font-bold text-white text-sm transition-all hover:opacity-90 hover:scale-105" style={{ backgroundColor: primaryColor }}>ابدأ الآن</Link>
+                            </div>
+                        )}
                     </div>
                 </nav>
             )}
@@ -262,10 +357,20 @@ export default function TenantLandingPage({ subdomain, initialTenantData }: Tena
                                 <a key={i} href="#" className="text-sm font-bold text-white/90 hover:text-white transition-colors tracking-wide">{item}</a>
                             ))}
                         </div>
-                        <div className="flex items-center gap-3">
-                            <Link href="/login" className="text-sm text-white/80 hover:text-white transition-colors px-3 py-1.5 rounded-lg hover:bg-white/10">دخول</Link>
-                            <Link href="/register/student" className="px-5 py-2 rounded-xl font-bold text-sm bg-white transition-all hover:bg-white/90 hover:scale-105" style={{ color: primaryColor }}>اشترك الآن</Link>
-                        </div>
+                        {currentUser ? (
+                            <div className="flex items-center gap-3">
+                                <Link href={getDashboardUrlForUser(currentUser)} className="px-5 py-2 rounded-xl font-bold text-sm bg-white transition-all hover:bg-white/90 hover:scale-105 flex items-center gap-1.5" style={{ color: primaryColor }}>
+                                    <LayoutDashboard size={15} />
+                                    <span>لوحة التحكم</span>
+                                </Link>
+                                <button onClick={handleLogout} className="text-xs text-white/80 hover:text-white font-bold px-2 py-1">خروج</button>
+                            </div>
+                        ) : (
+                            <div className="flex items-center gap-3">
+                                <Link href="/login" className="text-sm text-white/80 hover:text-white transition-colors px-3 py-1.5 rounded-lg hover:bg-white/10">دخول</Link>
+                                <Link href={`/register/student${subdomain ? `?subdomain=${subdomain}` : ''}`} className="px-5 py-2 rounded-xl font-bold text-sm bg-white transition-all hover:bg-white/90 hover:scale-105" style={{ color: primaryColor }}>اشترك الآن</Link>
+                            </div>
+                        )}
                     </div>
                 </nav>
             )}
@@ -279,10 +384,20 @@ export default function TenantLandingPage({ subdomain, initialTenantData }: Tena
                                 <a key={i} href="#" className="text-sm text-white/50 hover:text-white transition-colors">{item}</a>
                             ))}
                         </div>
-                        <div className="flex items-center gap-3">
-                            <Link href="/login" className="text-sm text-white/60 hover:text-white transition-colors">دخول</Link>
-                            <Link href="/register/student" className="text-sm font-bold px-4 py-2 rounded-lg border transition-all hover:scale-105" style={{ borderColor: primaryColor, color: primaryColor }}>اشترك</Link>
-                        </div>
+                        {currentUser ? (
+                            <div className="flex items-center gap-3">
+                                <Link href={getDashboardUrlForUser(currentUser)} className="text-sm font-bold px-4 py-2 rounded-lg border transition-all hover:scale-105 flex items-center gap-1.5" style={{ borderColor: primaryColor, color: primaryColor }}>
+                                    <LayoutDashboard size={15} />
+                                    <span>لوحة التحكم</span>
+                                </Link>
+                                <button onClick={handleLogout} className="text-xs text-white/60 hover:text-white font-bold">خروج</button>
+                            </div>
+                        ) : (
+                            <div className="flex items-center gap-3">
+                                <Link href="/login" className="text-sm text-white/60 hover:text-white transition-colors">دخول</Link>
+                                <Link href={`/register/student${subdomain ? `?subdomain=${subdomain}` : ''}`} className="text-sm font-bold px-4 py-2 rounded-lg border transition-all hover:scale-105" style={{ borderColor: primaryColor, color: primaryColor }}>اشترك</Link>
+                            </div>
+                        )}
                     </div>
                 </nav>
             )}
@@ -305,7 +420,11 @@ export default function TenantLandingPage({ subdomain, initialTenantData }: Tena
                                 <a key={i} href="#" className="text-xs font-medium text-white/70 hover:text-white transition-colors">{item}</a>
                             ))}
                             <div className="w-px h-4 bg-white/10" />
-                            <Link href="/register/student" className="text-xs font-bold px-3 py-1 rounded-full text-white" style={{ backgroundColor: primaryColor }}>اشترك</Link>
+                            {currentUser ? (
+                                <Link href={getDashboardUrlForUser(currentUser)} className="text-xs font-bold px-3 py-1 rounded-full text-white" style={{ backgroundColor: primaryColor }}>لوحة التحكم</Link>
+                            ) : (
+                                <Link href={`/register/student${subdomain ? `?subdomain=${subdomain}` : ''}`} className="text-xs font-bold px-3 py-1 rounded-full text-white" style={{ backgroundColor: primaryColor }}>اشترك</Link>
+                            )}
                         </div>
                     </div>
                 </nav>

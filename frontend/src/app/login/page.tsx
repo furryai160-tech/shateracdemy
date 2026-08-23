@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Lock, Mail, ChevronRight, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { fetchAPI } from '../../lib/api';
+import { getStoredToken, getStoredUser, saveAuthSession, getDashboardUrlForUser } from '../../lib/auth';
 
 function LoginForm() {
     const router = useRouter();
@@ -14,8 +15,23 @@ function LoginForm() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [isLoading, setIsLoading] = useState(false);
+    const [isCheckingAuth, setIsCheckingAuth] = useState(true);
     const [error, setError] = useState('');
     const [showPassword, setShowPassword] = useState(false);
+
+    useEffect(() => {
+        // Check if user already has an active authenticated session
+        const token = getStoredToken();
+        const user = getStoredUser();
+
+        if (token && user) {
+            const targetUrl = redirectTo || getDashboardUrlForUser(user);
+            router.replace(targetUrl);
+            return;
+        }
+
+        setIsCheckingAuth(false);
+    }, [redirectTo, router]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -28,27 +44,34 @@ function LoginForm() {
                 body: JSON.stringify({ email: email, password }),
             });
 
-            // Store JWT token
-            localStorage.setItem('token', data.access_token);
-            localStorage.setItem('user', JSON.stringify(data.user));
+            // Store JWT token & User profile in LocalStorage + persistent Cookies
+            saveAuthSession(data.access_token, data.user);
 
             // If there's a redirect param (e.g. came from /learn/course/xxx), go there
             if (redirectTo) {
                 router.push(redirectTo);
-            } else if (data.user.role === 'SUPER_ADMIN' || data.user.role === 'EMPLOYEE') {
-                router.push('/admin');
-            } else if (data.user.role === 'STUDENT') {
-                router.push('/student/dashboard');          // ← الطالب يرجع للوحة تحكم الطالب
             } else {
-                // TEACHER or other roles → teacher dashboard
-                router.push('/dashboard');
+                router.push(getDashboardUrlForUser(data.user));
             }
         } catch (err: any) {
-            setError(err.message);
+            setError(err.message || 'فشل تسجيل الدخول. يرجى التأكد من صحة البيانات.');
         } finally {
             setIsLoading(false);
         }
     };
+
+    if (isCheckingAuth) {
+        return (
+            <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-200 gap-4" dir="rtl">
+                <div className="w-16 h-16 rounded-2xl bg-blue-600/10 flex items-center justify-center border border-blue-600/20 shadow-lg">
+                    <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+                </div>
+                <p className="text-sm font-semibold text-slate-600 dark:text-slate-400 animate-pulse">
+                    جاري التحقق من بيانات الحساب ونقلك للوحة التحكم...
+                </p>
+            </div>
+        );
+    }
 
     return (
         <div className="min-h-screen grid grid-cols-1 md:grid-cols-2 bg-slate-50 dark:bg-slate-950" dir="rtl">
