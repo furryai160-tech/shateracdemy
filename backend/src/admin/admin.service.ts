@@ -596,8 +596,8 @@ export class AdminService {
             await this.prisma.attendanceSession.deleteMany({ where: { teacherId: userId } }).catch(() => {});
             await this.prisma.liveSession.deleteMany({ where: { teacherId: userId } }).catch(() => {});
             await this.prisma.forumVote.deleteMany({ where: { userId } }).catch(() => {});
-            await this.prisma.forumComment.deleteMany({ where: { userId } }).catch(() => {});
-            await this.prisma.forumPost.deleteMany({ where: { userId } }).catch(() => {});
+            await this.prisma.forumComment.deleteMany({ where: { authorId: userId } }).catch(() => {});
+            await this.prisma.forumPost.deleteMany({ where: { authorId: userId } }).catch(() => {});
             await this.prisma.blogPost.deleteMany({ where: { authorId: userId } }).catch(() => {});
 
             await this.prisma.user.delete({ where: { id: userId } });
