@@ -73,10 +73,7 @@ export default function DashboardLayout({
             setAuthChecked(true);
         }
 
-        // Check system preference for theme
-        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-            setDarkMode(true);
-        }
+        // Theme defaults to light mode as requested. Users can toggle it manually.
     }, [pathname, router]);
 
     useEffect(() => {
@@ -137,7 +134,7 @@ export default function DashboardLayout({
                         initial={{ width: 0, opacity: 0 }}
                         animate={{ width: 280, opacity: 1 }}
                         exit={{ width: 0, opacity: 0 }}
-                        className="bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 hidden md:flex flex-col shrink-0 relative z-30 shadow-xl md:shadow-none h-full md:relative absolute right-0"
+                        className="bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 flex flex-col shrink-0 z-50 md:z-30 shadow-2xl md:shadow-none h-full fixed md:relative right-0 top-0"
                     >
                         <div className="h-20 flex items-center gap-3 px-6 border-b border-slate-100 dark:border-slate-800">
                             <div className="w-10 h-10 bg-white rounded-full overflow-hidden flex items-center justify-center border border-slate-100 dark:border-slate-800 shadow-sm shrink-0">
@@ -162,6 +159,7 @@ export default function DashboardLayout({
                                     <Link
                                         key={item.href}
                                         href={item.href}
+                                        onClick={() => { if (window.innerWidth < 768) setSidebarOpen(false); }}
                                         className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 group relative overflow-hidden
                                             ${isActive
                                                 ? 'bg-indigo-50 dark:bg-indigo-900/10 text-indigo-600 dark:text-indigo-400 font-bold'
@@ -209,9 +207,15 @@ export default function DashboardLayout({
             <main className="flex-1 flex flex-col h-full overflow-hidden relative bg-slate-50 dark:bg-slate-950">
                 {/* Top Header */}
                 <header className="h-16 md:h-20 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between px-4 md:px-6 shrink-0 z-20 sticky top-0 shadow-sm md:shadow-none">
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-3 md:gap-4">
+                        <button
+                            onClick={() => setSidebarOpen(!sidebarOpen)}
+                            className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-slate-500 dark:text-slate-400 transition-colors md:hidden"
+                        >
+                            {sidebarOpen ? <X size={24} /> : <Menu size={24} />}
+                        </button>
                         <Image src="/logo.jpg" alt="Logo" width={32} height={32} className="md:hidden rounded-lg mix-blend-multiply dark:mix-blend-normal" />
-                        <h2 className="text-lg md:text-xl font-bold text-slate-800 dark:text-white">
+                        <h2 className="text-lg md:text-xl font-bold text-slate-800 dark:text-white hidden sm:block">
                             {menuItems.find(i => i.href === pathname)?.label || 'لوحة التحكم'}
                         </h2>
                     </div>
@@ -282,7 +286,18 @@ export default function DashboardLayout({
                 </div>
             </nav>
 
-
+            {/* Mobile Sidebar Overlay */}
+            <AnimatePresence>
+                {sidebarOpen && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="fixed inset-0 bg-black/50 z-40 md:hidden backdrop-blur-sm"
+                        onClick={() => setSidebarOpen(false)}
+                    />
+                )}
+            </AnimatePresence>
         </div>
     );
 }
