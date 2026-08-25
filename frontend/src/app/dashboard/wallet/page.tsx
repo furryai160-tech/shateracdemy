@@ -198,8 +198,8 @@ export default function TeacherWalletRequests() {
 
             <div className="bg-white rounded-[1.25rem] border border-slate-200 overflow-hidden shadow-sm">
                 {filteredRequests.length > 0 ? (
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-right">
+                    <div className="overflow-x-auto pb-4">
+                        <table className="w-full min-w-[800px] text-right">
                             <thead className="bg-slate-50 border-b border-slate-100">
                                 <tr>
                                     <th className="p-5 text-sm font-bold text-slate-600 whitespace-nowrap">اسم الطالب</th>

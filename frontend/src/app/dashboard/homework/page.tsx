@@ -82,8 +82,8 @@ export default function HomeworkDashboard() {
                 </div>
             ) : (
                 <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden shadow-sm">
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-right">
+                    <div className="overflow-x-auto pb-4">
+                        <table className="w-full min-w-[800px] text-right">
                             <thead className="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-700">
                                 <tr>
                                     <th className="p-4 font-bold text-slate-600 dark:text-slate-300">الطالب</th>

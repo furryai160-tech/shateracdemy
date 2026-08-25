@@ -13,7 +13,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { getStoredToken, getStoredUser, clearAuthSession } from '../../lib/auth';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-    const [sidebarOpen, setSidebarOpen] = useState(true);
+    const [sidebarOpen, setSidebarOpen] = useState(false);
     const pathname = usePathname();
     const router = useRouter();
     const [authChecked, setAuthChecked] = useState(false);
@@ -82,17 +82,25 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         { icon: Settings, label: 'الإعدادات', href: '/admin/settings' },
     ];
 
+    const mobileBottomNavItems = [
+        { icon: LayoutDashboard, label: 'الرئيسية', href: '/admin' },
+        { icon: Users, label: 'المستخدمين', href: '/admin/users' },
+        { icon: ClipboardCheck, label: 'الطلاب', href: '/admin/attendance' },
+        { icon: BookOpen, label: 'الكورسات', href: '/admin/courses' },
+        { icon: Settings, label: 'الإعدادات', href: '/admin/settings' },
+    ];
+
 
     return (
         <div className="flex h-screen bg-slate-50 font-sans" dir="rtl">
             {/* Sidebar */}
             <AnimatePresence mode='wait'>
-                {sidebarOpen && (
+                {(sidebarOpen || (typeof window !== 'undefined' && window.innerWidth >= 768)) && (
                     <motion.aside
                         initial={{ width: 0, opacity: 0 }}
                         animate={{ width: 280, opacity: 1 }}
                         exit={{ width: 0, opacity: 0 }}
-                        className="bg-slate-900 text-slate-300 flex flex-col shrink-0 relative z-20 border-l border-slate-800"
+                        className="bg-slate-900 text-slate-300 hidden md:flex flex-col shrink-0 relative z-30 shadow-xl md:shadow-none h-full md:relative absolute right-0 border-l border-slate-800"
                     >
                         <div className="p-6 flex items-center gap-3 border-b border-slate-800 shrink-0">
                             <div className="w-10 h-10 bg-indigo-500/20 rounded-xl flex items-center justify-center border border-indigo-500/30">
@@ -152,13 +160,18 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
             {/* Main Content */}
             <main className="flex-1 flex flex-col h-full overflow-hidden relative bg-slate-50">
-                <header className="h-[76px] bg-white border-b border-slate-200 flex items-center justify-between px-6 shrink-0 z-10 shadow-sm shadow-slate-100">
-                    <button
-                        onClick={() => setSidebarOpen(!sidebarOpen)}
-                        className="p-2.5 bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 rounded-xl text-slate-600 transition-colors"
-                    >
-                        {sidebarOpen ? <X size={22} /> : <Menu size={22} />}
-                    </button>
+                <header className="h-16 md:h-[76px] bg-white border-b border-slate-200 flex items-center justify-between px-4 md:px-6 shrink-0 z-10 shadow-sm shadow-slate-100">
+                    <div className="flex items-center gap-4">
+                        <div className="w-8 h-8 bg-indigo-500/10 rounded-lg flex items-center justify-center border border-indigo-500/20 md:hidden">
+                            <Shield className="text-indigo-500 w-5 h-5" />
+                        </div>
+                        <button
+                            onClick={() => setSidebarOpen(!sidebarOpen)}
+                            className="p-2.5 bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 rounded-xl text-slate-600 transition-colors md:hidden"
+                        >
+                            <Menu size={22} />
+                        </button>
+                    </div>
 
                     <Link href="/admin/settings" title="إعدادات المنصة والحساب" className="flex items-center gap-4 hover:opacity-80 transition-opacity">
                         <div className="text-right hidden md:block">
@@ -173,12 +186,51 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                     </Link>
                 </header>
 
-                <div className="flex-1 overflow-y-auto">
-                    <div className="p-6 md:p-8 max-w-[1600px] mx-auto">
+                <div className="flex-1 overflow-y-auto pb-24 md:pb-0">
+                    <div className="p-4 md:p-6 lg:p-8 max-w-[1600px] mx-auto">
                         {children}
                     </div>
                 </div>
             </main>
+
+            {/* Mobile Bottom Navigation Bar */}
+            <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/90 backdrop-blur-xl border-t border-slate-200 px-2 py-2 safe-area-pb shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">
+                <div className="flex items-center justify-around">
+                    {mobileBottomNavItems.map((item) => {
+                        const active = pathname === item.href;
+                        const Icon = item.icon;
+                        return (
+                            <Link
+                                key={item.href}
+                                href={item.href}
+                                className={`
+                                    flex flex-col items-center justify-center py-1.5 px-2 rounded-xl transition-all duration-200
+                                    ${active ? 'text-indigo-600 scale-105' : 'text-slate-500 hover:text-slate-700'}
+                                `}
+                            >
+                                <Icon className="w-5 h-5 mb-1" />
+                                <span className={`text-[10px] font-medium ${active ? 'font-bold' : ''}`}>
+                                    {item.label}
+                                </span>
+                                {active && (
+                                    <motion.div
+                                        layoutId="adminBottomNavIndicator"
+                                        className="w-1.5 h-1.5 bg-indigo-500 rounded-full mt-0.5 absolute -bottom-1"
+                                    />
+                                )}
+                            </Link>
+                        );
+                    })}
+                </div>
+            </nav>
+
+            {/* Mobile Sidebar Overlay */}
+            {sidebarOpen && (
+                <div
+                    className="fixed inset-0 bg-black/50 z-20 md:hidden backdrop-blur-sm"
+                    onClick={() => setSidebarOpen(false)}
+                />
+            )}
         </div>
     );
 }

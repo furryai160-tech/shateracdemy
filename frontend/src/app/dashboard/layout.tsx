@@ -36,7 +36,7 @@ export default function DashboardLayout({
 }: {
     children: React.ReactNode;
 }) {
-    const [sidebarOpen, setSidebarOpen] = useState(true);
+    const [sidebarOpen, setSidebarOpen] = useState(false);
     const [darkMode, setDarkMode] = useState(false);
     const pathname = usePathname();
     const router = useRouter();
@@ -101,6 +101,14 @@ export default function DashboardLayout({
         { icon: Globe, label: 'الامتحانات المستقلة', href: '/dashboard/exams' },
     ];
 
+    const mobileBottomNavItems = [
+        { icon: LayoutDashboard, label: 'الرئيسية', href: '/dashboard' },
+        { icon: BookOpen, label: 'الدورات', href: '/dashboard/courses' },
+        { icon: Users, label: 'الطلاب', href: '/dashboard/students' },
+        { icon: Video, label: 'المباشر', href: '/dashboard/live' },
+        { icon: CheckSquare, label: 'الواجبات', href: '/dashboard/homework' },
+    ];
+
     // ── Loading / auth guard screen ──
     if (!authChecked || !authorized) {
         return (
@@ -124,12 +132,12 @@ export default function DashboardLayout({
         <div className={`flex h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans transition-colors duration-200`} dir="rtl">
             {/* Sidebar */}
             <AnimatePresence mode='wait'>
-                {(sidebarOpen || typeof window !== 'undefined' && window.innerWidth >= 768) && (
+                {(sidebarOpen || (typeof window !== 'undefined' && window.innerWidth >= 768)) && (
                     <motion.aside
                         initial={{ width: 0, opacity: 0 }}
                         animate={{ width: 280, opacity: 1 }}
                         exit={{ width: 0, opacity: 0 }}
-                        className="bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 flex flex-col shrink-0 relative z-30 shadow-xl md:shadow-none h-full md:relative absolute right-0"
+                        className="bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 hidden md:flex flex-col shrink-0 relative z-30 shadow-xl md:shadow-none h-full md:relative absolute right-0"
                     >
                         <div className="h-20 flex items-center gap-3 px-6 border-b border-slate-100 dark:border-slate-800">
                             <div className="w-10 h-10 bg-white rounded-full overflow-hidden flex items-center justify-center border border-slate-100 dark:border-slate-800 shadow-sm shrink-0">
@@ -200,15 +208,10 @@ export default function DashboardLayout({
             {/* Main Content */}
             <main className="flex-1 flex flex-col h-full overflow-hidden relative bg-slate-50 dark:bg-slate-950">
                 {/* Top Header */}
-                <header className="h-20 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between px-6 shrink-0 z-20 sticky top-0">
+                <header className="h-16 md:h-20 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between px-4 md:px-6 shrink-0 z-20 sticky top-0 shadow-sm md:shadow-none">
                     <div className="flex items-center gap-4">
-                        <button
-                            onClick={() => setSidebarOpen(!sidebarOpen)}
-                            className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-slate-500 dark:text-slate-400 transition-colors md:hidden"
-                        >
-                            <Menu size={24} />
-                        </button>
-                        <h2 className="text-xl font-bold hidden md:block text-slate-800 dark:text-white">
+                        <Image src="/logo.jpg" alt="Logo" width={32} height={32} className="md:hidden rounded-lg mix-blend-multiply dark:mix-blend-normal" />
+                        <h2 className="text-lg md:text-xl font-bold text-slate-800 dark:text-white">
                             {menuItems.find(i => i.href === pathname)?.label || 'لوحة التحكم'}
                         </h2>
                     </div>
@@ -243,18 +246,43 @@ export default function DashboardLayout({
                 </header>
 
                 {/* Scrollable Content */}
-                <div className="flex-1 overflow-y-auto p-4 md:p-8 scroll-smooth hover:scroll-auto">
+                <div className="flex-1 overflow-y-auto p-4 md:p-8 scroll-smooth hover:scroll-auto pb-24 md:pb-8">
                     {children}
                 </div>
             </main>
 
-            {/* Mobile Sidebar Overlay */}
-            {sidebarOpen && (
-                <div
-                    className="fixed inset-0 bg-black/50 z-20 md:hidden backdrop-blur-sm"
-                    onClick={() => setSidebarOpen(false)}
-                />
-            )}
+            {/* Mobile Bottom Navigation Bar (App-like Dock) */}
+            <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-t border-slate-200 dark:border-slate-800 px-2 py-2 safe-area-pb shadow-[0_-4px_20px_rgba(0,0,0,0.05)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.2)]">
+                <div className="flex items-center justify-around">
+                    {mobileBottomNavItems.map((item) => {
+                        const active = pathname === item.href;
+                        const Icon = item.icon;
+                        return (
+                            <Link
+                                key={item.href}
+                                href={item.href}
+                                className={`
+                                    flex flex-col items-center justify-center py-1.5 px-2 rounded-xl transition-all duration-200
+                                    ${active ? 'text-indigo-600 dark:text-indigo-400 scale-105' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'}
+                                `}
+                            >
+                                <Icon className="w-5 h-5 mb-1" />
+                                <span className={`text-[10px] font-medium ${active ? 'font-bold' : ''}`}>
+                                    {item.label}
+                                </span>
+                                {active && (
+                                    <motion.div
+                                        layoutId="teacherBottomNavIndicator"
+                                        className="w-1.5 h-1.5 bg-indigo-500 rounded-full mt-0.5 absolute -bottom-1"
+                                    />
+                                )}
+                            </Link>
+                        );
+                    })}
+                </div>
+            </nav>
+
+
         </div>
     );
 }

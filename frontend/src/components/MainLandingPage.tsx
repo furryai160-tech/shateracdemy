@@ -261,7 +261,7 @@ export default function MainLandingPage() {
             </nav>
 
             {/* Hero Section */}
-            <section className="relative pt-20 pb-24 md:pt-32 md:pb-40 overflow-hidden">
+            <section className="relative pt-8 pb-12 md:pt-32 md:pb-40 overflow-hidden">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="flex flex-col lg:flex-row items-center gap-16">
 
@@ -276,7 +276,7 @@ export default function MainLandingPage() {
                                 لأن الشطارة فهم مش حفظ
                             </span>
 
-                            <h1 className="text-4xl lg:text-6xl font-black mb-6 leading-tight text-white drop-shadow-lg">
+                            <h1 className="text-3xl md:text-4xl lg:text-6xl font-black mb-6 leading-tight text-white drop-shadow-lg">
                                 منصتك الشاملة لتفوق طلاب <span className="text-orange-500 block mt-2">الإعدادية والثانوية</span>
                             </h1>
 
@@ -299,17 +299,17 @@ export default function MainLandingPage() {
                                 <span className="bg-white/5 py-1.5 px-3 rounded-md border border-white/10">💡 تأسيس سليم</span>
                             </div>
 
-                            <div className="flex flex-col sm:flex-row items-center gap-4">
+                            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
                                 <button
                                     onClick={() => setShowRegisterModal(true)}
-                                    className="w-full sm:w-auto px-10 py-4 bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-400 hover:to-orange-500 text-white rounded-2xl font-black text-xl transition-all shadow-[0_0_30px_rgba(249,115,22,0.4)] hover:shadow-[0_0_40px_rgba(249,115,22,0.6)] hover:scale-105 flex items-center justify-center gap-2"
+                                    className="w-full sm:w-auto px-6 py-3 md:px-10 md:py-4 bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-400 hover:to-orange-500 text-white rounded-2xl font-black text-lg md:text-xl transition-all shadow-[0_0_30px_rgba(249,115,22,0.4)] hover:shadow-[0_0_40px_rgba(249,115,22,0.6)] hover:scale-105 flex items-center justify-center gap-2"
                                 >
                                     انضم دلوقتي واستفيد مجاناً
-                                    <ChevronLeft className="w-6 h-6" />
+                                    <ChevronLeft className="w-5 h-5 md:w-6 md:h-6" />
                                 </button>
                                 <Link
                                     href="#features"
-                                    className="w-full sm:w-auto px-8 py-4 bg-[#1e293b]/80 hover:bg-[#334155] border border-white/10 text-white rounded-2xl font-bold text-lg transition-all flex items-center justify-center gap-2 backdrop-blur-md"
+                                    className="w-full sm:w-auto px-6 py-3 md:px-8 md:py-4 bg-[#1e293b]/80 hover:bg-[#334155] border border-white/10 text-white rounded-2xl font-bold text-base md:text-lg transition-all flex items-center justify-center gap-2 backdrop-blur-md"
                                 >
                                     ابدأ صح
                                 </Link>
@@ -328,7 +328,7 @@ export default function MainLandingPage() {
                             <div className="relative rounded-[2rem] bg-[#0f172a] border border-white/10 p-2 shadow-2xl backdrop-blur-xl">
                                 <div className="absolute top-0 right-10 w-32 h-1 bg-gradient-to-r from-transparent via-orange-500 to-transparent opacity-50"></div>
 
-                                <div className="relative rounded-[1.5rem] overflow-hidden bg-black flex items-center justify-center group h-[500px] lg:h-[800px] w-full">
+                                <div className="relative rounded-[1.5rem] overflow-hidden bg-black flex items-center justify-center group h-[300px] md:h-[500px] lg:h-[800px] w-full">
                                     <img
                                         src="/hero-student-glow.png"
                                         alt="طالب أكاديمية الشاطر"

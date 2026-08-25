@@ -161,8 +161,8 @@ export default function QuizReportPage() {
 
             {/* ── Table ── */}
             <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm overflow-hidden">
-                <div className="overflow-x-auto">
-                    <table className="w-full text-sm text-right">
+                <div className="overflow-x-auto pb-4">
+                    <table className="w-full min-w-[800px] text-sm text-right">
                         <thead className="bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-bold text-xs uppercase tracking-wide">
                             <tr>
                                 <th className="px-5 py-4">#</th>
