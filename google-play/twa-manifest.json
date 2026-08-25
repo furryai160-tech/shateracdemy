@@ -12,7 +12,7 @@
   "backgroundColor": "#0B0F19",
   "enableNotifications": true,
   "startUrl": "/student/dashboard",
-  "iconUrl": "https://alshateracademy.com/icon-512x512.png",
+  "iconUrl": "https://alshateracademy.com/icon.svg",
   "splashScreenFadeOutDuration": 300,
   "signingKey": {
     "path": "./android.keystore",

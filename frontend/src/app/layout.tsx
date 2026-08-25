@@ -33,8 +33,8 @@ export const metadata: Metadata = {
     title: "شاطر أكاديمي",
   },
   icons: {
-    apple: "/icon-192x192.png",
-    icon: "/icon-192x192.png",
+    apple: "/icon.svg",
+    icon: "/icon.svg",
   },
   openGraph: {
     title: "شاطر أكاديمي - Shater Academy",
