@@ -1,0 +1,67 @@
+{
+  "packageId": "com.alshateracademy.app",
+  "host": "alshateracademy.com",
+  "name": "أكاديمية الشاطر - Shater Academy",
+  "launcherName": "شاطر أكاديمي",
+  "display": "standalone",
+  "themeColor": "#0B0F19",
+  "navigationColor": "#0B0F19",
+  "navigationColorDark": "#0B0F19",
+  "navigationDividerColor": "#00000000",
+  "navigationDividerColorDark": "#00000000",
+  "backgroundColor": "#0B0F19",
+  "enableNotifications": true,
+  "startUrl": "/student/dashboard",
+  "iconUrl": "https://alshateracademy.com/icon-512x512.png",
+  "maskableIconUrl": "https://alshateracademy.com/icon-512x512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "android"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [
+    {
+      "name": "لوحة التحكم",
+      "short_name": "الرئيسية",
+      "url": "https://alshateracademy.com/student/dashboard",
+      "chosenIconUrl": "https://alshateracademy.com/icon-192x192.png"
+    },
+    {
+      "name": "دوراتي التعليمية",
+      "short_name": "كورساتي",
+      "url": "https://alshateracademy.com/student/my-courses",
+      "chosenIconUrl": "https://alshateracademy.com/icon-192x192.png"
+    },
+    {
+      "name": "البث المباشر والمراجعات",
+      "short_name": "المباشر",
+      "url": "https://alshateracademy.com/student/live-revision",
+      "chosenIconUrl": "https://alshateracademy.com/icon-192x192.png"
+    },
+    {
+      "name": "الامتحانات والتقييمات",
+      "short_name": "الامتحانات",
+      "url": "https://alshateracademy.com/student/exams",
+      "chosenIconUrl": "https://alshateracademy.com/icon-192x192.png"
+    }
+  ],
+  "webManifestUrl": "https://alshateracademy.com/manifest.webmanifest",
+  "generatorApp": "bubblewrap-cli",
+  "fallbackType": "customtabs",
+  "features": {
+    "locationDelegation": {
+      "enabled": false
+    },
+    "playBilling": {
+      "enabled": false
+    }
+  },
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false
+}

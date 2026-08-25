@@ -42,9 +42,41 @@ export class AuthService {
     }
 
     async login(user: any) {
+        // Ensure student has a StudentTenantProfile for their initial tenantId if present
+        if (user.role === 'STUDENT' && user.tenantId) {
+            try {
+                await this.prisma.studentTenantProfile.upsert({
+                    where: { userId_tenantId: { userId: user.id, tenantId: user.tenantId } },
+                    create: { userId: user.id, tenantId: user.tenantId, isActive: true, lastUsedAt: new Date() },
+                    update: { isActive: true, lastUsedAt: new Date() },
+                });
+            } catch (e) {
+                console.warn('Failed to ensure initial student tenant profile:', e);
+            }
+        }
+
+        let activeTenant: any = null;
+        if (user.tenantId) {
+            activeTenant = await this.prisma.tenant.findUnique({
+                where: { id: user.tenantId },
+                select: {
+                    id: true,
+                    name: true,
+                    subdomain: true,
+                    logoUrl: true,
+                    primaryColor: true,
+                    subject: true,
+                    grades: true,
+                    isActive: true,
+                    mobileNumber: true,
+                }
+            });
+        }
+
         const payload = { username: user.email, sub: user.id, role: user.role, tenantId: user.tenantId };
         return {
             access_token: this.jwtService.sign(payload),
+            activeTenant,
             user: {
                 id: user.id,
                 name: user.name,
@@ -57,6 +89,252 @@ export class AuthService {
                 tenantId: user.tenantId,
                 gradeLevel: user.gradeLevel,
             },
+        };
+    }
+
+    async getMyTenants(userId: string) {
+        const user = await this.prisma.user.findUnique({
+            where: { id: userId },
+            select: { id: true, role: true, tenantId: true }
+        });
+        if (!user) throw new UnauthorizedException('المستخدم غير موجود');
+
+        // Fetch all active student tenant profiles
+        const profiles = await this.prisma.studentTenantProfile.findMany({
+            where: { userId, isActive: true },
+            include: {
+                tenant: {
+                    select: {
+                        id: true,
+                        name: true,
+                        subdomain: true,
+                        logoUrl: true,
+                        primaryColor: true,
+                        subject: true,
+                        grades: true,
+                        isActive: true,
+                        mobileNumber: true,
+                    }
+                }
+            },
+            orderBy: { lastUsedAt: 'desc' }
+        });
+
+        let tenants = profiles.map(p => ({
+            ...p.tenant,
+            lastUsedAt: p.lastUsedAt,
+            profileId: p.id,
+        })).filter(t => t && t.isActive !== false);
+
+        // Include user's legacy tenantId if not already included
+        if (user.tenantId && !tenants.some(t => t.id === user.tenantId)) {
+            const legacyTenant = await this.prisma.tenant.findUnique({
+                where: { id: user.tenantId },
+                select: {
+                    id: true,
+                    name: true,
+                    subdomain: true,
+                    logoUrl: true,
+                    primaryColor: true,
+                    subject: true,
+                    grades: true,
+                    isActive: true,
+                    mobileNumber: true,
+                }
+            });
+            if (legacyTenant) {
+                tenants.unshift({
+                    ...legacyTenant,
+                    lastUsedAt: new Date(),
+                    profileId: 'legacy',
+                });
+                // Ensure profile is recorded
+                this.prisma.studentTenantProfile.upsert({
+                    where: { userId_tenantId: { userId, tenantId: legacyTenant.id } },
+                    create: { userId, tenantId: legacyTenant.id, isActive: true },
+                    update: { isActive: true },
+                }).catch(() => {});
+            }
+        }
+
+        const activeTenantId = user.tenantId || (tenants[0] ? tenants[0].id : null);
+        const activeTenant = tenants.find(t => t.id === activeTenantId) || tenants[0] || null;
+
+        return {
+            tenants,
+            activeTenantId: activeTenant ? activeTenant.id : null,
+            activeTenant,
+        };
+    }
+
+    async switchTenant(userId: string, tenantId: string) {
+        if (!tenantId) {
+            throw new BadRequestException('معرف المدرس مطلوب');
+        }
+
+        const user = await this.prisma.user.findUnique({ where: { id: userId } });
+        if (!user) throw new UnauthorizedException('المستخدم غير موجود');
+
+        const tenant = await this.prisma.tenant.findUnique({
+            where: { id: tenantId },
+            select: {
+                id: true,
+                name: true,
+                subdomain: true,
+                logoUrl: true,
+                primaryColor: true,
+                subject: true,
+                grades: true,
+                isActive: true,
+                mobileNumber: true,
+            }
+        });
+        if (!tenant) throw new BadRequestException('المدرس أو المنصة غير موجودة');
+
+        // Update / Upsert profile
+        await this.prisma.studentTenantProfile.upsert({
+            where: { userId_tenantId: { userId, tenantId } },
+            create: { userId, tenantId, isActive: true, lastUsedAt: new Date() },
+            update: { isActive: true, lastUsedAt: new Date() },
+        });
+
+        // Update active tenant on user model for backward compatibility
+        const updatedUser = await this.prisma.user.update({
+            where: { id: userId },
+            data: { tenantId: tenant.id },
+            select: {
+                id: true,
+                name: true,
+                email: true,
+                phone: true,
+                parentPhone: true,
+                governorate: true,
+                nationality: true,
+                role: true,
+                tenantId: true,
+                gradeLevel: true,
+            }
+        });
+
+        const payload = { username: updatedUser.email, sub: updatedUser.id, role: updatedUser.role, tenantId: tenant.id };
+        const access_token = this.jwtService.sign(payload);
+
+        return {
+            success: true,
+            access_token,
+            activeTenant: tenant,
+            user: updatedUser,
+            message: `تم التبديل بنجاح إلى منصة ${tenant.name}`,
+        };
+    }
+
+    async addTenant(userId: string, rawCode: string) {
+        if (!rawCode || typeof rawCode !== 'string') {
+            throw new BadRequestException('يرجى إدخال كود المدرس أو الرابط');
+        }
+
+        const cleanedCode = rawCode.trim().toLowerCase();
+
+        // 1. Try exact UUID match
+        let tenant = await this.prisma.tenant.findFirst({
+            where: {
+                OR: [
+                    { id: cleanedCode },
+                    { subdomain: cleanedCode },
+                    { customDomain: cleanedCode },
+                    { name: { equals: rawCode.trim(), mode: 'insensitive' } },
+                ]
+            }
+        });
+
+        // 2. Try match removing url parts (if student pasted a link like https://fathy.alshateracademy.com)
+        if (!tenant) {
+            const subdomainMatch = cleanedCode.replace(/^https?:\/\//, '').split('.')[0];
+            tenant = await this.prisma.tenant.findUnique({
+                where: { subdomain: subdomainMatch }
+            });
+        }
+
+        if (!tenant) {
+            throw new BadRequestException('لم يتم العثور على مدرس بهذا الكود أو الرابط');
+        }
+
+        // Upsert student tenant profile
+        await this.prisma.studentTenantProfile.upsert({
+            where: { userId_tenantId: { userId, tenantId: tenant.id } },
+            create: { userId, tenantId: tenant.id, isActive: true, lastUsedAt: new Date() },
+            update: { isActive: true, lastUsedAt: new Date() },
+        });
+
+        // Switch to this tenant immediately
+        return this.switchTenant(userId, tenant.id);
+    }
+
+    async removeTenant(userId: string, tenantId: string) {
+        if (!tenantId) throw new BadRequestException('معرف المدرس مطلوب');
+
+        await this.prisma.studentTenantProfile.updateMany({
+            where: { userId, tenantId },
+            data: { isActive: false }
+        });
+
+        // If user's current tenant is the one being removed, switch to another or null
+        const remaining = await this.prisma.studentTenantProfile.findFirst({
+            where: { userId, isActive: true },
+            orderBy: { lastUsedAt: 'desc' }
+        });
+
+        const newTenantId = remaining ? remaining.tenantId : null;
+        await this.prisma.user.update({
+            where: { id: userId },
+            data: { tenantId: newTenantId }
+        });
+
+        return this.getMyTenants(userId);
+    }
+
+    async mobileRefresh(userId: string, tenantId?: string) {
+        const user = await this.prisma.user.findUnique({ where: { id: userId } });
+        if (!user) throw new UnauthorizedException('المستخدم غير موجود');
+
+        const activeTenantId = tenantId || user.tenantId;
+        let activeTenant: any = null;
+        if (activeTenantId) {
+            activeTenant = await this.prisma.tenant.findUnique({
+                where: { id: activeTenantId },
+                select: {
+                    id: true,
+                    name: true,
+                    subdomain: true,
+                    logoUrl: true,
+                    primaryColor: true,
+                    subject: true,
+                    grades: true,
+                    isActive: true,
+                    mobileNumber: true,
+                }
+            });
+        }
+
+        const myTenantsData = await this.getMyTenants(userId);
+
+        const payload = { username: user.email, sub: user.id, role: user.role, tenantId: activeTenantId };
+        return {
+            access_token: this.jwtService.sign(payload),
+            activeTenant,
+            tenants: myTenantsData.tenants,
+            user: {
+                id: user.id,
+                name: user.name,
+                email: user.email,
+                phone: user.phone,
+                parentPhone: user.parentPhone,
+                governorate: user.governorate,
+                nationality: user.nationality,
+                role: user.role,
+                tenantId: activeTenantId,
+                gradeLevel: user.gradeLevel,
+            }
         };
     }
 

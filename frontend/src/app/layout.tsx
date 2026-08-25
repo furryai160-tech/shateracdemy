@@ -1,9 +1,11 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Toaster } from 'sonner';
 import DisableDevTools from "@/components/DisableDevTools";
-
+import { WorkspaceProvider } from "@/lib/workspace-context";
+import OfflineBanner from "@/components/pwa/OfflineBanner";
+import PWAInstallPrompt from "@/components/pwa/PWAInstallPrompt";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -18,22 +20,26 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://alshateracademy.com'),
   title: {
-    default: "شاطر أكاديمي - El Shater Academy",
+    default: "شاطر أكاديمي - Shater Academy",
     template: "%s | شاطر أكاديمي"
   },
-  description: "منصة شاطر أكاديمي - الحل الأمثل للمدرسين لإنشاء منصات تعليمية ذكية وإدارة الطلاب باحترافية.",
-  keywords: ["تعليم أونلاين", "منصة مدرسين", "شاطر أكاديمي", "SaaS Learning", "LMS Egypt"],
-  authors: [{ name: "FurryAI-Tech" }],
-  manifest: "/manifest.json",
-  // يرجى الانتباه: المقاسات المطلوبة لأيقونات الـ PWA هي 192x192 و 512x512 
-  // يجب وضعها في مجلد public بالأسماء icon-192x192.png و icon-512x512.png
+  description: "المنصة التعليمية الذكية للطلاب والمدرسين في مصر والوطن العربي - Shater Academy",
+  keywords: ["تعليم أونلاين", "منصة مدرسين", "شاطر أكاديمي", "SaaS Learning", "LMS Egypt", "PWA"],
+  authors: [{ name: "Shater Academy Tech" }],
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "شاطر أكاديمي",
+  },
   icons: {
     apple: "/icon-192x192.png",
+    icon: "/icon-192x192.png",
   },
   openGraph: {
-    title: "شاطر أكاديمي - El Shater Academy",
-    description: "أقوى منصة تعليمية للمدرسين في مصر والوطن العربي",
-    url: "https://alshateracdemy.com",
+    title: "شاطر أكاديمي - Shater Academy",
+    description: "أقوى منصة تعليمية للمدرسين والطلاب في مصر والوطن العربي",
+    url: "https://alshateracademy.com",
     siteName: "Shater Academy",
     images: [
       {
@@ -48,12 +54,16 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "شاطر أكاديمي",
-    description: "المنصة المتطورة لإدارة المحتوى التعليمي",
+    description: "المنصة المتطورة لإدارة المحتوى التعليمي للطلاب والمدرسين",
   },
 };
 
-export const viewport = {
-  themeColor: "#ffffff",
+export const viewport: Viewport = {
+  themeColor: "#0B0F19",
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -64,12 +74,16 @@ export default function RootLayout({
   return (
     <html lang="ar" dir="rtl" className="notranslate" translate="no" suppressHydrationWarning>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-[#0B0F19] text-white min-h-screen selection:bg-indigo-500 selection:text-white`}
         suppressHydrationWarning
       >
-        <DisableDevTools />
-        {children}
-        <Toaster position="top-center" richColors />
+        <WorkspaceProvider>
+          <OfflineBanner />
+          <DisableDevTools />
+          {children}
+          <PWAInstallPrompt />
+          <Toaster position="top-center" richColors theme="dark" />
+        </WorkspaceProvider>
       </body>
     </html>
   );

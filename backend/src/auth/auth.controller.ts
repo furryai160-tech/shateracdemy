@@ -95,6 +95,53 @@ export class AuthController {
         return req.user;
     }
 
+    // ==========================================
+    // مسارات الـ PWA & Mobile Multi-Tenant Workspaces
+    // ==========================================
+
+    @UseGuards(AuthGuard('jwt'))
+    @Get('mobile/my-tenants')
+    async getMyTenants(@Request() req: any) {
+        return this.authService.getMyTenants(req.user.id || req.user.sub || req.user.userId);
+    }
+
+    @UseGuards(AuthGuard('jwt'))
+    @Post('mobile/switch-tenant')
+    async switchTenant(@Request() req: any, @Body() body: { tenantId: string }) {
+        if (!body.tenantId) throw new BadRequestException('معرف المدرس مطلوب');
+        const userId = req.user.id || req.user.sub || req.user.userId;
+        return this.authService.switchTenant(userId, body.tenantId);
+    }
+
+    @UseGuards(AuthGuard('jwt'))
+    @Post('mobile/add-tenant')
+    async addTenant(@Request() req: any, @Body() body: { code: string }) {
+        if (!body.code) throw new BadRequestException('كود المدرس مطلوب');
+        const userId = req.user.id || req.user.sub || req.user.userId;
+        return this.authService.addTenant(userId, body.code);
+    }
+
+    @UseGuards(AuthGuard('jwt'))
+    @Post('mobile/remove-tenant')
+    async removeTenantPost(@Request() req: any, @Body() body: { tenantId: string }) {
+        const userId = req.user.id || req.user.sub || req.user.userId;
+        return this.authService.removeTenant(userId, body.tenantId);
+    }
+
+    @UseGuards(AuthGuard('jwt'))
+    @Get('mobile/refresh')
+    async mobileRefreshGet(@Request() req: any) {
+        const userId = req.user.id || req.user.sub || req.user.userId;
+        return this.authService.mobileRefresh(userId);
+    }
+
+    @UseGuards(AuthGuard('jwt'))
+    @Post('mobile/refresh')
+    async mobileRefreshPost(@Request() req: any, @Body() body: { tenantId?: string }) {
+        const userId = req.user.id || req.user.sub || req.user.userId;
+        return this.authService.mobileRefresh(userId, body?.tenantId);
+    }
+
     @Get('emergency-recover')
     async emergencyRecover(@Request() req: any) {
         const email = 'admin@academy.local';

@@ -57,6 +57,8 @@ model Tenant {
   primaryColor String? @default("#2563eb")
   theme        Theme   @default(MODERN)
   themeConfig  Json? // Extra customization keys
+  darkModeEnabled Boolean? @default(false)
+  status       String? @default("ACTIVE")
 
   vodafoneCashNumber String?
 
@@ -72,6 +74,7 @@ model Tenant {
   appNotifications AppNotification[]
   blogPosts     BlogPost[]
   exemptionRequests ExemptionRequest[]
+  studentProfiles   StudentTenantProfile[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -117,6 +120,7 @@ model User {
   forumComments      ForumComment[]      @relation("UserForumComments")
   forumVotes         ForumVote[]         @relation("UserForumVotes")
   blogPosts          BlogPost[]          @relation("UserBlogPosts")
+  studentProfiles    StudentTenantProfile[]
 }
 
 model WalletTransaction {
@@ -667,4 +671,28 @@ model ExemptionRequest {
 
   createdAt          DateTime       @default(now())
   updatedAt          DateTime       @updatedAt
+}
+
+// ==========================================
+// بروفايلات الطلاب لكل مدرس (Multi-Tenant Workspaces)
+// ==========================================
+
+model StudentTenantProfile {
+  id            String    @id @default(uuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenantId      String
+  tenant        Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  accessToken      String?
+  refreshToken     String?
+  refreshTokenHash String?
+  tokenIssuedAt    DateTime?
+  isActive      Boolean   @default(true)
+  lastUsedAt    DateTime  @default(now())
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([userId, tenantId])
+  @@index([userId])
+  @@index([tenantId])
 }

@@ -1,8 +1,9 @@
 'use client';
 
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import {
     Home,
     User,
@@ -22,39 +23,34 @@ import {
     X,
     Bell,
     MessageCircle,
-    Send,
     HeartHandshake,
     Radio,
     LogOut,
-    Terminal
+    Terminal,
+    Sparkles,
+    ChevronLeft
 } from 'lucide-react';
-import { usePathname } from 'next/navigation';
-import { useState, useEffect, useRef } from 'react';
 import { fetchAPI } from '../../lib/api';
 import { getStoredToken, getStoredUser, clearAuthSession } from '../../lib/auth';
+import { useWorkspace } from '../../lib/workspace-context';
+import { useTheme } from '../../lib/useTheme';
+import TeacherSwitcher from '../../components/workspace/TeacherSwitcher';
 import FloatingCodeStudio from '../../components/FloatingCodeStudio';
+import { motion, AnimatePresence } from 'framer-motion';
 
 export default function StudentDashboardLayout({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
     const router = useRouter();
+    const { activeTenant, isSwitching } = useWorkspace();
+    const { colors, accentColor } = useTheme();
+
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [user, setUser] = useState<any>(null);
     const [authChecked, setAuthChecked] = useState(false);
     const [avatar, setAvatar] = useState<string | null>(null);
-    const [realNotifications, setRealNotifications] = useState<any[]>([]);
-    
+    const [notifications, setNotifications] = useState<any[]>([]);
     const [notificationsOpen, setNotificationsOpen] = useState(false);
     const notificationsRef = useRef<HTMLDivElement>(null);
-
-    const getTimeAgo = (dateStr: string) => {
-        const diff = Math.floor((new Date().getTime() - new Date(dateStr).getTime()) / (1000 * 60 * 60 * 24));
-        if (diff === 0) return 'اليوم';
-        if (diff === 1) return 'البارحة';
-        if (diff < 30) return `${diff} يوم`;
-        if (diff < 60) return 'شهر';
-        if (diff < 365) return `${Math.floor(diff / 30)} شهر`;
-        return 'سنة+';
-    };
 
     useEffect(() => {
         function handleClickOutside(event: MouseEvent) {
@@ -62,8 +58,8 @@ export default function StudentDashboardLayout({ children }: { children: React.R
                 setNotificationsOpen(false);
             }
         }
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
     useEffect(() => {
@@ -75,7 +71,6 @@ export default function StudentDashboardLayout({ children }: { children: React.R
             return;
         }
 
-        // If a teacher accidentally navigates to /student/dashboard, send them to /dashboard
         if (storedUser.role === 'TEACHER') {
             router.replace('/dashboard');
             return;
@@ -84,19 +79,20 @@ export default function StudentDashboardLayout({ children }: { children: React.R
         setUser(storedUser);
         setAuthChecked(true);
 
-        fetchAPI('/wallet/transactions').then(txs => {
-            if (Array.isArray(txs)) {
-                setRealNotifications(txs.sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
-            }
-        }).catch(err => console.error("Could not fetch notifications", err));
+        fetchAPI('/wallet/transactions')
+            .then(txs => {
+                if (Array.isArray(txs)) {
+                    setNotifications(txs.sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
+                }
+            })
+            .catch(err => console.error('Could not fetch notifications', err));
 
         const loadAvatar = () => {
             const savedAvatar = typeof window !== 'undefined' ? localStorage.getItem('user_avatar') : null;
             if (savedAvatar) setAvatar(savedAvatar);
         };
-        
-        loadAvatar();
 
+        loadAvatar();
         window.addEventListener('avatarChanged', loadAvatar);
         return () => window.removeEventListener('avatarChanged', loadAvatar);
     }, [pathname, router]);
@@ -109,261 +105,326 @@ export default function StudentDashboardLayout({ children }: { children: React.R
     };
 
     const isProgrammingStudent = Boolean(
-        (typeof window !== 'undefined' && (
-            window.location.hostname.includes('yasynx') ||
-            window.location.hostname.includes('yaseen') ||
-            localStorage.getItem('tenant_subdomain') === 'yasynx' ||
-            localStorage.getItem('tenant') === 'yasynx' ||
-            localStorage.getItem('yasynx_student') === 'true'
-        )) ||
-        user?.tenantSubdomain === 'yasynx' ||
-        user?.tenant?.subdomain === 'yasynx' ||
-        user?.specialty === 'programming' ||
         user?.role === 'programming_student' ||
-        user?.registeredTenant === 'yasynx'
+        user?.specialty === 'programming' ||
+        activeTenant?.subdomain === 'yasynx'
     );
 
-    const baseNavItems = [
-        { name: 'الصفحة الرئيسية', href: '/student/dashboard', icon: Home },
-        ...(isProgrammingStudent ? [
-            { name: 'مختبر الأكواد السحابي (Code Lab) ⚡', href: '/student/code-lab', icon: Terminal }
-        ] : []),
-        { name: 'مجتمع الطلاب والمنتدى ✨', href: '/student/community', icon: MessageCircle },
-        { name: 'المدونة وخطط المنهج 📚', href: '/student/blog', icon: BookOpen },
-        { name: 'الملف الشخصي', href: '/student/settings', icon: User },
-        { name: 'دوراتي', href: '/student/my-courses', icon: PlaySquare },
-        { name: 'الدورات التعليمية', href: '/student/available-courses', icon: BookOpen },
+    const navItems = [
+        { name: 'الرئيسية', href: '/student/dashboard', icon: Home },
+        { name: 'دوراتي المسجلة', href: '/student/my-courses', icon: PlaySquare },
+        { name: 'الدورات المتاحة', href: '/student/available-courses', icon: BookOpen },
         { name: 'لايف المراجعة', href: '/student/live-revision', icon: Radio },
-        { name: 'الامتحانات المستقلة', href: '/student/exams', icon: ClipboardCheck },
+        { name: 'الامتحانات', href: '/student/exams', icon: ClipboardCheck },
         { name: 'المذكرات', href: '/student/notes', icon: FileText },
-        { name: 'أسئلتي', href: '/student/questions', icon: HelpCircle },
-        { name: 'بنك الأسئلة', href: '/student/question-bank', icon: Database },
-        { name: 'نتائج واجباتي', href: '/student/homework-results', icon: ClipboardCheck },
-        { name: 'نتائج امتحاناتي', href: '/student/exam-results', icon: CheckSquare },
+        ...(isProgrammingStudent ? [
+            { name: 'مختبر الأكواد (Code Lab)', href: '/student/code-lab', icon: Terminal }
+        ] : []),
+        { name: 'مجتمع الطلاب', href: '/student/community', icon: MessageCircle },
+        { name: 'المدونة والخطط', href: '/student/blog', icon: BookOpen },
+        { name: 'نتائج الامتحانات', href: '/student/exam-results', icon: CheckSquare },
         { name: 'المحفظة الإلكترونية', href: '/student/wallet', icon: Wallet },
         { name: 'طلب إعفاء', href: '/student/exemption', icon: HeartHandshake },
+        { name: 'الإعدادات وحسابي', href: '/student/settings', icon: User },
     ];
 
-    const navItems = baseNavItems;
-
-    const footerLinks = [
-        { name: 'عن المنصة', href: '/student/about', icon: Info },
-        { name: 'سياسة الخصوصية', href: '/student/privacy', icon: Shield },
-        { name: 'روابطنا الرسمية', href: '/student/links', icon: LinkIcon },
-        { name: 'المساعدة', href: '/student/help', icon: HelpIcon },
+    const mobileBottomNavItems = [
+        { name: 'الرئيسية', href: '/student/dashboard', icon: Home },
+        { name: 'كورساتي', href: '/student/my-courses', icon: PlaySquare },
+        { name: 'المباشر', href: '/student/live-revision', icon: Radio },
+        { name: 'الامتحانات', href: '/student/exams', icon: ClipboardCheck },
+        { name: 'المحفظة', href: '/student/wallet', icon: Wallet },
+        { name: 'حسابي', href: '/student/settings', icon: User },
     ];
 
     if (!authChecked || !user) {
         return (
-            <div className="flex h-screen items-center justify-center bg-slate-900" dir="rtl">
+            <div className="flex h-screen items-center justify-center bg-[#0B0F19]" dir="rtl">
                 <div className="flex flex-col items-center gap-4">
-                    <div className="w-14 h-14 bg-teal-500/20 rounded-2xl flex items-center justify-center border border-teal-500/30 animate-pulse">
-                        <span className="text-2xl">🎓</span>
+                    <div className="w-14 h-14 bg-indigo-500/20 rounded-2xl flex items-center justify-center border border-indigo-500/30 animate-pulse">
+                        <Image src="/logo.jpg" alt="Logo" width={40} height={40} className="rounded-xl" />
                     </div>
-                    <p className="text-slate-400 text-sm font-medium">جاري فتح لوحة الطالب...</p>
-                    <div className="flex gap-1">
-                        <span className="w-2 h-2 bg-teal-500 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-                        <span className="w-2 h-2 bg-teal-500 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-                        <span className="w-2 h-2 bg-teal-500 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
-                    </div>
+                    <div className="text-gray-300 font-bold text-sm">جاري فتح شاطر أكاديمي...</div>
                 </div>
             </div>
         );
     }
 
     return (
-        <div className="flex h-screen bg-slate-50 font-sans text-slate-800" dir="rtl">
-            {/* Sidebar */}
-            <aside className={`fixed md:relative inset-y-0 right-0 w-72 bg-white border-l border-slate-200 z-50 transform transition-transform duration-300 ease-in-out md:translate-x-0 ${mobileMenuOpen ? 'translate-x-0' : 'translate-x-full'} flex flex-col`}>
-                <div className="p-6 flex items-center justify-between border-b border-slate-100 flex-col gap-2">
-                    <div className="w-full flex justify-between items-center md:hidden mb-4">
-                        <span className="font-bold">الشاطر أكاديمي</span>
-                        <button onClick={() => setMobileMenuOpen(false)} className="p-1 text-slate-500">
-                            <X size={24} />
+        <div className="min-h-screen bg-[#0B0F19] text-gray-100 flex flex-col selection:bg-indigo-500 selection:text-white" dir="rtl">
+            {/* Top Navigation Bar */}
+            <header className="sticky top-0 z-40 bg-slate-900/80 backdrop-blur-xl border-b border-white/10 px-4 py-2.5">
+                <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
+                    {/* Left: Mobile Menu Toggle & Brand */}
+                    <div className="flex items-center gap-3">
+                        <button
+                            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                            className="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/5 md:hidden transition"
+                            aria-label="القائمة"
+                        >
+                            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
                         </button>
+
+                        <Link href="/student/dashboard" className="flex items-center gap-2.5 group">
+                            <div className="w-9 h-9 rounded-xl overflow-hidden border border-white/15 bg-indigo-600/20 p-0.5 shadow-md flex items-center justify-center">
+                                <Image
+                                    src="/logo.jpg"
+                                    alt="Shater Academy"
+                                    width={36}
+                                    height={36}
+                                    className="rounded-[10px] object-cover"
+                                />
+                            </div>
+                            <div className="hidden sm:flex flex-col">
+                                <span className="font-extrabold text-sm tracking-tight text-white group-hover:text-indigo-400 transition">
+                                    شاطر أكاديمي
+                                </span>
+                                <span className="text-[10px] text-gray-400 font-medium">Shater Academy</span>
+                            </div>
+                        </Link>
                     </div>
-                    {/* Logo Area */}
-                    <div className="w-24 h-24 bg-white rounded-full overflow-hidden flex items-center justify-center mb-2 mx-auto shadow-sm border border-slate-50">
-                        <Image src="/logo.jpg" alt="Logo" width={96} height={96} className="object-cover" />
+
+                    {/* Center: Teacher / Workspace Switcher */}
+                    <div className="flex items-center">
+                        <TeacherSwitcher />
+                    </div>
+
+                    {/* Right: Notifications & Profile */}
+                    <div className="flex items-center gap-2">
+                        {/* Notifications */}
+                        <div className="relative" ref={notificationsRef}>
+                            <button
+                                onClick={() => setNotificationsOpen(!notificationsOpen)}
+                                className="p-2 rounded-xl text-gray-300 hover:text-white hover:bg-white/10 relative transition"
+                                aria-label="الإشعارات"
+                            >
+                                <Bell className="w-5 h-5" />
+                                {notifications.length > 0 && (
+                                    <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-indigo-500 rounded-full ring-2 ring-slate-900" />
+                                )}
+                            </button>
+
+                            <AnimatePresence>
+                                {notificationsOpen && (
+                                    <motion.div
+                                        initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                                        exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                                        className="absolute left-0 mt-2 w-80 bg-slate-900 border border-white/10 rounded-2xl shadow-2xl p-4 z-50 overflow-hidden"
+                                    >
+                                        <div className="flex items-center justify-between border-b border-white/10 pb-2 mb-3">
+                                            <h4 className="font-bold text-xs text-white">الإشعارات والتنبيهات</h4>
+                                            <span className="text-[10px] text-gray-400">{notifications.length} جديد</span>
+                                        </div>
+                                        <div className="max-h-60 overflow-y-auto space-y-2 scrollbar-thin text-xs">
+                                            {notifications.length === 0 ? (
+                                                <p className="text-center text-gray-400 py-4">لا توجد إشعارات جديدة</p>
+                                            ) : (
+                                                notifications.slice(0, 5).map((n, i) => (
+                                                    <div key={i} className="p-2 rounded-xl bg-white/5 border border-white/5 text-gray-300">
+                                                        <div className="font-semibold text-white text-[11px]">
+                                                            {n.type === 'DEPOSIT' ? 'شحن رصيد' : 'عملية شراء'}
+                                                        </div>
+                                                        <div className="text-[10px] text-gray-400 mt-0.5">
+                                                            القيمة: {n.amount} ج.م ({n.status})
+                                                        </div>
+                                                    </div>
+                                                ))
+                                            )}
+                                        </div>
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
+                        </div>
+
+                        {/* User Avatar */}
+                        <Link
+                            href="/student/settings"
+                            className="flex items-center gap-2 p-1.5 rounded-xl hover:bg-white/5 transition border border-transparent hover:border-white/10"
+                        >
+                            <div className="w-8 h-8 rounded-full overflow-hidden border border-indigo-500/40 bg-slate-800 flex items-center justify-center">
+                                {avatar ? (
+                                    <Image src={avatar} alt="Avatar" width={32} height={32} className="object-cover w-full h-full" />
+                                ) : (
+                                    <span className="font-bold text-xs text-indigo-400">
+                                        {user?.name?.charAt(0) || 'ط'}
+                                    </span>
+                                )}
+                            </div>
+                        </Link>
                     </div>
                 </div>
+            </header>
 
-                <div className="flex-1 overflow-y-auto overflow-x-hidden scrollbar-thin scrollbar-thumb-slate-200">
-                    <nav className="py-4 space-y-1">
+            {/* Main Content Layout */}
+            <div className="flex-1 flex max-w-7xl w-full mx-auto pb-24 md:pb-8">
+                {/* Desktop Sidebar */}
+                <aside className="hidden md:flex flex-col w-64 shrink-0 p-4 sticky top-16 h-[calc(100vh-4rem)] border-l border-white/5">
+                    {/* Active Teacher Banner Badge */}
+                    <div className="mb-4 p-3 rounded-2xl bg-gradient-to-br from-indigo-950/60 to-slate-900/80 border border-indigo-500/20 shadow-inner">
+                        <div className="flex items-center gap-2.5">
+                            <div className="w-9 h-9 rounded-xl bg-indigo-600/30 border border-indigo-400/30 flex items-center justify-center shrink-0">
+                                <Sparkles className="w-4 h-4 text-indigo-400" />
+                            </div>
+                            <div className="truncate">
+                                <span className="text-[10px] text-indigo-300 font-semibold uppercase tracking-wider block">
+                                    مساحة المدرس
+                                </span>
+                                <span className="text-xs font-bold text-white truncate block">
+                                    {activeTenant?.name || 'شاطر أكاديمي'}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Navigation Items */}
+                    <nav className="flex-1 space-y-1 overflow-y-auto scrollbar-none pr-1">
                         {navItems.map((item) => {
-                            const currentActive = isActive(item.href);
+                            const active = isActive(item.href);
+                            const Icon = item.icon;
                             return (
                                 <Link
                                     key={item.href}
                                     href={item.href}
-                                    onClick={() => setMobileMenuOpen(false)}
-                                    className={`flex items-center gap-3 px-6 py-3 transition-colors text-[15px] font-bold border-r-4 ${currentActive ? 'bg-teal-50/70 text-teal-700 border-teal-600' : 'text-slate-600 hover:bg-slate-50 border-transparent hover:text-slate-900'}`}
+                                    className={`
+                                        flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all duration-150
+                                        ${
+                                            active
+                                                ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/30'
+                                                : 'text-gray-300 hover:text-white hover:bg-white/5'
+                                        }
+                                    `}
                                 >
-                                    <item.icon size={20} className={currentActive ? 'text-teal-600' : 'text-slate-400'} strokeWidth={currentActive ? 2.5 : 2} />
-                                    {item.name}
+                                    <div className="flex items-center gap-3">
+                                        <Icon className={`w-4 h-4 ${active ? 'text-white' : 'text-gray-400'}`} />
+                                        <span>{item.name}</span>
+                                    </div>
+                                    {active && <ChevronLeft className="w-3.5 h-3.5" />}
                                 </Link>
                             );
                         })}
                     </nav>
 
-                    <div className="px-6 py-4 border-t border-slate-100 mt-2">
-                        <nav className="space-y-1">
-                            {footerLinks.map((item) => (
-                                <Link
-                                    key={item.name}
-                                    href={item.href}
-                                    className="flex items-center gap-3 py-2 text-slate-500 hover:text-slate-800 transition-colors text-sm font-medium"
-                                >
-                                    <item.icon size={18} className="text-slate-400" />
-                                    {item.name}
-                                </Link>
-                            ))}
-                        </nav>
-                    </div>
-                </div>
-
-                {/* Footer Apps & Social */}
-                <div className="border-t border-slate-100 px-6 pt-4 pb-2">
-                    <button
-                        onClick={handleLogout}
-                        className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-red-500 hover:bg-red-50 border border-red-100 hover:border-red-200 transition-all font-bold text-sm mb-3"
-                    >
-                        <LogOut size={18} />
-                        تسجيل الخروج
-                    </button>
-                </div>
-                <div className="p-6 border-t border-slate-100 bg-slate-50/80">
-                    <div className="flex justify-center gap-3 mb-5">
-                        <div className="w-8 h-8 rounded-full bg-green-500 flex items-center justify-center text-white cursor-pointer hover:opacity-90 shadow-sm transition-opacity">
-                            <MessageCircle size={16} fill="currentColor" className="text-white" />
-                        </div>
-                        <div className="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center text-white cursor-pointer hover:opacity-90 shadow-sm transition-opacity">
-                            <Send size={14} className="text-white ml-[2px] mt-[2px]" />
-                        </div>
-                    </div>
-                    <div className="flex gap-2 justify-center mb-4">
-                        <img src="https://upload.wikimedia.org/wikipedia/commons/3/3c/Download_on_the_App_Store_Badge.svg" alt="App Store" className="h-8 cursor-pointer hover:opacity-80 transition-opacity" />
-                        <img src="https://upload.wikimedia.org/wikipedia/commons/7/78/Google_Play_Store_badge_EN.svg" alt="Google Play" className="h-8 cursor-pointer hover:opacity-80 transition-opacity" />
-                    </div>
-                    <div className="flex flex-col items-center gap-1 mt-2 text-[10px] text-slate-400">
-                        <span className="font-bold">Powered By:</span>
-                        <div className="flex items-center gap-1.5 mt-1" itemScope itemType="https://schema.org/Person">
-                            <meta itemProp="name" content="ياسين صبري العوامي - Yasseen Sabry Elawamy" />
-                            <meta itemProp="jobTitle" content="Developer" />
-                            <img src="/yassin-developer.png" alt="ياسين صبري العوامي Yasseen Sabry Elawamy" className="w-5 h-5 rounded-full object-cover border border-slate-300" itemProp="image" />
-                            <span className="font-bold text-slate-600">Yasseen Sabry</span>
-                        </div>
-                    </div>
-                </div>
-            </aside>
-
-            {mobileMenuOpen && (
-                <div className="fixed inset-0 bg-slate-900/50 z-40 md:hidden backdrop-blur-sm transition-all" onClick={() => setMobileMenuOpen(false)} />
-            )}
-
-            <main className="flex-1 flex flex-col h-full overflow-hidden w-full relative">
-                {/* Header */}
-                <header className="h-20 bg-white border-b border-slate-100 flex items-center justify-between px-6 shrink-0 z-10 w-full shadow-[0_4px_20px_-15px_rgba(0,0,0,0.05)]">
-                    <div className="flex items-center gap-4">
-                        <button onClick={() => setMobileMenuOpen(true)} className="md:hidden p-2 -mr-2 text-slate-600 hover:bg-slate-50 rounded-lg">
-                            <Menu size={24} />
-                        </button>
-                        <h1 className="text-lg font-bold text-slate-700 hidden md:block">
-                            {navItems.find(i => i.href === pathname)?.name || 'اللوحة التعليمية'}
-                        </h1>
-                    </div>
-                    
-                    <div className="flex items-center gap-5">
-                        {/* Notifications Dropdown */}
-                        <div className="relative" ref={notificationsRef}>
-                            <button 
-                                onClick={() => setNotificationsOpen(!notificationsOpen)}
-                                className="text-slate-400 hover:text-slate-600 relative transition-colors focus:outline-none"
-                            >
-                                <Bell size={22} className={notificationsOpen ? "text-teal-600" : ""} />
-                                <span className="absolute top-0 right-0.5 w-2 h-2 bg-red-500 rounded-full border border-white"></span>
-                            </button>
-                            
-                            {notificationsOpen && (
-                                <div className="absolute top-full left-0 md:left-0 mt-4 w-[300px] sm:w-[340px] bg-white rounded-xl shadow-[0_10px_40px_-10px_rgba(0,0,0,0.15)] border border-slate-100 overflow-hidden z-[60]">
-                                    <div className="flex justify-between items-center p-4 border-b border-slate-100 bg-slate-50/40">
-                                        <h3 className="font-bold text-slate-800 text-[15px]">الإشعارات</h3>
-                                        <button className="text-[11px] font-bold text-slate-400 hover:text-teal-600 transition-colors">لا يوجد جديد</button>
-                                    </div>
-                                    
-                                    <div className="max-h-[360px] overflow-y-auto">
-                                        {realNotifications.length > 0 ? realNotifications.slice(0, 10).map((notif: any) => {
-                                            const isDeposit = notif.type === 'DEPOSIT';
-                                            const amountStr = Number(notif.amount).toFixed(2);
-                                            const isPending = notif.status === 'PENDING';
-                                            const isRejected = notif.status === 'REJECTED';
-                                            return (
-                                                <div key={notif.id} className="p-4 border-b border-slate-50 hover:bg-slate-50 transition-colors cursor-pointer flex gap-4 text-right">
-                                                    <div className="flex flex-col items-center gap-1 shrink-0">
-                                                        <div className={`w-12 h-12 rounded-full flex items-center justify-center border shadow-sm ${isDeposit ? 'bg-green-50 text-green-600 border-green-100' : 'bg-orange-50 text-orange-500 border-orange-100'}`}>
-                                                            {isDeposit ? <Wallet size={20} /> : <PlaySquare size={20} />}
-                                                        </div>
-                                                        <span className="text-[9px] font-bold text-slate-400 mt-0.5">{getTimeAgo(notif.createdAt)}</span>
-                                                    </div>
-                                                    <div className="flex-1 mt-1">
-                                                        <h4 className="text-[14px] font-bold text-slate-800 mb-1.5 leading-snug">
-                                                            {isDeposit ? `تم طلب شحن محفظتك بقيمة ${amountStr} جنيه` : `تمت عملية شراء بقيمة ${amountStr} جنيه`}
-                                                            {isPending && <span className="ml-2 text-[10px] text-yellow-600 bg-yellow-50 px-2 py-0.5 rounded">قيد المراجعة</span>}
-                                                            {isRejected && <span className="ml-2 text-[10px] text-red-600 bg-red-50 px-2 py-0.5 rounded">مرفوض</span>}
-                                                        </h4>
-                                                        <p className="text-[11px] text-slate-500 leading-relaxed font-bold">
-                                                            {isDeposit 
-                                                                ? `تم إرسال طلب شحن محفظتك بمبلغ ${amountStr} جنيه ${notif.status === 'APPROVED' ? 'بنجاح' : ''}`
-                                                                : `تمت عملية شراء دورة تعليمية بنجاح وتم خصم ${amountStr} جنيه`
-                                                            }
-                                                        </p>
-                                                    </div>
-                                                </div>
-                                            );
-                                        }) : (
-                                            <div className="p-6 text-center text-slate-400 font-bold text-sm">
-                                                لا توجد إشعارات حالياً
-                                            </div>
-                                        )}
-                                    </div>
-                                    
-                                    <Link href="/student/notifications" className="block w-full text-center py-3.5 text-[12px] font-bold text-slate-400 hover:text-teal-700 hover:bg-slate-50 transition-colors bg-white border-t border-slate-100">
-                                        عرض المزيد من الإشعارات
-                                    </Link>
-                                </div>
-                            )}
-                        </div>
-                        <Link href="/student/settings" title="إعدادات الحساب" className="flex items-center gap-3 bg-slate-50 hover:bg-slate-100 pr-3 pl-1 py-1 rounded-full transition-colors border border-slate-100">
-                            {user?.name && <span className="font-bold text-sm text-slate-700 hidden md:block">{user.name.split(' ')[0]}</span>}
-                            <div className="w-8 h-8 rounded-full bg-teal-100 flex items-center justify-center overflow-hidden border border-teal-200 shadow-sm">
-                                {avatar ? (
-                                    <img src={avatar} alt="User Avatar" className="w-full h-full object-cover" />
-                                ) : user?.name ? (
-                                    <span className="font-bold text-teal-700 text-sm mt-0.5">{user.name[0]}</span>
-                                ) : (
-                                    <User size={16} className="text-teal-600" />
-                                )}
-                            </div>
-                        </Link>
-
-                        {/* Logout Button in Header */}
+                    {/* Logout Button */}
+                    <div className="pt-3 border-t border-white/10 mt-auto">
                         <button
                             onClick={handleLogout}
-                            title="تسجيل الخروج"
-                            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-red-500 hover:bg-red-50 border border-red-100 hover:border-red-200 transition-all font-bold text-sm"
+                            className="w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold text-red-400 hover:text-red-300 hover:bg-red-500/10 transition"
                         >
-                            <LogOut size={17} />
-                            <span className="hidden md:inline">خروج</span>
+                            <LogOut className="w-4 h-4" />
+                            <span>تسجيل الخروج</span>
                         </button>
                     </div>
-                </header>
+                </aside>
 
-                <div className="flex-1 overflow-y-auto scroll-smooth bg-slate-50/50 relative">
+                {/* Mobile Drawer (Menu) */}
+                <AnimatePresence>
+                    {mobileMenuOpen && (
+                        <>
+                            <motion.div
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={{ opacity: 0 }}
+                                onClick={() => setMobileMenuOpen(false)}
+                                className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 md:hidden"
+                            />
+                            <motion.div
+                                initial={{ x: '100%' }}
+                                animate={{ x: 0 }}
+                                exit={{ x: '100%' }}
+                                transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+                                className="fixed top-0 right-0 bottom-0 w-72 bg-slate-900 border-l border-white/10 z-50 p-5 flex flex-col shadow-2xl md:hidden overflow-y-auto"
+                            >
+                                <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-4">
+                                    <div className="flex items-center gap-2">
+                                        <Image src="/logo.jpg" alt="Logo" width={32} height={32} className="rounded-lg" />
+                                        <span className="font-bold text-sm text-white">قائمة المنصة</span>
+                                    </div>
+                                    <button
+                                        onClick={() => setMobileMenuOpen(false)}
+                                        className="p-1 rounded-lg text-gray-400 hover:text-white"
+                                    >
+                                        <X className="w-5 h-5" />
+                                    </button>
+                                </div>
+
+                                <nav className="flex-1 space-y-1.5">
+                                    {navItems.map((item) => {
+                                        const active = isActive(item.href);
+                                        const Icon = item.icon;
+                                        return (
+                                            <Link
+                                                key={item.href}
+                                                href={item.href}
+                                                onClick={() => setMobileMenuOpen(false)}
+                                                className={`
+                                                    flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition
+                                                    ${
+                                                        active
+                                                            ? 'bg-indigo-600 text-white'
+                                                            : 'text-gray-300 hover:text-white hover:bg-white/5'
+                                                    }
+                                                `}
+                                            >
+                                                <Icon className="w-4 h-4" />
+                                                <span>{item.name}</span>
+                                            </Link>
+                                        );
+                                    })}
+                                </nav>
+
+                                <div className="pt-4 border-t border-white/10 mt-4">
+                                    <button
+                                        onClick={handleLogout}
+                                        className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-red-400 hover:bg-red-500/10 transition"
+                                    >
+                                        <LogOut className="w-4 h-4" />
+                                        <span>تسجيل الخروج</span>
+                                    </button>
+                                </div>
+                            </motion.div>
+                        </>
+                    )}
+                </AnimatePresence>
+
+                {/* Page Content View */}
+                <main className="flex-1 p-4 md:p-6 overflow-x-hidden min-w-0">
                     {children}
-                </div>
-            </main>
+                </main>
+            </div>
 
-            {/* Global Floating Draggable Resizable Code Studio (For YASYNX Programming Students Only) */}
+            {/* Mobile Bottom Navigation Bar (App-like Dock) */}
+            <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-slate-950/90 backdrop-blur-xl border-t border-white/10 px-2 py-2 safe-area-pb">
+                <div className="flex items-center justify-around">
+                    {mobileBottomNavItems.map((item) => {
+                        const active = isActive(item.href);
+                        const Icon = item.icon;
+                        return (
+                            <Link
+                                key={item.href}
+                                href={item.href}
+                                className={`
+                                    flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all duration-200
+                                    ${active ? 'text-indigo-400 scale-105' : 'text-gray-400 hover:text-gray-200'}
+                                `}
+                            >
+                                <Icon className="w-5 h-5" />
+                                <span className={`text-[10px] mt-1 font-medium ${active ? 'font-bold text-white' : ''}`}>
+                                    {item.name}
+                                </span>
+                                {active && (
+                                    <motion.div
+                                        layoutId="bottomNavIndicator"
+                                        className="w-1.5 h-1.5 bg-indigo-500 rounded-full mt-0.5"
+                                    />
+                                )}
+                            </Link>
+                        );
+                    })}
+                </div>
+            </nav>
+
+            {/* Floating Code Studio for Programming Students */}
             {isProgrammingStudent && <FloatingCodeStudio />}
         </div>
     );
