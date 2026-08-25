@@ -13,7 +13,6 @@
   "enableNotifications": true,
   "startUrl": "/student/dashboard",
   "iconUrl": "https://alshateracademy.com/icon-512x512.png",
-  "maskableIconUrl": "https://alshateracademy.com/icon-512x512.png",
   "splashScreenFadeOutDuration": 300,
   "signingKey": {
     "path": "./android.keystore",
