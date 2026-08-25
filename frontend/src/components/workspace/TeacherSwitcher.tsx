@@ -118,10 +118,10 @@ export default function TeacherSwitcher() {
             <button
                 id="teacher-switcher-trigger"
                 onClick={() => setIsOpen(!isOpen)}
-                className="group flex items-center gap-2.5 px-3 py-1.5 rounded-full border border-white/10 bg-slate-900/60 hover:bg-slate-800/80 backdrop-blur-md transition-all duration-200 shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+                className="group flex items-center gap-1.5 md:gap-2.5 px-2 md:px-3 py-1.5 rounded-full border border-white/10 bg-slate-900/60 hover:bg-slate-800/80 backdrop-blur-md transition-all duration-200 shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
                 aria-expanded={isOpen}
             >
-                <div className="relative w-8 h-8 rounded-full overflow-hidden border border-white/20 bg-slate-800 flex items-center justify-center shrink-0">
+                <div className="relative w-7 h-7 md:w-8 md:h-8 rounded-full overflow-hidden border border-white/20 bg-slate-800 flex items-center justify-center shrink-0">
                     {activeTenant?.logoUrl ? (
                         <Image
                             src={activeTenant.logoUrl}
@@ -140,13 +140,13 @@ export default function TeacherSwitcher() {
                     )}
                 </div>
 
-                <div className="text-right flex flex-col min-w-[70px] max-w-[140px] truncate">
-                    <span className="text-[10px] text-indigo-300 font-medium leading-none flex items-center gap-1">
-                        <Sparkles className="w-2.5 h-2.5" />
-                        المدرس الحالي
+                <div className="text-right flex flex-col min-w-[50px] max-w-[80px] md:max-w-[140px] truncate">
+                    <span className="text-[9px] md:text-[10px] text-indigo-300 font-medium leading-none flex items-center gap-1">
+                        <Sparkles className="w-2.5 h-2.5 hidden sm:block" />
+                        المدرس
                     </span>
-                    <span className="text-xs font-bold text-white truncate mt-0.5">
-                        {activeTenant?.name || 'اختر المدرس'}
+                    <span className="text-[11px] md:text-xs font-bold text-white truncate mt-0.5">
+                        {activeTenant?.name || 'اختر'}
                     </span>
                 </div>
 

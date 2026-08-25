@@ -153,26 +153,26 @@ export default function StudentDashboardLayout({ children }: { children: React.R
     return (
         <div className="min-h-screen bg-[#0B0F19] text-gray-100 flex flex-col selection:bg-indigo-500 selection:text-white" dir="rtl">
             {/* Top Navigation Bar */}
-            <header className="sticky top-0 z-40 bg-slate-900/80 backdrop-blur-xl border-b border-white/10 px-4 py-2.5">
-                <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
+            <header className="sticky top-0 z-40 bg-slate-900/80 backdrop-blur-xl border-b border-white/10 px-2 md:px-4 py-2 md:py-2.5 max-w-[100vw] overflow-x-hidden">
+                <div className="max-w-7xl mx-auto flex items-center justify-between gap-1.5 md:gap-3">
                     {/* Left: Mobile Menu Toggle & Brand */}
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-1.5 md:gap-3 shrink-0">
                         <button
                             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                            className="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/5 md:hidden transition"
+                            className="p-1.5 md:p-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/5 md:hidden transition"
                             aria-label="القائمة"
                         >
-                            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+                            {mobileMenuOpen ? <X className="w-5 h-5 md:w-5 md:h-5" /> : <Menu className="w-5 h-5 md:w-5 md:h-5" />}
                         </button>
 
-                        <Link href="/student/dashboard" className="flex items-center gap-2.5 group">
-                            <div className="w-9 h-9 rounded-xl overflow-hidden border border-white/15 bg-indigo-600/20 p-0.5 shadow-md flex items-center justify-center">
+                        <Link href="/student/dashboard" className="flex items-center gap-2 md:gap-2.5 group">
+                            <div className="w-8 h-8 md:w-9 md:h-9 rounded-xl overflow-hidden border border-white/15 bg-indigo-600/20 p-0.5 shadow-md flex items-center justify-center shrink-0">
                                 <Image
                                     src="/logo.jpg"
                                     alt="Shater Academy"
                                     width={36}
                                     height={36}
-                                    className="rounded-[10px] object-cover"
+                                    className="rounded-[8px] md:rounded-[10px] object-cover"
                                 />
                             </div>
                             <div className="hidden sm:flex flex-col">
@@ -185,22 +185,22 @@ export default function StudentDashboardLayout({ children }: { children: React.R
                     </div>
 
                     {/* Center: Teacher / Workspace Switcher */}
-                    <div className="flex items-center">
+                    <div className="flex items-center shrink min-w-0">
                         <TeacherSwitcher />
                     </div>
 
                     {/* Right: Notifications & Profile */}
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1 md:gap-2 shrink-0">
                         {/* Notifications */}
                         <div className="relative" ref={notificationsRef}>
                             <button
                                 onClick={() => setNotificationsOpen(!notificationsOpen)}
-                                className="p-2 rounded-xl text-gray-300 hover:text-white hover:bg-white/10 relative transition"
+                                className="p-1.5 md:p-2 rounded-xl text-gray-300 hover:text-white hover:bg-white/10 relative transition"
                                 aria-label="الإشعارات"
                             >
-                                <Bell className="w-5 h-5" />
+                                <Bell className="w-4 h-4 md:w-5 md:h-5" />
                                 {notifications.length > 0 && (
-                                    <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-indigo-500 rounded-full ring-2 ring-slate-900" />
+                                    <span className="absolute top-1 md:top-1.5 right-1 md:right-1.5 w-1.5 h-1.5 md:w-2 md:h-2 bg-indigo-500 rounded-full ring-2 ring-slate-900" />
                                 )}
                             </button>
 
@@ -240,13 +240,13 @@ export default function StudentDashboardLayout({ children }: { children: React.R
                         {/* User Avatar */}
                         <Link
                             href="/student/settings"
-                            className="flex items-center gap-2 p-1.5 rounded-xl hover:bg-white/5 transition border border-transparent hover:border-white/10"
+                            className="flex items-center gap-2 p-1 md:p-1.5 rounded-xl hover:bg-white/5 transition border border-transparent hover:border-white/10"
                         >
-                            <div className="w-8 h-8 rounded-full overflow-hidden border border-indigo-500/40 bg-slate-800 flex items-center justify-center">
+                            <div className="w-7 h-7 md:w-8 md:h-8 rounded-full overflow-hidden border border-indigo-500/40 bg-slate-800 flex items-center justify-center shrink-0">
                                 {avatar ? (
                                     <Image src={avatar} alt="Avatar" width={32} height={32} className="object-cover w-full h-full" />
                                 ) : (
-                                    <span className="font-bold text-xs text-indigo-400">
+                                    <span className="font-bold text-[10px] md:text-xs text-indigo-400">
                                         {user?.name?.charAt(0) || 'ط'}
                                     </span>
                                 )}
