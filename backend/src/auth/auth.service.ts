@@ -353,10 +353,116 @@ export class AuthService {
         return { otp, phone: user.phone, name: user.name }; // OTP is returned here for the controller to dispatch
     }
 
+    async verifyParentPhone(identifier: string, parentPhone: string) {
+        if (!identifier || !parentPhone) {
+            throw new BadRequestException('يرجى إدخال رقم الطالب ورقم ولي الأمر');
+        }
+
+        const rawIdent = identifier.trim();
+        const normalize = (p: string) => (p || '').replace(/^(\+2|002|2)/, '').replace(/\D/g, '').replace(/^0/, '');
+        const normIdent = normalize(rawIdent);
+        const normParent = normalize(parentPhone.trim());
+
+        let user = await this.prisma.user.findFirst({
+            where: {
+                OR: [
+                    { email: { equals: rawIdent, mode: 'insensitive' } },
+                    { phone: rawIdent },
+                    { phone: `0${normIdent}` },
+                    { phone: `+20${normIdent}` },
+                    { phone: `20${normIdent}` },
+                    { email: `student_${normIdent}@alshateracademy.com` },
+                    { email: `student_0${normIdent}@alshateracademy.com` },
+                ]
+            }
+        });
+
+        if (!user && normIdent.length >= 8) {
+            const allUsersWithPhone = await this.prisma.user.findMany({
+                where: { phone: { not: null } },
+                select: { id: true, email: true, phone: true, parentPhone: true, name: true, role: true }
+            });
+            user = allUsersWithPhone.find(u => normalize(u.phone!) === normIdent) as any;
+        }
+
+        if (!user) {
+            throw new BadRequestException('لم يتم العثور على حساب مسجل بهذا الرقم أو البريد الإلكتروني');
+        }
+
+        if (!user.parentPhone) {
+            throw new BadRequestException('لا يوجد رقم ولي أمر مسجل في هذا الحساب، يرجى التواصل مع الإدارة');
+        }
+
+        const dbParentNorm = normalize(user.parentPhone);
+        if (dbParentNorm !== normParent) {
+            throw new BadRequestException('رقم ولي الأمر المدخل غير مطابق للرقم المسجل في حساب الطالب');
+        }
+
+        return {
+            valid: true,
+            studentName: user.name || 'الطالب',
+            message: 'تم التحقق من تطابق رقم ولي الأمر بنجاح'
+        };
+    }
+
+    async resetPasswordByParentPhone(identifier: string, parentPhone: string, newPassword: string) {
+        if (!identifier || !parentPhone || !newPassword) {
+            throw new BadRequestException('جميع الحقول مطلوبة (رقم الطالب، رقم ولي الأمر، وكلمة المرور الجديدة)');
+        }
+
+        if (newPassword.length < 6) {
+            throw new BadRequestException('كلمة المرور يجب أن تكون 6 أحرف أو أرقام على الأقل');
+        }
+
+        // Verify parent phone first
+        await this.verifyParentPhone(identifier, parentPhone);
+
+        const rawIdent = identifier.trim();
+        const normalize = (p: string) => (p || '').replace(/^(\+2|002|2)/, '').replace(/\D/g, '').replace(/^0/, '');
+        const normIdent = normalize(rawIdent);
+
+        let user = await this.prisma.user.findFirst({
+            where: {
+                OR: [
+                    { email: { equals: rawIdent, mode: 'insensitive' } },
+                    { phone: rawIdent },
+                    { phone: `0${normIdent}` },
+                    { phone: `+20${normIdent}` },
+                    { phone: `20${normIdent}` },
+                    { email: `student_${normIdent}@alshateracademy.com` },
+                    { email: `student_0${normIdent}@alshateracademy.com` },
+                ]
+            }
+        });
+
+        if (!user && normIdent.length >= 8) {
+            const allUsersWithPhone = await this.prisma.user.findMany({
+                where: { phone: { not: null } },
+                select: { id: true, email: true, phone: true, parentPhone: true, name: true }
+            });
+            user = allUsersWithPhone.find(u => normalize(u.phone!) === normIdent) as any;
+        }
+
+        if (!user) {
+            throw new BadRequestException('حدث خطأ أثناء تعديل كلمة المرور');
+        }
+
+        const hashedPassword = await bcrypt.hash(newPassword, 10);
+        await this.prisma.user.update({
+            where: { id: user.id },
+            data: { password: hashedPassword },
+        });
+
+        return {
+            success: true,
+            message: 'تم تغيير كلمة المرور بنجاح! يمكنك الآن تسجيل الدخول بكلمة المرور الجديدة'
+        };
+    }
+
     async resetPassword(email: string, otp: string, newPassword: string) {
         const record = this.otpStore.get(otp);
         if (!record || record.email !== email || record.expiresAt < Date.now()) {
-            throw new BadRequestException('كود غير صحيح التعديل أو انتهت صلاحيته');
+            throw new BadRequestException('كود غير صحيح أو انتهت صلاحيته');
         }
 
         const hashedPassword = await bcrypt.hash(newPassword, 10);

@@ -3,24 +3,24 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Star, Loader2, BookOpen, PlayCircle, PlusCircle } from 'lucide-react';
 import { fetchAPI } from '../../../lib/api';
+import { useWorkspace } from '../../../lib/workspace-context';
 
 export default function AvailableCoursesPage() {
+    const { activeTenant } = useWorkspace();
     const [courses, setCourses] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
         async function load() {
+            setLoading(true);
             try {
-                const userStr = localStorage.getItem('user');
-                const user = userStr ? JSON.parse(userStr) : null;
-                
                 let coursesData = [];
-                if (user?.tenantId) {
-                    coursesData = await fetchAPI(`/courses?tenantId=${user.tenantId}`);
+                if (activeTenant?.id) {
+                    coursesData = await fetchAPI(`/courses?tenantId=${activeTenant.id}`);
                 } else {
                     coursesData = await fetchAPI('/courses');
                 }
-                setCourses(coursesData || []);
+                setCourses(Array.isArray(coursesData) ? coursesData : []);
             } catch (error) {
                 console.error(error);
             } finally {
@@ -28,7 +28,7 @@ export default function AvailableCoursesPage() {
             }
         }
         load();
-    }, []);
+    }, [activeTenant?.id]);
 
     if (loading) return <div className="p-12 flex justify-center items-center h-full"><Loader2 className="animate-spin text-teal-600 w-10 h-10" /></div>;
 

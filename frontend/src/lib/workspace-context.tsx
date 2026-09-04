@@ -128,6 +128,18 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         }
 
         setIsSwitching(true);
+        const token = getStoredToken();
+        if (!token) {
+            const foundTenant = tenants.find(t => t.id === tenantId);
+            if (foundTenant) {
+                setActiveTenant(foundTenant);
+                localStorage.setItem('active_tenant_cache', JSON.stringify(foundTenant));
+                window.dispatchEvent(new CustomEvent('workspaceChanged', { detail: { tenantId, tenant: foundTenant } }));
+            }
+            setIsSwitching(false);
+            return true;
+        }
+
         try {
             const res = await fetchAPI('/auth/mobile/switch-tenant', {
                 method: 'POST',
@@ -155,8 +167,14 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
             }
             return false;
         } catch (error: any) {
-            console.error('[Workspace] Switch tenant failed:', error);
-            throw error;
+            console.warn('[Workspace] Switch tenant failed, fallback to local switch:', error.message);
+            const foundTenant = tenants.find(t => t.id === tenantId);
+            if (foundTenant) {
+                setActiveTenant(foundTenant);
+                localStorage.setItem('active_tenant_cache', JSON.stringify(foundTenant));
+                window.dispatchEvent(new CustomEvent('workspaceChanged', { detail: { tenantId, tenant: foundTenant } }));
+            }
+            return true;
         } finally {
             setIsSwitching(false);
         }

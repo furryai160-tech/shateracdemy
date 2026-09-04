@@ -43,6 +43,22 @@ export class AuthController {
         }
         return this.authService.resetPassword(body.email, body.otp, body.newPassword);
     }
+
+    @Post('verify-parent-phone')
+    async verifyParentPhone(@Body() body: { identifier: string, parentPhone: string }) {
+        if (!body.identifier || !body.parentPhone) {
+            throw new BadRequestException('يرجى إدخال رقم الطالب ورقم ولي الأمر');
+        }
+        return this.authService.verifyParentPhone(body.identifier, body.parentPhone);
+    }
+
+    @Post('reset-password-parent')
+    async resetPasswordParent(@Body() body: { identifier: string, parentPhone: string, newPassword: string }) {
+        if (!body.identifier || !body.parentPhone || !body.newPassword) {
+            throw new BadRequestException('جميع الحقول مطلوبة');
+        }
+        return this.authService.resetPasswordByParentPhone(body.identifier, body.parentPhone, body.newPassword);
+    }
     
     @Post('login')
     async login(@Body() loginDto: any) {

@@ -3,20 +3,29 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { PlayCircle, Loader2, BookOpen } from 'lucide-react';
 import { fetchAPI } from '../../../lib/api';
+import { useWorkspace } from '../../../lib/workspace-context';
 
 export default function MyCoursesPage() {
+    const { activeTenant } = useWorkspace();
     const [enrollments, setEnrollments] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
+        setLoading(true);
         fetchAPI('/enrollments/my').then(data => {
-            setEnrollments(data || []);
+            const list = Array.isArray(data) ? data : [];
+            const filtered = list.filter((e: any) => {
+                if (!activeTenant?.id) return true;
+                const cTenantId = e.course?.tenantId || e.course?.tenant?.id;
+                return cTenantId === activeTenant.id;
+            });
+            setEnrollments(filtered);
             setLoading(false);
         }).catch(err => {
             console.error(err);
             setLoading(false);
         });
-    }, []);
+    }, [activeTenant?.id]);
 
     if (loading) return <div className="p-12 flex justify-center items-center h-full"><Loader2 className="animate-spin text-teal-600 w-10 h-10" /></div>;
 

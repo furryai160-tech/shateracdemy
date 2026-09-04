@@ -23,12 +23,15 @@ import {
 } from 'lucide-react';
 import { fetchAPI, getFileUrl, getApiUrl } from '../../../lib/api';
 import { getStoredToken } from '../../../lib/auth';
+import { useWorkspace } from '../../../lib/workspace-context';
+import { toast } from 'sonner';
 
 export default function StudentExemptionPage() {
+    const { activeTenant } = useWorkspace();
     const [requestType, setRequestType] = useState<'FULL_EXEMPTION' | 'DISCOUNT'>('FULL_EXEMPTION');
     const [discountPercentage, setDiscountPercentage] = useState(50);
     const [reason, setReason] = useState('');
-    const [selectedTeacherId, setSelectedTeacherId] = useState('');
+    const [selectedTeacherId, setSelectedTeacherId] = useState(activeTenant?.id || '');
     const [selectedCourseId, setSelectedCourseId] = useState('');
     const [file, setFile] = useState<File | null>(null);
     const [uploadedFileUrl, setUploadedFileUrl] = useState<string | null>(null);
@@ -46,7 +49,7 @@ export default function StudentExemptionPage() {
 
     useEffect(() => {
         loadData();
-    }, []);
+    }, [activeTenant?.id]);
 
     async function loadData() {
         setLoadingData(true);
@@ -59,7 +62,9 @@ export default function StudentExemptionPage() {
             setTeachersData(teachersRes || { currentTenantId: null, teachers: [] });
             setMyRequests(myRequestsRes || []);
 
-            if (teachersRes?.currentTenantId) {
+            if (activeTenant?.id) {
+                setSelectedTeacherId(activeTenant.id);
+            } else if (teachersRes?.currentTenantId) {
                 setSelectedTeacherId(teachersRes.currentTenantId);
             } else if (teachersRes?.teachers?.length > 0) {
                 setSelectedTeacherId(teachersRes.teachers[0].id);
@@ -97,9 +102,13 @@ export default function StudentExemptionPage() {
             const data = await res.json();
             if (data.url) {
                 setUploadedFileUrl(data.url);
+                toast.success('تم إرفاق المستند بنجاح');
+            } else {
+                toast.error(data.message || 'فشل رفع الملف');
             }
         } catch (err) {
             console.error('Failed to upload file', err);
+            toast.error('حدث خطأ أثناء رفع الملف');
         } finally {
             setUploadingFile(false);
         }
@@ -107,7 +116,10 @@ export default function StudentExemptionPage() {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!reason.trim()) return;
+        if (!reason.trim()) {
+            toast.error('يرجى كتابة سبب ومبرر طلب الإعفاء');
+            return;
+        }
 
         setIsSubmitting(true);
         try {
@@ -116,7 +128,7 @@ export default function StudentExemptionPage() {
                 body: JSON.stringify({
                     type: requestType,
                     discountPercentage: requestType === 'DISCOUNT' ? discountPercentage : null,
-                    reason,
+                    reason: reason.trim(),
                     fileUrl: uploadedFileUrl || null,
                     tenantId: selectedTeacherId || undefined,
                     courseId: selectedCourseId || undefined,
@@ -124,12 +136,13 @@ export default function StudentExemptionPage() {
             });
 
             setSubmitSuccess(true);
+            toast.success('تم إرسال طلبك للمعلم بنجاح! 🎉');
             setReason('');
             setFile(null);
             setUploadedFileUrl(null);
             loadData(); // Refresh history
         } catch (err: any) {
-            alert(err.message || 'حدث خطأ أثناء إرسال الطلب');
+            toast.error(err.message || 'حدث خطأ أثناء إرسال الطلب');
         } finally {
             setIsSubmitting(false);
         }
