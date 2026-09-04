@@ -420,17 +420,22 @@ export default function TrackTeachersSection({
         if (activeTenant?.id === teacher.id) {
             toast.info(`أنت بالفعل تتصفح مساحة ${teacher.name}`);
             onTeacherSelect?.();
+            window.location.href = '/student/dashboard';
             return;
         }
 
         setSwitchingId(teacher.id);
         try {
-            await switchTenant(teacher.id);
-            toast.success(`تم الانتقال إلى مساحة ${teacher.name} (${subjectName})`);
-            onTeacherSelect?.();
+            const success = await switchTenant(teacher.id);
+            if (success) {
+                toast.success(`تم الانتقال إلى مساحة ${teacher.name} (${subjectName}) 🚀`);
+                onTeacherSelect?.();
+                setTimeout(() => {
+                    window.location.href = '/student/dashboard';
+                }, 300);
+            }
         } catch (err: any) {
             toast.error(err.message || 'فشل التبديل إلى المدرس');
-        } finally {
             setSwitchingId(null);
         }
     };

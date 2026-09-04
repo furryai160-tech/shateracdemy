@@ -60,10 +60,15 @@ export default function TeacherSwitcher({
         }
 
         try {
-            await switchTenant(tenantId);
-            toast.success('تم التبديل إلى مساحة المدرس بنجاح');
-            setIsOpen(false);
-            onSelect?.();
+            const success = await switchTenant(tenantId);
+            if (success) {
+                toast.success('تم التبديل إلى مساحة المدرس بنجاح 🚀');
+                setIsOpen(false);
+                onSelect?.();
+                setTimeout(() => {
+                    window.location.href = '/student/dashboard';
+                }, 300);
+            }
         } catch (err: any) {
             toast.error(err.message || 'فشل التبديل بين المدرسين');
         }

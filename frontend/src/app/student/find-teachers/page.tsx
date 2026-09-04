@@ -77,30 +77,22 @@ export default function FindTeachersPage() {
     });
 
     const handleSwitch = async (teacher: TenantInfo) => {
-        if (activeTenant?.id === teacher.id) {
-            toast.info(`أنت بالفعل في مساحة ${teacher.name}`);
-            router.push('/student/dashboard');
-            return;
-        }
-
         setSwitchingId(teacher.id);
         try {
-            const isSubscribed = tenants.some(t => t.id === teacher.id);
-            if (!isSubscribed) {
-                await addTenant(teacher.subdomain || teacher.id).catch(() => {});
+            const success = await switchTenant(teacher.id);
+            if (success) {
+                toast.success(`تم الانتقال إلى مساحة ${teacher.name} بنجاح! 🚀`);
+                // Immediate navigation to student dashboard to load teacher courses and content
+                setTimeout(() => {
+                    window.location.href = '/student/dashboard';
+                }, 300);
+            } else {
+                toast.error('تعذر الانتقال إلى مساحة المدرس');
+                setSwitchingId(null);
             }
-            await switchTenant(teacher.id);
-            toast.success(`تم الانتقال إلى مساحة ${teacher.name}`);
-            router.push('/student/dashboard');
         } catch (err: any) {
-            try {
-                await switchTenant(teacher.id);
-                toast.success(`تم الانتقال إلى مساحة ${teacher.name}`);
-                router.push('/student/dashboard');
-            } catch (e: any) {
-                toast.error(err.message || 'فشل التبديل إلى المدرس');
-            }
-        } finally {
+            console.error('Error switching tenant:', err);
+            toast.error(err.message || 'حدث خطأ أثناء الانتقال إلى المدرس');
             setSwitchingId(null);
         }
     };
