@@ -3,8 +3,14 @@ import { getStoredToken } from './auth';
 export function getApiUrl(): string {
     if (typeof window !== 'undefined') {
         const hostname = window.location.hostname;
-        if (hostname === 'localhost' || hostname === '127.0.0.1') {
-            return 'http://localhost:4000';
+        if (
+            hostname === 'localhost' ||
+            hostname === '127.0.0.1' ||
+            hostname.startsWith('192.168.') ||
+            hostname.startsWith('10.') ||
+            hostname.endsWith('.local')
+        ) {
+            return `http://${hostname}:4000`;
         }
     }
     const raw = process.env.NEXT_PUBLIC_API_URL || 'https://api.alshateracademy.com';
