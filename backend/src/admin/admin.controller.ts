@@ -86,13 +86,20 @@ export class AdminController {
     }
 
     @Post('tenants/:id/activate')
-    activateTenant(@Param('id') id: string, @Body() body: { start: string; end: string }) {
-        return this.adminService.activateTenant(id, new Date(body.start), new Date(body.end));
+    activateTenant(@Param('id') id: string, @Body() body: { start?: string; end?: string }) {
+        const start = body?.start ? new Date(body.start) : new Date();
+        const end = body?.end ? new Date(body.end) : new Date(Date.now() + 365 * 24 * 60 * 60 * 1000);
+        return this.adminService.activateTenant(id, start, end);
     }
 
     @Post('tenants/:id/deactivate')
     deactivateTenant(@Param('id') id: string) {
         return this.adminService.deactivateTenant(id);
+    }
+
+    @Post('tenants/:id/toggle-status')
+    toggleTenantStatus(@Param('id') id: string) {
+        return this.adminService.toggleTenantStatus(id);
     }
 
     @Get('tenants/:id/courses')

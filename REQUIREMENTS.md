@@ -113,8 +113,7 @@ start-dev.bat
 
 # أو يدوياً
 # Terminal 1 - Frontend
-cd frontend
-npm run dev
+
 
 # Terminal 2 - Backend
 cd backend
@@ -204,3 +203,5 @@ npm run start:dev
 - [ ] Teacher Dashboard (API Ready)
 - [ ] Analytics & Reports (API Implemented)
 - [ ] Student Management (API Ready)
+cd frontend
+npm run dev

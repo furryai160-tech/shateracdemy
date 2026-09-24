@@ -464,6 +464,22 @@ export class AdminService {
         });
     }
 
+    async toggleTenantStatus(tenantId: string) {
+        const tenant = await this.prisma.tenant.findUnique({ where: { id: tenantId } });
+        if (!tenant) throw new BadRequestException('المنصة غير موجودة');
+        const nextState = !tenant.isActive;
+        return this.prisma.tenant.update({
+            where: { id: tenantId },
+            data: {
+                isActive: nextState,
+                ...(nextState && !tenant.subscriptionEnd ? {
+                    subscriptionStart: new Date(),
+                    subscriptionEnd: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
+                } : {})
+            }
+        });
+    }
+
     async getAllTenants() {
         return this.prisma.tenant.findMany({
             orderBy: { createdAt: 'desc' },

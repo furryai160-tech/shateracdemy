@@ -4,7 +4,7 @@ import { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { User, Lock, Mail, ChevronLeft, Eye, EyeOff, Loader2, Phone, Book, Globe, CheckCircle } from 'lucide-react';
+import { User, Lock, Mail, ChevronLeft, Eye, EyeOff, Loader2, Phone, Book, Globe, CheckCircle, MapPin } from 'lucide-react';
 import { fetchAPI } from '../../lib/api';
 
 // ── Egyptian grade groups ──────────────────────────────────────────────────
@@ -22,6 +22,23 @@ const SUDANESE_GRADES = [
     { key: 'SD_SECONDARY_ARTS', label: 'الثانوي – المسار الأدبي' },
 ];
 
+// ── Egyptian governorates ──────────────────────────────────────────────────
+const EGYPTIAN_GOVS = [
+    'القاهرة', 'الجيزة', 'الإسكندرية', 'الدقهلية', 'الشرقية', 'المنوفية',
+    'القليوبية', 'البحيرة', 'الغربية', 'بورسعيد', 'دمياط', 'الإسماعيلية',
+    'السويس', 'كفر الشيخ', 'الفيوم', 'بني سويف', 'مطروح', 'شمال سيناء',
+    'جنوب سيناء', 'المنيا', 'أسيوط', 'سوهاج', 'قنا', 'البحر الأحمر',
+    'الأقصر', 'أسوان', 'الواحات', 'الوادي الجديد',
+];
+
+// ── Sudanese states ────────────────────────────────────────────────────────
+const SUDANESE_STATES = [
+    'الخرطوم', 'الجزيرة', 'النيل الأبيض', 'النيل الأزرق', 'سنار',
+    'كسلا', 'البحر الأحمر', 'القضارف', 'نهر النيل', 'الشمالية',
+    'شمال كردفان', 'جنوب كردفان', 'غرب كردفان', 'شمال دارفور',
+    'جنوب دارفور', 'وسط دارفور', 'شرق دارفور', 'غرب دارفور',
+];
+
 function TeacherRegisterForm() {
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -36,6 +53,7 @@ function TeacherRegisterForm() {
         name: '',
         email: '',
         phone: '',
+        governorate: nationalityParam === 'sudanese' ? 'الخرطوم' : 'القاهرة',
         password: '',
         confirmPassword: '',
         subject: '',
@@ -48,9 +66,16 @@ function TeacherRegisterForm() {
     const [error, setError] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [success, setSuccess] = useState(false);
+    const [createdDomain, setCreatedDomain] = useState('');
 
-    // Reset grades when switching nationality
-    useEffect(() => { setSelectedGrades([]); }, [nationality]);
+    // Reset grades and governorate when switching nationality
+    useEffect(() => {
+        setSelectedGrades([]);
+        setFormData(prev => ({
+            ...prev,
+            governorate: nationality === 'sudanese' ? 'الخرطوم' : 'القاهرة'
+        }));
+    }, [nationality]);
 
     const toggleGrade = (grade: string) => {
         setSelectedGrades(prev =>
@@ -73,14 +98,20 @@ function TeacherRegisterForm() {
             setIsLoading(false);
             return;
         }
+        if (!formData.governorate) {
+            setError('يرجى اختيار اسم المحافظة');
+            setIsLoading(false);
+            return;
+        }
 
         try {
-            await fetchAPI('/auth/teacher-request', {
+            const res = await fetchAPI('/auth/teacher-request', {
                 method: 'POST',
                 body: JSON.stringify({
                     name: formData.name,
                     email: formData.email,
                     phone: formData.phone,
+                    governorate: formData.governorate,
                     password: formData.password,
                     subject: formData.subject,
                     grades: selectedGrades,
@@ -90,6 +121,8 @@ function TeacherRegisterForm() {
                     nationality,
                 }),
             });
+            const finalSubdomain = res?.subdomain || res?.tenant?.subdomain || formData.domain;
+            setCreatedDomain(finalSubdomain);
             setSuccess(true);
         } catch (err: any) {
             setError(err.message || 'فشل التسجيل');
@@ -99,19 +132,63 @@ function TeacherRegisterForm() {
     };
 
     if (success) {
+        const platformHost = process.env.NODE_ENV === 'production' ? 'alshateracademy.com' : 'localhost:3000';
+        const platformUrl = `http://${createdDomain}.${platformHost}`;
+
         return (
             <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 p-4" dir="rtl">
-                <div className="bg-white dark:bg-slate-900 p-8 rounded-3xl shadow-xl max-w-md w-full text-center">
-                    <div className="w-20 h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-6">
-                        <CheckCircle size={40} />
+                <div className="bg-white dark:bg-slate-900 p-8 rounded-3xl shadow-xl max-w-lg w-full text-center border border-slate-100 dark:border-slate-800 animate-fade-in">
+                    <div className="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-6 shadow-inner">
+                        <CheckCircle size={44} />
                     </div>
-                    <h2 className="text-2xl font-bold mb-4">تم استلام طلبك!</h2>
-                    <p className="text-slate-500 mb-8">
-                        تم استلام طلبك للانضمام كمعلم. سيقوم فريقنا بمراجعة التفاصيل وتفعيل منصتك قريباً.
+                    <span className="inline-block px-3 py-1 bg-emerald-50 text-emerald-600 border border-emerald-200 rounded-full text-xs font-bold mb-3">
+                        تم القبول وتفعيل المنصة فوراً ✨
+                    </span>
+                    <h2 className="text-2xl font-extrabold mb-3 text-slate-800 dark:text-white">
+                        مرحباً بك أستاذ/ة {formData.name} 🎉
+                    </h2>
+                    <p className="text-slate-600 dark:text-slate-300 mb-5 text-sm leading-relaxed">
+                        تم قبولك وتفعيل منصتك التعليمية بنجاح! حسابك ومنصتك جاهزان الآن بشكل كامل.
                     </p>
-                    <Link href="/login" className="block w-full py-3 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition-colors">
-                        العودة لتسجيل الدخول
-                    </Link>
+
+                    <div className="bg-slate-50 dark:bg-slate-800/80 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 text-right mb-5 space-y-2">
+                        <div className="text-xs font-bold text-slate-500">رابط منصتك التعليمية:</div>
+                        <a
+                            href={platformUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="block font-mono text-sm font-bold text-indigo-600 dark:text-indigo-400 hover:underline break-all"
+                            dir="ltr"
+                        >
+                            {createdDomain}.{platformHost}
+                        </a>
+                        <div className="text-xs text-slate-500 pt-1 border-t border-slate-200 dark:border-slate-700 flex justify-between">
+                            <span>المحافظة: <strong className="text-slate-700 dark:text-slate-200">{formData.governorate}</strong></span>
+                            <span>المادة: <strong className="text-slate-700 dark:text-slate-200">{formData.subject}</strong></span>
+                        </div>
+                    </div>
+
+                    <div className="p-3.5 bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/80 rounded-2xl mb-6 text-xs text-emerald-800 dark:text-emerald-300 font-medium flex items-center gap-2">
+                        <span className="text-lg">💬</span>
+                        <span>ستصلك الآن رسالة ترحيبية وتأكيد عبر الواتساب على رقمك ({formData.phone}) خلال لحظات!</span>
+                    </div>
+
+                    <div className="space-y-3">
+                        <a
+                            href={platformUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="block w-full py-3.5 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition-colors shadow-lg shadow-indigo-600/20 text-center"
+                        >
+                            زيارة منصتك الآن
+                        </a>
+                        <Link
+                            href="/login"
+                            className="block w-full py-3 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl font-bold hover:bg-slate-200 transition-colors text-center text-sm"
+                        >
+                            تسجيل الدخول إلى لوحة التحكم
+                        </Link>
+                    </div>
                 </div>
             </div>
         );
@@ -224,17 +301,37 @@ function TeacherRegisterForm() {
                                 </div>
                             </div>
 
-                            <div>
-                                <label className="block text-sm font-medium mb-1.5 text-right">البريد الإلكتروني</label>
-                                <div className="relative">
-                                    <Mail className="absolute right-3 top-3 text-slate-400 w-5 h-5" />
-                                    <input
-                                        type="email" required
-                                        className="w-full pr-10 pl-4 py-2.5 bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 rounded-xl border focus:ring-2 focus:ring-indigo-500 outline-none text-right text-slate-900 dark:text-white"
-                                        placeholder="teacher@example.com"
-                                        value={formData.email}
-                                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                                    />
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-sm font-medium mb-1.5 text-right">البريد الإلكتروني</label>
+                                    <div className="relative">
+                                        <Mail className="absolute right-3 top-3 text-slate-400 w-5 h-5" />
+                                        <input
+                                            type="email" required
+                                            className="w-full pr-10 pl-4 py-2.5 bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 rounded-xl border focus:ring-2 focus:ring-indigo-500 outline-none text-right text-slate-900 dark:text-white"
+                                            placeholder="teacher@example.com"
+                                            value={formData.email}
+                                            onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                                        />
+                                    </div>
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium mb-1.5 text-right">
+                                        {nationality === 'sudanese' ? 'الولاية' : 'المحافظة'} <span className="text-red-500">*</span>
+                                    </label>
+                                    <div className="relative">
+                                        <MapPin className="absolute right-3 top-3 text-slate-400 w-5 h-5 pointer-events-none" />
+                                        <select
+                                            required
+                                            className="w-full pr-10 pl-4 py-2.5 bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 rounded-xl border focus:ring-2 focus:ring-indigo-500 outline-none text-right text-slate-900 dark:text-white appearance-none cursor-pointer"
+                                            value={formData.governorate}
+                                            onChange={(e) => setFormData({ ...formData, governorate: e.target.value })}
+                                        >
+                                            {(nationality === 'sudanese' ? SUDANESE_STATES : EGYPTIAN_GOVS).map((g) => (
+                                                <option key={g} value={g}>{g}</option>
+                                            ))}
+                                        </select>
+                                    </div>
                                 </div>
                             </div>
                         </div>

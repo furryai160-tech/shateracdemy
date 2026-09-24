@@ -4,6 +4,7 @@ import { UsersService } from '../users/users.service';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
 import { SmsService } from '../sms/sms.service';
+import { WhatsappService } from '../whatsapp/whatsapp.service';
 import * as bcrypt from 'bcrypt';
 
 @Injectable()
@@ -13,6 +14,7 @@ export class AuthService {
         private jwtService: JwtService,
         private prisma: PrismaService,
         private smsService: SmsService,
+        private whatsappService: WhatsappService,
     ) { }
 
     async validateUser(email: string, pass: string): Promise<any> {
@@ -515,52 +517,123 @@ export class AuthService {
     }
 
     async createTeacherRequest(dto: any) {
-        console.log('Received Teacher Request:', dto);
-        // Check if user already exists
-        const existingUser = await this.usersService.findOne(dto.email);
-        if (existingUser) {
-            console.log('User already exists');
-            throw new BadRequestException('User with this email already exists');
-        }
-
-        // Check if pending request exists
-        const existingRequest = await this.prisma.teacherRequest.findUnique({
+        console.log('[TEACHER_REGISTRATION] Received data:', { email: dto.email, name: dto.name, phone: dto.phone, governorate: dto.governorate });
+        
+        // 1. التحقق من عدم وجود المستخدم مسبقاً
+        const existingUser = await this.prisma.user.findUnique({
             where: { email: dto.email }
         });
+        if (existingUser) {
+            throw new BadRequestException('البريد الإلكتروني مسجل مسبقاً في النظام، يرجى تسجيل الدخول أو استخدام بريد آخر.');
+        }
 
-        if (existingRequest) {
-            console.log('Request already exists');
-            throw new BadRequestException('A request with this email already exists');
+        // 2. معالجة وتجهيز الرابط الفرعي (Subdomain)
+        let cleanSubdomain = (dto.domain || dto.name || `teacher-${Date.now()}`)
+            .toLowerCase()
+            .replace(/[^a-z0-9-]/g, '');
+
+        if (!cleanSubdomain) {
+            cleanSubdomain = `teacher-${Date.now()}`;
+        }
+
+        // التحقق من تكرار الرابط الفرعي وإنشاء لاحقة فريدة إذا لزم الأمر
+        const existingTenant = await this.prisma.tenant.findUnique({ where: { subdomain: cleanSubdomain } });
+        if (existingTenant) {
+            cleanSubdomain = `${cleanSubdomain}-${Math.floor(100 + Math.random() * 900)}`;
         }
 
         const hashedPassword = await bcrypt.hash(dto.password, 10);
+        const gradesList = Array.isArray(dto.grades) ? dto.grades : [dto.grades].filter(Boolean);
 
         try {
-            const request = await this.prisma.teacherRequest.create({
+            // 3. إنشاء منصة المعلم وتفعيلها فوراً (بدون الحاجة لانتظار موافقة الأدمن)
+            const tenant = await this.prisma.tenant.create({
+                data: {
+                    name: dto.name,
+                    subdomain: cleanSubdomain,
+                    mobileNumber: dto.phone,
+                    subject: dto.subject,
+                    grades: gradesList,
+                    isActive: true, // تفعيل فوري للمنصة
+                    subscriptionStart: new Date(),
+                    subscriptionEnd: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000), // سنة كاملة افتراضياً
+                }
+            });
+
+            // 4. إنشاء حساب المعلم مع المحافظة وتعيين دوره ورابط المنصة
+            const user = await this.prisma.user.create({
                 data: {
                     name: dto.name,
                     email: dto.email,
                     phone: dto.phone,
                     password: hashedPassword,
-                    subject: dto.subject,
-                    grades: dto.grades,
-                    domain: dto.domain,
-                    idCardUrl: dto.idCardUrl,
-                    serviceType: dto.serviceType
+                    governorate: dto.governorate || null,
+                    nationality: dto.nationality || 'egyptian',
+                    role: 'TEACHER',
+                    tenantId: tenant.id,
                 }
             });
 
-            // Send SMS to teacher
+            // 5. تسجيل الطلب بحالة APPROVED لتوثيق التسجيل وحفظ المحافظة في الملاحظات
+            const request = await this.prisma.teacherRequest.upsert({
+                where: { email: dto.email },
+                update: {
+                    name: dto.name,
+                    phone: dto.phone,
+                    password: hashedPassword,
+                    subject: dto.subject,
+                    grades: gradesList,
+                    domain: cleanSubdomain,
+                    idCardUrl: dto.idCardUrl || 'https://placehold.co/600x400',
+                    serviceType: dto.serviceType || 'PLATFORM_ONLY',
+                    status: 'APPROVED',
+                    adminNotes: `المحافظة: ${dto.governorate || 'غير محدد'} - تفعيل وقبول فوري`,
+                },
+                create: {
+                    name: dto.name,
+                    email: dto.email,
+                    phone: dto.phone,
+                    password: hashedPassword,
+                    subject: dto.subject,
+                    grades: gradesList,
+                    domain: cleanSubdomain,
+                    idCardUrl: dto.idCardUrl || 'https://placehold.co/600x400',
+                    serviceType: dto.serviceType || 'PLATFORM_ONLY',
+                    status: 'APPROVED',
+                    adminNotes: `المحافظة: ${dto.governorate || 'غير محدد'} - تفعيل وقبول فوري`,
+                }
+            });
+
+            // 6. إرسال رسالة ترحيب وقبول عبر الواتساب بعد 4 ثوانٍ من التسجيل
             if (dto.phone) {
-                this.smsService.sendTeacherRegistrationReceived(dto.phone, dto.name).catch(err => {
-                    console.warn('Failed to send SMS to registered teacher:', err?.message);
-                });
+                setTimeout(async () => {
+                    try {
+                        const sent = await this.whatsappService.sendTeacherWelcomeMessage({
+                            phone: dto.phone,
+                            name: dto.name,
+                            subdomain: cleanSubdomain,
+                            governorate: dto.governorate,
+                            email: dto.email,
+                            subject: dto.subject,
+                        });
+                        console.log(`[WhatsApp] Welcome message sent to teacher ${dto.name} (${dto.phone}): ${sent ? 'SUCCESS' : 'FALLBACK_OR_NOT_READY'}`);
+                    } catch (err: any) {
+                        console.warn('[WhatsApp] Error in sending teacher welcome message:', err?.message);
+                    }
+                }, 4000);
             }
 
-            return request;
-        } catch (error) {
-            console.error('Error creating teacher request:', error);
-            throw new BadRequestException('Validation failed: ' + error.message);
+            return {
+                success: true,
+                message: 'تم قبول المعلم وإنشاء وتفعيل منصته التعليمية بنجاح!',
+                tenant,
+                user: { id: user.id, name: user.name, email: user.email, role: user.role, governorate: user.governorate },
+                subdomain: cleanSubdomain,
+                request,
+            };
+        } catch (error: any) {
+            console.error('Error creating teacher and platform:', error);
+            throw new BadRequestException(error.message || 'حدث خطأ أثناء إنشاء وتفعيل منصة المعلم');
         }
     }
 }

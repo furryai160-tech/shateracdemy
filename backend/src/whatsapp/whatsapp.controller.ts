@@ -137,5 +137,37 @@ export class WhatsappController {
       message: sent ? '✅ تم إرسال رسالة الترحيب بنجاح' : '❌ تعذر إرسال الرسالة - تأكد من اتصال الواتساب ومسح الـ QR',
     };
   }
+
+  // ─── POST /whatsapp/send-teacher-welcome ───
+  // إرسال رسالة ترحيب وقبول لمعلم مع رابط منصته ومحافظته
+  @Post('send-teacher-welcome')
+  async sendTeacherWelcome(
+    @Body()
+    body: {
+      phone: string;
+      name: string;
+      subdomain: string;
+      governorate?: string;
+      email?: string;
+      subject?: string;
+    },
+  ) {
+    const { phone, name, subdomain, governorate, email, subject } = body;
+    const sent = await this.whatsappService.sendTeacherWelcomeMessage({
+      phone,
+      name,
+      subdomain,
+      governorate,
+      email,
+      subject,
+    });
+
+    return {
+      success: sent,
+      message: sent
+        ? '✅ تم إرسال رسالة الترحيب والقبول عبر واتساب بنجاح'
+        : '⚠️ تعذر إرسال الرسالة تلقائياً - يرجى التأكد من اتصال الواتساب أو استخدام الإرسال المباشر',
+    };
+  }
 }
 

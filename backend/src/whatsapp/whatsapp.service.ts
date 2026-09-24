@@ -257,6 +257,10 @@ export class WhatsappService implements OnModuleInit, OnModuleDestroy {
     let formattedNumber = cleanNumber;
     if (cleanNumber.length === 11 && cleanNumber.startsWith('01')) {
       formattedNumber = '2' + cleanNumber;
+    } else if (cleanNumber.length === 10 && (cleanNumber.startsWith('09') || cleanNumber.startsWith('01'))) {
+      formattedNumber = '249' + cleanNumber.substring(1);
+    } else if (cleanNumber.length === 9 && (cleanNumber.startsWith('9') || cleanNumber.startsWith('1'))) {
+      formattedNumber = '249' + cleanNumber;
     }
 
     const chatId = `${formattedNumber}@c.us`;
@@ -269,6 +273,39 @@ export class WhatsappService implements OnModuleInit, OnModuleDestroy {
       this.logger.error(`❌ Failed to send to ${formattedNumber}: ${error.message}`);
       return false;
     }
+  }
+
+  // ─────────────────────────────────────────────────────────
+  // إرسال رسالة ترحيب وقبول للمعلم وتفعيل منصته التعليمية
+  // ─────────────────────────────────────────────────────────
+  async sendTeacherWelcomeMessage(params: {
+    phone: string;
+    name: string;
+    subdomain: string;
+    governorate?: string;
+    email?: string;
+    subject?: string;
+  }): Promise<boolean> {
+    const { phone, name, subdomain, governorate, email, subject } = params;
+    const cleanDomain = (subdomain || '').toLowerCase().replace(/[^a-z0-9-]/g, '');
+    const platformUrl = `https://${cleanDomain}.alshateracademy.com`;
+
+    const message =
+      `🎉 *أهلاً بك في أكاديمية الشاطر!*\n` +
+      `━━━━━━━━━━━━━━━━━━━━━━\n\n` +
+      `أهلاً وسهلاً بك أستاذ/ة *${name}* 🌟\n` +
+      `يسعدنا إبلاغك بأنه تم قبولك وتفعيل منصتك التعليمية بنجاح! 🚀\n\n` +
+      (governorate ? `📍 *المحافظة:* ${governorate}\n` : '') +
+      (subject ? `📚 *المادة:* ${subject}\n` : '') +
+      `🔗 *رابط منصتك التعليمية:* \n${platformUrl}\n\n` +
+      `👤 *بيانات الدخول:* \n` +
+      (email ? `• البريد الإلكتروني: ${email}\n` : '') +
+      `• كلمة المرور: (التي قمت بتعيينها أثناء التسجيل)\n\n` +
+      `تم إطلاق منصتك وهي جاهزة تماماً للعمل الآن، يمكنك تسجيل الدخول والبدء في رفع الكورسات والمحاضرات.\n\n` +
+      `نتمنى لك مسيرة تعليمية ملهمة وموفقة مع طلابك! ✨\n` +
+      `لأي استفسارات أو دعم فني، نحن دائماً هنا في خدمتك. 👨‍💻`;
+
+    return this.sendMessageToParent(phone, message);
   }
 
   // ─────────────────────────────────────────────────────────
