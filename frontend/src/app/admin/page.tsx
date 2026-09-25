@@ -3,8 +3,7 @@
 import { useEffect, useState } from 'react';
 import {
     Users, BookOpen, DollarSign, TrendingUp,
-    Activity, X, Calendar, Server, MoreHorizontal, Loader2, Search, Trash2,
-    MessageCircle, Power
+    Activity, Check, X, Calendar, Server, MoreHorizontal, Loader2, Search, Trash2, Smartphone
 } from 'lucide-react';
 import { fetchAPI } from '../../lib/api';
 import { format } from 'date-fns';
@@ -39,42 +38,52 @@ export default function AdminDashboard() {
         }
     }
 
-    const handleSendTeacherWhatsapp = async (teacher: any) => {
-        const phone = teacher.phone || teacher.mobileNumber;
-        if (!phone) {
-            alert('❌ لا يوجد رقم هاتف مسجل لهذا المعلم');
+    const handleApprove = async (requestId: string) => {
+        if (!confirm("هل أنت متأكد من قبول هذا الطلب وإنشاء منصة المعلم؟")) return;
+        try {
+            await fetchAPI(`/admin/teacher-requests/${requestId}/approve`, { method: 'POST' });
+            loadData();
+            alert("✅ تم قبول المعلم وإنشاء المنصة بنجاح!");
+        } catch (error: any) {
+            console.error("Approve error details:", error);
+            const msg = error.message || "فشل قبول المعلم، يرجى المحاولة مرة أخرى.";
+            alert("❌ خطأ: " + msg);
+        }
+    };
+
+    const handleReject = async (requestId: string) => {
+        const reason = prompt("Enter rejection reason:");
+        if (!reason) return;
+        try {
+            await fetchAPI(`/admin/teacher-requests/${requestId}/reject`, {
+                method: 'POST',
+                body: JSON.stringify({ reason })
+            });
+            loadData();
+        } catch (error) {
+            console.error(error);
+        }
+    };
+
+    const handleSendTeacherSms = async (req: any) => {
+        if (!req.phone) {
+            alert('❌ لا يوجد رقم هاتف مسجل لهذا الطلب');
             return;
         }
+        const message = prompt(`اكتب نص رسالة الـ SMS للمعلم "${req.name}" (${req.phone}):`);
+        if (!message || !message.trim()) return;
 
-        const name = teacher.name || 'المعلم';
-        const subdomain = (teacher.domain || teacher.subdomain || '').toLowerCase().replace(/[^a-z0-9-]/g, '');
-        const platformUrl = subdomain ? `https://${subdomain}.alshateracademy.com` : 'https://alshateracademy.com';
-
-        const welcomeText = `🎉 *أهلاً بك في أكاديمية الشاطر!*\n\nأهلاً وسهلاً بك أستاذ/ة *${name}* 🌟\nيسعدنا إبلاغك بأنه تم قبولك وتفعيل منصتك التعليمية بنجاح! 🚀\n\n🔗 رابط المنصة التعليمية:\n${platformUrl}\n\nنتمنى لك مسيرة تعليمية ملهمة وموفقة! 📚✨`;
-
-        const cleanNumber = phone.replace(/\D/g, '');
-        const formatted = cleanNumber.startsWith('01') ? '2' + cleanNumber : cleanNumber;
-
-        const sendViaServer = confirm(
-            `هل تريد إرسال رسالة الترحيب والقبول عبر واتساب للمعلم "${name}" (${phone})؟\n\n• اضغط "موافق" للإرسال التلقائي عبر خادم الواتساب.\n• اضغط "إلغاء" لفتح محادثة واتساب ويب مباشرة.`
-        );
-
-        if (sendViaServer) {
-            try {
-                const res = await fetchAPI('/whatsapp/send-teacher-welcome', {
-                    method: 'POST',
-                    body: JSON.stringify({
-                        phone,
-                        name,
-                        subdomain,
-                    })
-                });
-                alert(res.message || '✅ تم إرسال رسالة الواتساب بنجاح');
-            } catch (error: any) {
-                window.open(`https://wa.me/${formatted}?text=${encodeURIComponent(welcomeText)}`, '_blank');
-            }
-        } else {
-            window.open(`https://wa.me/${formatted}?text=${encodeURIComponent(welcomeText)}`, '_blank');
+        try {
+            const res = await fetchAPI('/admin/send-sms', {
+                method: 'POST',
+                body: JSON.stringify({
+                    phone: req.phone,
+                    message: message.trim()
+                })
+            });
+            alert('✅ ' + (res.message || 'تم إرسال رسالة الـ SMS للمعلم بنجاح'));
+        } catch (error: any) {
+            alert('❌ ' + (error.message || 'فشل إرسال رسالة الـ SMS'));
         }
     };
 
@@ -179,11 +188,6 @@ export default function AdminDashboard() {
                                                     <div className="font-medium">{req.name}</div>
                                                     <div className="text-slate-500 text-xs">{req.email}</div>
                                                     <div className="text-slate-500 text-xs">{req.phone}</div>
-                                                    {req.adminNotes && (
-                                                        <div className="text-indigo-600 dark:text-indigo-400 text-xs font-semibold mt-0.5">
-                                                            {req.adminNotes}
-                                                        </div>
-                                                    )}
                                                 </div>
                                             </div>
                                         </td>
@@ -211,22 +215,36 @@ export default function AdminDashboard() {
                                             {format(new Date(req.createdAt), 'yyyy/MM/dd')}
                                         </td>
                                         <td className="px-6 py-4">
-                                            <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${req.status === 'PENDING' ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400' :
-                                                req.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400' :
-                                                    'bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-400'
+                                            <span className={`px-2 py-1 rounded-full text-xs font-medium ${req.status === 'PENDING' ? 'bg-yellow-100 text-yellow-700' :
+                                                req.status === 'APPROVED' ? 'bg-green-100 text-green-700' :
+                                                    'bg-red-100 text-red-700'
                                                 }`}>
-                                                {req.status === 'PENDING' ? 'قيد الانتظار' : req.status === 'APPROVED' ? 'مفعل ومقبول ✅' : 'مرفوض'}
+                                                {req.status === 'PENDING' ? 'قيد الانتظار' : req.status === 'APPROVED' ? 'مقبول' : 'مرفوض'}
                                             </span>
                                         </td>
                                         <td className="px-6 py-4 text-left">
                                             <div className="flex justify-end gap-2">
                                                 <button
-                                                    onClick={() => handleSendTeacherWhatsapp(req)}
-                                                    className="p-2 bg-emerald-50 text-emerald-600 border border-emerald-200 rounded-lg hover:bg-emerald-100 transition-colors"
-                                                    title="إرسال رسالة ترحيب وقبول عبر واتساب"
+                                                    onClick={() => handleSendTeacherSms(req)}
+                                                    className="p-2 bg-indigo-50 text-indigo-600 rounded-lg hover:bg-indigo-100"
+                                                    title="إرسال رسالة SMS للمعلم"
                                                 >
-                                                    <MessageCircle size={18} />
+                                                    <Smartphone size={18} />
                                                 </button>
+                                                {req.status === 'PENDING' && (
+                                                    <>
+                                                        <button
+                                                            onClick={() => handleApprove(req.id)}
+                                                            className="p-2 bg-green-50 text-green-600 rounded-lg hover:bg-green-100" title="قبول">
+                                                            <Check size={18} />
+                                                        </button>
+                                                        <button
+                                                            onClick={() => handleReject(req.id)}
+                                                            className="p-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100" title="رفض">
+                                                            <X size={18} />
+                                                        </button>
+                                                    </>
+                                                )}
                                             </div>
                                         </td>
                                     </tr>
@@ -341,59 +359,6 @@ function InstructorsTab() {
         }
     };
 
-    const handleToggleTenant = async (id: string, currentActive: boolean, name: string) => {
-        const action = currentActive ? 'إيقاف / قفل' : 'تشغيل / فتح';
-        if (!confirm(`هل أنت متأكد من ${action} منصة المعلم "${name}"؟`)) return;
-
-        try {
-            await fetchAPI(`/admin/tenants/${id}/toggle-status`, { method: 'POST' });
-            setInstructors(prev => prev.map(t => t.id === id ? { ...t, isActive: !currentActive } : t));
-            alert(`✅ تم ${action} المنصة بنجاح`);
-        } catch (error: any) {
-            console.error(error);
-            alert(`❌ فشل تغيير حالة المنصة: ${error.message}`);
-        }
-    };
-
-    const handleSendTeacherWhatsapp = async (teacher: any) => {
-        const phone = teacher.phone || teacher.mobileNumber;
-        if (!phone) {
-            alert('❌ لا يوجد رقم هاتف مسجل لهذا المعلم');
-            return;
-        }
-
-        const name = teacher.name || 'المعلم';
-        const subdomain = (teacher.domain || teacher.subdomain || '').toLowerCase().replace(/[^a-z0-9-]/g, '');
-        const platformUrl = subdomain ? `https://${subdomain}.alshateracademy.com` : 'https://alshateracademy.com';
-
-        const welcomeText = `🎉 *أهلاً بك في أكاديمية الشاطر!*\n\nأهلاً وسهلاً بك أستاذ/ة *${name}* 🌟\nيسعدنا إبلاغك بأنه تم قبولك وتفعيل منصتك التعليمية بنجاح! 🚀\n\n🔗 رابط المنصة التعليمية:\n${platformUrl}\n\nنتمنى لك مسيرة تعليمية ملهمة وموفقة! 📚✨`;
-
-        const cleanNumber = phone.replace(/\D/g, '');
-        const formatted = cleanNumber.startsWith('01') ? '2' + cleanNumber : cleanNumber;
-
-        const sendViaServer = confirm(
-            `هل تريد إرسال رسالة الترحيب والقبول عبر واتساب للمعلم "${name}" (${phone})؟\n\n• اضغط "موافق" للإرسال التلقائي عبر خادم الواتساب.\n• اضغط "إلغاء" لفتح محادثة واتساب ويب مباشرة.`
-        );
-
-        if (sendViaServer) {
-            try {
-                const res = await fetchAPI('/whatsapp/send-teacher-welcome', {
-                    method: 'POST',
-                    body: JSON.stringify({
-                        phone,
-                        name,
-                        subdomain,
-                    })
-                });
-                alert(res.message || '✅ تم إرسال رسالة الواتساب بنجاح');
-            } catch (error: any) {
-                window.open(`https://wa.me/${formatted}?text=${encodeURIComponent(welcomeText)}`, '_blank');
-            }
-        } else {
-            window.open(`https://wa.me/${formatted}?text=${encodeURIComponent(welcomeText)}`, '_blank');
-        }
-    };
-
     const handleSyncSingleSEO = async (subdomain: string, name: string) => {
         setIndexingTenant(subdomain);
         try {
@@ -488,31 +453,6 @@ function InstructorsTab() {
                                 </td>
                                 <td className="px-6 py-4 text-left">
                                     <div className="flex items-center gap-2 justify-end">
-                                        <button
-                                            onClick={() => handleToggleTenant(instructor.id, instructor.isActive, instructor.name)}
-                                            className={`px-3 py-1.5 rounded-xl transition-all font-bold text-xs flex items-center gap-1.5 shadow-sm ${
-                                                instructor.isActive
-                                                    ? 'bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-200'
-                                                    : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100 border border-emerald-200'
-                                            }`}
-                                            title={instructor.isActive ? 'قفل / إيقاف المنصة' : 'تشغيل / تفعيل المنصة'}
-                                        >
-                                            <Power size={14} />
-                                            <span>{instructor.isActive ? 'قفل المنصة' : 'تشغيل المنصة'}</span>
-                                        </button>
-
-                                        <button
-                                            onClick={() => handleSendTeacherWhatsapp({
-                                                name: instructor.name,
-                                                phone: instructor.mobileNumber,
-                                                subdomain: instructor.subdomain,
-                                            })}
-                                            className="p-2 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 rounded-xl transition-colors border border-emerald-200"
-                                            title="إرسال رسالة ترحيب وقبول عبر واتساب"
-                                        >
-                                            <MessageCircle size={18} />
-                                        </button>
-
                                         <button
                                             onClick={() => handleSyncSingleSEO(instructor.subdomain, instructor.name)}
                                             disabled={indexingTenant === instructor.subdomain}

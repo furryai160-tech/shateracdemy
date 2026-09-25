@@ -18,11 +18,7 @@ export class ForumService implements OnModuleInit {
     constructor(private prisma: PrismaService) {}
 
     async onModuleInit() {
-        try {
-            await this.seedDefaultCategories();
-        } catch (error: any) {
-            console.warn('[ForumService] seedDefaultCategories skipped:', error?.message);
-        }
+        await this.seedDefaultCategories();
     }
 
     // ── تلقيم التصنيفات الافتراضية إذا لم تكن موجودة ──

@@ -1,6 +1,7 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SmsService } from '../sms/sms.service';
+import { WhatsappService } from '../whatsapp/whatsapp.service';
 import * as bcrypt from 'bcrypt';
 
 @Injectable()
@@ -8,6 +9,7 @@ export class AdminService {
     constructor(
         private prisma: PrismaService,
         private smsService: SmsService,
+        private whatsappService: WhatsappService,
     ) { }
 
     async getStats(currentUser?: any) {
@@ -374,7 +376,7 @@ export class AdminService {
                     mobileNumber: request.phone,
                     subject: request.subject,
                     grades: request.grades as any, // Cast Json to string[]
-                    isActive: false // Admin must explicitely activate
+                    isActive: true // Activated directly on approval
                 }
             });
 
@@ -396,8 +398,19 @@ export class AdminService {
                 data: { status: 'APPROVED' }
             });
 
-            // Send SMS to teacher
+            // Send WhatsApp & SMS to teacher
             if (request.phone) {
+                const platformUrl = `https://${subdomain}.alshateracademy.com`;
+                this.whatsappService.sendWelcomeMessage({
+                    phone: request.phone,
+                    name: request.name,
+                    role: 'TEACHER',
+                    subdomain,
+                    platformUrl,
+                }).catch(err => {
+                    console.warn('Failed to send approval WhatsApp to teacher:', err?.message);
+                });
+
                 this.smsService.sendTeacherApproved(request.phone, request.name, subdomain).catch(err => {
                     console.warn('Failed to send approval SMS to teacher:', err?.message);
                 });
@@ -460,22 +473,6 @@ export class AdminService {
             where: { id: tenantId },
             data: {
                 isActive: false
-            }
-        });
-    }
-
-    async toggleTenantStatus(tenantId: string) {
-        const tenant = await this.prisma.tenant.findUnique({ where: { id: tenantId } });
-        if (!tenant) throw new BadRequestException('المنصة غير موجودة');
-        const nextState = !tenant.isActive;
-        return this.prisma.tenant.update({
-            where: { id: tenantId },
-            data: {
-                isActive: nextState,
-                ...(nextState && !tenant.subscriptionEnd ? {
-                    subscriptionStart: new Date(),
-                    subscriptionEnd: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
-                } : {})
             }
         });
     }

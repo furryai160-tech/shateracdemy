@@ -245,67 +245,64 @@ export class WhatsappService implements OnModuleInit, OnModuleDestroy {
   }
 
   // ─────────────────────────────────────────────────────────
-  // إرسال رسالة
   // ─────────────────────────────────────────────────────────
-  async sendMessageToParent(phoneNumber: string, message: string): Promise<boolean> {
+  // تنسيق رقم الهاتف للواتساب
+  // ─────────────────────────────────────────────────────────
+  formatPhoneNumber(phoneNumber: string): string {
+    let clean = (phoneNumber || '').replace(/\D/g, '');
+    if (!clean) return '';
+
+    // أرقام مصرية تبدأ بـ 01 (11 رقم)
+    if (clean.length === 11 && clean.startsWith('01')) {
+      return '2' + clean;
+    }
+    // أرقام مصرية بدون الصفر (10 أرقام)
+    if (clean.length === 10 && (clean.startsWith('10') || clean.startsWith('11') || clean.startsWith('12') || clean.startsWith('15'))) {
+      return '20' + clean;
+    }
+    // أرقام مصرية بكود الدولة مسبقاً (12 رقم)
+    if (clean.length === 12 && clean.startsWith('201')) {
+      return clean;
+    }
+    // أرقام سودانية (10 أرقام تبدأ بـ 09 أو 01)
+    if (clean.length === 10 && (clean.startsWith('09') || clean.startsWith('01'))) {
+      return '249' + clean.slice(1);
+    }
+    if (clean.startsWith('00')) {
+      clean = clean.slice(2);
+    }
+    return clean;
+  }
+
+  // ─────────────────────────────────────────────────────────
+  // إرسال رسالة واتساب
+  // ─────────────────────────────────────────────────────────
+  async sendMessage(phoneNumber: string, message: string): Promise<boolean> {
     if (!this.isReady) {
       this.logger.warn(`⚠️ WhatsApp not ready, cannot send to ${phoneNumber}`);
       return false;
     }
 
-    const cleanNumber = phoneNumber.replace(/\D/g, '');
-    let formattedNumber = cleanNumber;
-    if (cleanNumber.length === 11 && cleanNumber.startsWith('01')) {
-      formattedNumber = '2' + cleanNumber;
-    } else if (cleanNumber.length === 10 && (cleanNumber.startsWith('09') || cleanNumber.startsWith('01'))) {
-      formattedNumber = '249' + cleanNumber.substring(1);
-    } else if (cleanNumber.length === 9 && (cleanNumber.startsWith('9') || cleanNumber.startsWith('1'))) {
-      formattedNumber = '249' + cleanNumber;
+    const formattedNumber = this.formatPhoneNumber(phoneNumber);
+    if (!formattedNumber) {
+      this.logger.warn(`⚠️ Invalid phone number format: ${phoneNumber}`);
+      return false;
     }
 
     const chatId = `${formattedNumber}@c.us`;
 
     try {
       await this.client.sendMessage(chatId, message);
-      this.logger.log(`✅ Message sent to ${formattedNumber}`);
+      this.logger.log(`✅ WhatsApp message sent to ${formattedNumber}`);
       return true;
-    } catch (error) {
-      this.logger.error(`❌ Failed to send to ${formattedNumber}: ${error.message}`);
+    } catch (error: any) {
+      this.logger.error(`❌ Failed to send WhatsApp to ${formattedNumber}: ${error?.message || error}`);
       return false;
     }
   }
 
-  // ─────────────────────────────────────────────────────────
-  // إرسال رسالة ترحيب وقبول للمعلم وتفعيل منصته التعليمية
-  // ─────────────────────────────────────────────────────────
-  async sendTeacherWelcomeMessage(params: {
-    phone: string;
-    name: string;
-    subdomain: string;
-    governorate?: string;
-    email?: string;
-    subject?: string;
-  }): Promise<boolean> {
-    const { phone, name, subdomain, governorate, email, subject } = params;
-    const cleanDomain = (subdomain || '').toLowerCase().replace(/[^a-z0-9-]/g, '');
-    const platformUrl = `https://${cleanDomain}.alshateracademy.com`;
-
-    const message =
-      `🎉 *أهلاً بك في أكاديمية الشاطر!*\n` +
-      `━━━━━━━━━━━━━━━━━━━━━━\n\n` +
-      `أهلاً وسهلاً بك أستاذ/ة *${name}* 🌟\n` +
-      `يسعدنا إبلاغك بأنه تم قبولك وتفعيل منصتك التعليمية بنجاح! 🚀\n\n` +
-      (governorate ? `📍 *المحافظة:* ${governorate}\n` : '') +
-      (subject ? `📚 *المادة:* ${subject}\n` : '') +
-      `🔗 *رابط منصتك التعليمية:* \n${platformUrl}\n\n` +
-      `👤 *بيانات الدخول:* \n` +
-      (email ? `• البريد الإلكتروني: ${email}\n` : '') +
-      `• كلمة المرور: (التي قمت بتعيينها أثناء التسجيل)\n\n` +
-      `تم إطلاق منصتك وهي جاهزة تماماً للعمل الآن، يمكنك تسجيل الدخول والبدء في رفع الكورسات والمحاضرات.\n\n` +
-      `نتمنى لك مسيرة تعليمية ملهمة وموفقة مع طلابك! ✨\n` +
-      `لأي استفسارات أو دعم فني، نحن دائماً هنا في خدمتك. 👨‍💻`;
-
-    return this.sendMessageToParent(phone, message);
+  async sendMessageToParent(phoneNumber: string, message: string): Promise<boolean> {
+    return this.sendMessage(phoneNumber, message);
   }
 
   // ─────────────────────────────────────────────────────────
@@ -336,7 +333,7 @@ export class WhatsappService implements OnModuleInit, OnModuleDestroy {
       `النتيجة: ${status}\n\n` +
       `نسعد دائماً بمتابعتكم لمستوى أبنائكم! 🌟`;
 
-    await this.sendMessageToParent(parentPhone, message);
+    await this.sendMessage(parentPhone, message);
   }
 
   // ─────────────────────────────────────────────────────────
@@ -363,7 +360,7 @@ export class WhatsappService implements OnModuleInit, OnModuleDestroy {
       `برجاء متابعة الطالب والتأكد من إتمام المحاضرات.\n` +
       `شكراً لتعاونكم! 🙏`;
 
-    await this.sendMessageToParent(parentPhone, message);
+    await this.sendMessage(parentPhone, message);
   }
 
   // ─────────────────────────────────────────────────────────
@@ -373,18 +370,26 @@ export class WhatsappService implements OnModuleInit, OnModuleDestroy {
     phone: string;
     name: string;
     role: 'STUDENT' | 'TEACHER' | string;
+    subdomain?: string;
+    platformUrl?: string;
   }): Promise<boolean> {
-    const { phone, name, role } = params;
+    const { phone, name, role, subdomain, platformUrl } = params;
 
     let message = '';
     if (role === 'TEACHER') {
+      const url = platformUrl || (subdomain ? `https://${subdomain}.alshateracademy.com` : 'https://alshateracademy.com');
       message =
         `🎉 *أهلاً بك في أكاديمية الشاطر!*\n` +
         `━━━━━━━━━━━━━━━━━━━━━━\n\n` +
-        `أهلاً بك أستاذ/ة *${name}* ضمن فريق عمل الأكاديمية 🌟\n\n` +
-        `نحن سعداء جداً بانضمامك إلينا، ونتمنى لك مسيرة مهنية موفقة ومثمرة.\n` +
-        `تم إنشاء حسابك بنجاح، ويمكنك الآن الدخول لمنصتك التعليمية والبدء في إضافة الكورسات والتواصل مع طلابك.\n\n` +
-        `لأي استفسارات أو دعم فني، نحن دائماً هنا في خدمتك. 👨‍💻👩‍💻`;
+        `أهلاً وسهلاً بك أستاذ/ة *${name}* ضمن نخبة معلمي المنصة 🌟\n\n` +
+        `تم قبول طلبك وتفعيل منصتك التعليمية بنجاح! 🎓✨\n\n` +
+        `🔗 *رابط منصتك التعليمية:*\n${url}\n\n` +
+        `✅ *منصتك جاهزة للعمل فوراً:*\n` +
+        `• يمكنك الآن تسجيل الدخول وإضافة دوراتك ومحاضراتك.\n` +
+        `• إدارة ومتابعة طلابك ونتائج امتحاناتهم وواجباتهم.\n` +
+        `• الاستفادة من نظام الحضور بالباركود (QR Code) وكافة ميزات المنصة.\n\n` +
+        `📞 لأي استفسار أو دعم فني، نحن دائماً في خدمتك.\n` +
+        `نتمنى لك تجربة تعليمية متميزة ومليئة بالنجاح والتألق! 🚀`;
     } else {
       message =
         `🎉 *أهلاً بك في أكاديمية الشاطر!*\n` +
@@ -395,6 +400,6 @@ export class WhatsappService implements OnModuleInit, OnModuleDestroy {
         `لا تتردد في التواصل معنا إذا احتجت لأي مساعدة. بالتوفيق! 📚✨`;
     }
 
-    return this.sendMessageToParent(phone, message);
+    return this.sendMessage(phone, message);
   }
 }
