@@ -28,9 +28,30 @@ import {
 import { fetchAPI } from '@/lib/api';
 import { getStoredToken, getStoredUser, clearAuthSession, getDashboardUrlForUser } from '@/lib/auth';
 
+const DEFAULT_FALLBACK_TEACHERS = [
+    {
+        id: 'fatehimoosa',
+        name: 'أ. فتحي موسى',
+        subdomain: 'fatehimoosa',
+        subject: 'علوم شرعية',
+        grades: ['SECONDARY', 'PREPARATORY'],
+        primaryColor: '#10b981',
+        logoUrl: '/fathy-moosa.jpg',
+    },
+    {
+        id: 'yasynx',
+        name: 'م. ياسين صبري',
+        subdomain: 'yasynx',
+        subject: 'برمجة وعلوم حاسب',
+        grades: ['SECONDARY'],
+        primaryColor: '#00ff88',
+        logoUrl: '/yassin-developer.png',
+    }
+];
+
 export default function MainLandingPage() {
     const [plans, setPlans] = useState<any[]>([]);
-    const [teachers, setTeachers] = useState<any[]>([]);
+    const [teachers, setTeachers] = useState<any[]>(DEFAULT_FALLBACK_TEACHERS);
     const [progInstructors, setProgInstructors] = useState<any[]>([]);
     const [activeCategory, setActiveCategory] = useState('all');
     const [activeStage, setActiveStage] = useState('all');
@@ -43,7 +64,13 @@ export default function MainLandingPage() {
 
     useEffect(() => {
         fetchAPI('/plans/public').then(data => setPlans(data)).catch(console.error);
-        fetchAPI('/tenants/public/teachers').then(data => setTeachers(data)).catch(console.error);
+        fetchAPI('/tenants/public/teachers')
+            .then(data => {
+                if (Array.isArray(data) && data.length > 0) {
+                    setTeachers(data);
+                }
+            })
+            .catch(console.error);
         fetchAPI('/programming-instructors/public').then(data => setProgInstructors(data)).catch(() => setProgInstructors([]));
 
         const syncAuth = () => {
@@ -133,6 +160,9 @@ export default function MainLandingPage() {
                         <Link href="#features" className="text-slate-300 hover:text-orange-500 font-medium transition-colors">
                             المميزات
                         </Link>
+                        <Link href="#teachers" className="text-slate-300 hover:text-orange-500 font-medium transition-colors">
+                            نخبة المدرسين
+                        </Link>
                         <Link href="#demo" className="text-slate-300 hover:text-orange-500 font-medium transition-colors">
                             كيف تعمل
                         </Link>
@@ -220,6 +250,7 @@ export default function MainLandingPage() {
                     <div className="md:hidden absolute top-[79px] left-0 right-0 w-full bg-[#0B1120]/95 backdrop-blur-xl border-b border-white/5 z-40 shadow-2xl">
                         <div className="flex flex-col p-5 gap-4">
                             <Link href="#features" onClick={() => setIsMobileMenuOpen(false)} className="text-slate-300 text-lg font-medium hover:text-orange-500 transition-colors">المميزات</Link>
+                            <Link href="#teachers" onClick={() => setIsMobileMenuOpen(false)} className="text-slate-300 text-lg font-medium hover:text-orange-500 transition-colors">نخبة المدرسين</Link>
                             <Link href="#demo" onClick={() => setIsMobileMenuOpen(false)} className="text-slate-300 text-lg font-medium hover:text-orange-500 transition-colors">كيف تعمل</Link>
                             
                             <hr className="border-white/5 my-1" />
@@ -374,13 +405,12 @@ export default function MainLandingPage() {
             </section>
 
             {/* Teachers Section */}
-            {false && teachers.length > 0 && (
+            {teachers.length > 0 && (
                 <section id="teachers" className="py-24 relative overflow-hidden">
                     <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent"></div>
 
                     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
                         <div className="text-center mb-16">
-                            {/* 
                             <motion.h2
                                 initial={{ opacity: 0, y: 20 }}
                                 whileInView={{ opacity: 1, y: 0 }}
@@ -398,7 +428,6 @@ export default function MainLandingPage() {
                             >
                                 اختر المدرس المناسب لك من بين أفضل الكوادر التعليمية في مختلف المواد
                             </motion.p>
-                            */}
 
 
                             {/* ── Country Toggle ── */}
