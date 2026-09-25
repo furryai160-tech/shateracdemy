@@ -202,11 +202,9 @@ export class SmsService {
   /**
    * عند موافقة الإدارة وتفعيل منصة المعلم
    */
-  async sendTeacherApproved(phone: string, teacherName: string, domain: string): Promise<boolean> {
+  async sendTeacherApproved(phone: string, teacherName: string, domain?: string): Promise<boolean> {
     const name = teacherName || 'المعلم الفاضل';
-    const cleanDomain = domain.toLowerCase().replace(/[^a-z0-9-]/g, '');
-    const platformUrl = `https://${cleanDomain}.alshateracademy.com`;
-    const message = `ألف مبروك أ/ ${name}! تمت الموافقة على طلبك وتفعيل منصتك التعليمية بنجاح 🎓. رابط منصتك: ${platformUrl}`;
+    const message = `ألف مبروك أ/ ${name}! تم قبول وتفعيل حسابك كمعلم في أكاديمية الشاطر بنجاح 🎓. يمكنك الآن تسجيل الدخول مباشرة.`;
     return this.sendSms(phone, message);
   }
 

@@ -126,6 +126,10 @@ export class WhatsappService implements OnModuleInit, OnModuleDestroy {
       authStrategy: new LocalAuth({
         dataPath: this.AUTH_DATA_PATH,  // ← الجلسة محفوظة في Docker Volume
       }),
+      webVersionCache: {
+        type: 'remote',
+        remotePath: 'https://raw.githubusercontent.com/wppconnect-team/wa-version/main/html/2.2412.54.html',
+      },
       puppeteer: {
         executablePath: this.getChromePath(),
         headless: true,
@@ -139,11 +143,11 @@ export class WhatsappService implements OnModuleInit, OnModuleDestroy {
           '--disable-default-apps',
           '--disable-sync',
           '--no-first-run',
-          '--no-zygote',
           '--window-size=1280,800',
           '--ignore-certificate-errors',
           '--ignore-ssl-errors',
         ],
+        userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
       },
     });
 
@@ -377,16 +381,14 @@ export class WhatsappService implements OnModuleInit, OnModuleDestroy {
 
     let message = '';
     if (role === 'TEACHER') {
-      const url = platformUrl || (subdomain ? `https://${subdomain}.alshateracademy.com` : 'https://alshateracademy.com');
       message =
         `🎉 *أهلاً بك في أكاديمية الشاطر!*\n` +
         `━━━━━━━━━━━━━━━━━━━━━━\n\n` +
         `أهلاً وسهلاً بك أستاذ/ة *${name}* ضمن نخبة معلمي المنصة 🌟\n\n` +
-        `تم قبول طلبك وتفعيل منصتك التعليمية بنجاح! 🎓✨\n\n` +
-        `🔗 *رابط منصتك التعليمية:*\n${url}\n\n` +
-        `✅ *منصتك جاهزة للعمل فوراً:*\n` +
-        `• يمكنك الآن تسجيل الدخول وإضافة دوراتك ومحاضراتك.\n` +
-        `• إدارة ومتابعة طلابك ونتائج امتحاناتهم وواجباتهم.\n` +
+        `تم قبول طلبك وتفعيل حسابك التعليمي بنجاح! 🎓✨\n\n` +
+        `✅ *حسابك مفعل وجاهز الآن:*\n` +
+        `• تم تفعيل حسابك كمعلم ويمكنك الآن تسجيل الدخول مباشرة.\n` +
+        `• يمكنك إضافة دوراتك ومحاضراتك وإدارة طلابك بكل سهولة.\n` +
         `• الاستفادة من نظام الحضور بالباركود (QR Code) وكافة ميزات المنصة.\n\n` +
         `📞 لأي استفسار أو دعم فني، نحن دائماً في خدمتك.\n` +
         `نتمنى لك تجربة تعليمية متميزة ومليئة بالنجاح والتألق! 🚀`;

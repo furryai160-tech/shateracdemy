@@ -654,23 +654,20 @@ export class AuthService {
                 });
             }
 
+            // 5. تسجيل دخول تلقائي فوري للمعلم حتى يدخل مباشرة للمنصة
+            const loginData = await this.login(user);
+
             return {
                 success: true,
-                message: 'تم قبولك وتفعيل منصتك التعليمية بنجاح 🎓 تم إرسال رسالة ترحيبية عبر واتساب',
-                subdomain: finalSubdomain,
-                platformUrl,
+                message: 'تم تفعيل حسابك كمعلم بنجاح والدخول مباشرة',
+                access_token: loginData.access_token,
+                user: loginData.user,
+                activeTenant: loginData.activeTenant,
                 tenant: {
                     id: tenant.id,
                     name: tenant.name,
                     subdomain: tenant.subdomain,
                     isActive: tenant.isActive,
-                },
-                user: {
-                    id: user.id,
-                    name: user.name,
-                    email: user.email,
-                    role: user.role,
-                    tenantId: user.tenantId,
                 },
                 request,
             };

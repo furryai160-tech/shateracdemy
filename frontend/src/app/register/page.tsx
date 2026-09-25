@@ -4,8 +4,9 @@ import { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { User, Lock, Mail, ChevronLeft, Eye, EyeOff, Loader2, Phone, Book, Globe, CheckCircle, MessageCircle, ExternalLink, Sparkles } from 'lucide-react';
+import { User, Lock, Mail, ChevronLeft, Eye, EyeOff, Loader2, Phone, Book, Globe, CheckCircle, MessageCircle, Sparkles } from 'lucide-react';
 import { fetchAPI } from '../../lib/api';
+import { saveAuthSession } from '../../lib/auth';
 
 // ── Egyptian grade groups ──────────────────────────────────────────────────
 const EGYPTIAN_GRADES = [
@@ -91,6 +92,14 @@ function TeacherRegisterForm() {
                     nationality,
                 }),
             });
+
+            // تسجيل الدخول التلقائي والدخول للوحة التحكم فوراً
+            if (res?.access_token && res?.user) {
+                saveAuthSession(res.access_token, res.user);
+                router.push('/dashboard');
+                return;
+            }
+
             setRegisteredData(res);
             setSuccess(true);
         } catch (err: any) {
@@ -101,9 +110,6 @@ function TeacherRegisterForm() {
     };
 
     if (success) {
-        const platformDomain = registeredData?.tenant?.subdomain || registeredData?.subdomain || formData.domain;
-        const platformUrl = registeredData?.platformUrl || (platformDomain ? `https://${platformDomain}.alshateracademy.com` : null);
-
         return (
             <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 p-4" dir="rtl">
                 <div className="bg-white dark:bg-slate-900 p-8 md:p-10 rounded-3xl shadow-xl max-w-lg w-full text-center border border-slate-100 dark:border-slate-800">
@@ -112,12 +118,12 @@ function TeacherRegisterForm() {
                     </div>
                     
                     <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 text-xs font-bold mb-3">
-                        <Sparkles size={14} /> تم التفعيل والقبول الفوري
+                        <Sparkles size={14} /> تم التفعيل والدخول
                     </div>
 
                     <h2 className="text-2xl font-extrabold mb-3 text-slate-800 dark:text-white">ألف مبروك أستاذ/ة {formData.name}! 🎉</h2>
                     <p className="text-slate-600 dark:text-slate-300 mb-6 text-sm leading-relaxed">
-                        تم قبول حسابك وإنشاء منصتك التعليمية بنجاح. أصبحت منصتك نشطة وجاهزة لاستقبال طلابك الآن!
+                        تم قبول وتفعيل حسابك التعليمي بنجاح. حسابك جاهز الآن للبدء!
                     </p>
 
                     {/* WhatsApp notification badge */}
@@ -127,36 +133,20 @@ function TeacherRegisterForm() {
                         </div>
                         <div className="text-xs space-y-1">
                             <p className="font-bold text-emerald-900 dark:text-emerald-200 text-sm">
-                                تم إرسال رسالة ترحيبية عبر واتساب 💬
+                                إشعار الواتساب 💬
                             </p>
                             <p className="text-emerald-700 dark:text-emerald-400">
-                                تم إرسال تفاصيل منصتك ورابط الدخول إلى رقم هاتفك ({formData.phone}).
+                                تم إرسال رسالة ترحيبية وتفاصيل الحساب إلى رقم هاتفك ({formData.phone}).
                             </p>
                         </div>
                     </div>
 
-                    {/* Platform URL card */}
-                    {platformUrl && (
-                        <div className="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 mb-6 text-right">
-                            <span className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">رابط منصتك التعليمية الخاصة:</span>
-                            <a 
-                                href={platformUrl} 
-                                target="_blank" 
-                                rel="noopener noreferrer" 
-                                className="inline-flex items-center gap-1.5 text-indigo-600 dark:text-indigo-400 font-mono font-bold text-sm hover:underline break-all"
-                            >
-                                {platformUrl}
-                                <ExternalLink size={14} />
-                            </a>
-                        </div>
-                    )}
-
                     <div className="space-y-3">
                         <Link 
-                            href="/login" 
+                            href="/dashboard" 
                             className="block w-full py-3.5 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-600/20 active:scale-[0.98]"
                         >
-                            تسجيل الدخول إلى حسابك الآن
+                            الدخول إلى لوحة التحكم الآن
                         </Link>
                     </div>
                 </div>
