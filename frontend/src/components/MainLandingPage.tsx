@@ -29,26 +29,37 @@ import { fetchAPI, getFileUrl } from '@/lib/api';
 import { getStoredToken, getStoredUser, clearAuthSession, getDashboardUrlForUser } from '@/lib/auth';
 
 function getTeacherImage(teacher: any): string | null {
-    const sub = (teacher.subdomain || '').toLowerCase();
-    const name = (teacher.name || '').toLowerCase();
+    const sub = (teacher.subdomain || '').toLowerCase().trim();
+    const name = (teacher.name || '').toLowerCase().trim();
 
-    // 1. Known high-res photos
-    if (sub === 'fatehimoosa' || name.includes('فتحي موسى') || name.includes('فتحي')) {
-        return '/fathy-moosa.jpg';
-    }
-    if (sub === 'yasynx' || sub === 'yaseenlabs' || name.includes('ياسين صبري') || name.includes('ياسين')) {
-        return '/yassin-developer.png';
-    }
-
-    // 2. Custom uploaded logo/photo
+    // 1. If teacher uploaded a custom photo in backend
     if (teacher.logoUrl && typeof teacher.logoUrl === 'string' && teacher.logoUrl.trim().length > 0) {
         if (teacher.logoUrl.startsWith('http://') || teacher.logoUrl.startsWith('https://')) {
             return teacher.logoUrl;
         }
-        if (teacher.logoUrl.startsWith('/fathy') || teacher.logoUrl.startsWith('/yassin')) {
-            return teacher.logoUrl;
+        if (teacher.logoUrl.startsWith('/')) {
+            return getFileUrl(teacher.logoUrl);
         }
-        return getFileUrl(teacher.logoUrl);
+    }
+
+    // 2. High-res photo matching for all platform teachers
+    if (sub === 'fatehimoosa' || name.includes('فتحي') || name.includes('موسي') || name.includes('موسى') || sub.includes('fathy')) {
+        return '/fathy-moosa.jpg';
+    }
+    if (sub === 'yasynx' || sub === 'yaseenlabs' || name.includes('ياسين') || name.includes('yasseen') || name.includes('yaseen') || name.includes('elawamy')) {
+        return '/yassin-developer.png';
+    }
+    if (sub === 'dr-ayaatnabil' || sub.includes('ayaat') || name.includes('ayaat') || name.includes('آيات') || name.includes('ايات')) {
+        return '/dr-ayaat-nabil.jpg';
+    }
+    if (sub === 'al-shimaa' || name.includes('شيماء') || name.includes('الشيماء')) {
+        return '/teacher-shimaa.jpg';
+    }
+    if (sub === 'esraashalaby' || name.includes('إسراء') || name.includes('اسراء') || name.includes('شلبي')) {
+        return '/teacher-esraa.jpg';
+    }
+    if (sub === 'aya' || name.includes('آية') || name.includes('اية')) {
+        return '/teacher-aya.jpg';
     }
 
     return null;
@@ -59,19 +70,55 @@ const DEFAULT_FALLBACK_TEACHERS = [
         id: 'fatehimoosa',
         name: 'أ. فتحي موسى',
         subdomain: 'fatehimoosa',
-        subject: 'علوم شرعية',
+        subject: 'مواد شرعية',
         grades: ['SECONDARY', 'PREPARATORY'],
         primaryColor: '#10b981',
         logoUrl: '/fathy-moosa.jpg',
     },
     {
         id: 'yasynx',
-        name: 'م. ياسين صبري',
+        name: 'Eng/Yasseen sabry elawamy',
         subdomain: 'yasynx',
-        subject: 'برمجة وعلوم حاسب',
+        subject: 'programming',
         grades: ['SECONDARY'],
         primaryColor: '#00ff88',
         logoUrl: '/yassin-developer.png',
+    },
+    {
+        id: 'dr-ayaatnabil',
+        name: 'Dr/ayaatnabil',
+        subdomain: 'dr-ayaatnabil',
+        subject: 'English',
+        grades: ['SECONDARY'],
+        primaryColor: '#6366f1',
+        logoUrl: '/dr-ayaat-nabil.jpg',
+    },
+    {
+        id: 'al-shimaa',
+        name: 'الشيماء عبدالفتاح',
+        subdomain: 'al-shimaa',
+        subject: 'اللغة العربية',
+        grades: ['SECONDARY', 'PREPARATORY'],
+        primaryColor: '#ec4899',
+        logoUrl: '/teacher-shimaa.jpg',
+    },
+    {
+        id: 'esraashalaby',
+        name: 'إسراء شلبي',
+        subdomain: 'esraashalaby',
+        subject: 'عربي',
+        grades: ['PREPARATORY', 'PRIMARY'],
+        primaryColor: '#f59e0b',
+        logoUrl: '/teacher-esraa.jpg',
+    },
+    {
+        id: 'aya',
+        name: 'أ. آية محمود',
+        subdomain: 'aya',
+        subject: 'العلوم والأحياء',
+        grades: ['SECONDARY', 'PREPARATORY'],
+        primaryColor: '#14b8a6',
+        logoUrl: '/teacher-aya.jpg',
     }
 ];
 
