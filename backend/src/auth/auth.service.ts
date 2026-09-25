@@ -3,7 +3,6 @@ import { Injectable, UnauthorizedException, BadRequestException } from '@nestjs/
 import { UsersService } from '../users/users.service';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
-import { SmsService } from '../sms/sms.service';
 import { WhatsappService } from '../whatsapp/whatsapp.service';
 import * as bcrypt from 'bcrypt';
 
@@ -13,7 +12,6 @@ export class AuthService {
         private usersService: UsersService,
         private jwtService: JwtService,
         private prisma: PrismaService,
-        private smsService: SmsService,
         private whatsappService: WhatsappService,
     ) { }
 
@@ -646,11 +644,6 @@ export class AuthService {
                     }
                 }).catch(err => {
                     console.warn('⚠️ Error sending WhatsApp welcome message:', err?.message || err);
-                });
-
-                // إرسال رسالة SMS كنسخة احتياطية لضمان وصول الإشعار للمعلم
-                this.smsService.sendTeacherApproved(phone, dto.name, finalSubdomain).catch(err => {
-                    console.warn('⚠️ Failed to send backup SMS to teacher:', err?.message || err);
                 });
             }
 

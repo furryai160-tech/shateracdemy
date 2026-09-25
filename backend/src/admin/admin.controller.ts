@@ -115,9 +115,14 @@ export class AdminController {
         return this.adminService.createInstructor(body);
     }
 
+    @Post('send-whatsapp')
+    sendWhatsapp(@Body() body: { phone: string; message: string }) {
+        return this.adminService.sendManualWhatsapp(body.phone, body.message);
+    }
+
     @Post('send-sms')
     sendSms(@Body() body: { phone: string; message: string }) {
-        return this.adminService.sendManualSms(body.phone, body.message);
+        return this.adminService.sendManualWhatsapp(body.phone, body.message);
     }
 
     @Delete('factory-reset')

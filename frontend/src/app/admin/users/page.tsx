@@ -4,7 +4,7 @@
 import { useState, useEffect } from 'react';
 import {
     Search, UserPlus, Filter, MoreVertical,
-    Trash, Edit, Shield, Mail, Loader2, ChevronDown, MessageCircle, KeyRound, Smartphone
+    Trash, Edit, Shield, Mail, Loader2, ChevronDown, MessageCircle, KeyRound, Smartphone, MessageSquare
 } from 'lucide-react';
 import { fetchAPI } from '../../../lib/api';
 
@@ -169,26 +169,26 @@ export default function AdminUsersPage() {
         }
     };
 
-    const handleSendSms = async (user: any) => {
+    const handleSendCustomWhatsapp = async (user: any) => {
         const phone = user.phone || user.parentPhone;
         if (!phone) {
             alert('❌ هذا المستخدم ليس لديه رقم هاتف مسجل');
             return;
         }
-        const message = prompt(`اكتب نص رسالة الـ SMS المراد إرسالها إلى "${user.name || user.email}" (${phone}):`);
+        const message = prompt(`اكتب نص رسالة الواتساب المراد إرسالها إلى "${user.name || user.email}" (${phone}):`);
         if (!message || !message.trim()) return;
 
         try {
-            const res = await fetchAPI('/admin/send-sms', {
+            const res = await fetchAPI('/admin/send-whatsapp', {
                 method: 'POST',
                 body: JSON.stringify({
                     phone,
                     message: message.trim()
                 })
             });
-            alert('✅ ' + (res.message || 'تم إرسال رسالة الـ SMS بنجاح'));
+            alert('✅ ' + (res.message || 'تم إرسال رسالة الواتساب بنجاح'));
         } catch (error: any) {
-            alert('❌ ' + (error.message || 'فشل إرسال رسالة الـ SMS'));
+            alert('❌ ' + (error.message || 'فشل إرسال رسالة الواتساب'));
         }
     };
 
@@ -342,11 +342,11 @@ export default function AdminUsersPage() {
                                                                 <MessageCircle size={16} />
                                                             </button>
                                                             <button
-                                                                onClick={() => handleSendSms(user)}
-                                                                className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 rounded-lg transition-colors"
-                                                                title="إرسال رسالة SMS إلى الهاتف"
+                                                                onClick={() => handleSendCustomWhatsapp(user)}
+                                                                className="p-2 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 rounded-lg transition-colors"
+                                                                title="إرسال رسالة واتساب مخصصة إلى الهاتف"
                                                             >
-                                                                <Smartphone size={16} />
+                                                                <MessageSquare size={16} />
                                                             </button>
                                                             <button
                                                                 onClick={() => handleDeleteUser(user)}

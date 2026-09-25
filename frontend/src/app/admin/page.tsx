@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import {
     Users, BookOpen, DollarSign, TrendingUp,
-    Activity, Check, X, Calendar, Server, MoreHorizontal, Loader2, Search, Trash2, Smartphone
+    Activity, Check, X, Calendar, Server, MoreHorizontal, Loader2, Search, Trash2, Smartphone, MessageCircle
 } from 'lucide-react';
 import { fetchAPI } from '../../lib/api';
 import { format } from 'date-fns';
@@ -65,25 +65,25 @@ export default function AdminDashboard() {
         }
     };
 
-    const handleSendTeacherSms = async (req: any) => {
+    const handleSendTeacherWhatsapp = async (req: any) => {
         if (!req.phone) {
             alert('❌ لا يوجد رقم هاتف مسجل لهذا الطلب');
             return;
         }
-        const message = prompt(`اكتب نص رسالة الـ SMS للمعلم "${req.name}" (${req.phone}):`);
+        const message = prompt(`اكتب نص رسالة الواتساب للمعلم "${req.name}" (${req.phone}):`);
         if (!message || !message.trim()) return;
 
         try {
-            const res = await fetchAPI('/admin/send-sms', {
+            const res = await fetchAPI('/admin/send-whatsapp', {
                 method: 'POST',
                 body: JSON.stringify({
                     phone: req.phone,
                     message: message.trim()
                 })
             });
-            alert('✅ ' + (res.message || 'تم إرسال رسالة الـ SMS للمعلم بنجاح'));
+            alert('✅ ' + (res.message || 'تم إرسال رسالة الواتساب للمعلم بنجاح'));
         } catch (error: any) {
-            alert('❌ ' + (error.message || 'فشل إرسال رسالة الـ SMS'));
+            alert('❌ ' + (error.message || 'فشل إرسال رسالة الواتساب'));
         }
     };
 
@@ -225,11 +225,11 @@ export default function AdminDashboard() {
                                         <td className="px-6 py-4 text-left">
                                             <div className="flex justify-end gap-2">
                                                 <button
-                                                    onClick={() => handleSendTeacherSms(req)}
-                                                    className="p-2 bg-indigo-50 text-indigo-600 rounded-lg hover:bg-indigo-100"
-                                                    title="إرسال رسالة SMS للمعلم"
+                                                    onClick={() => handleSendTeacherWhatsapp(req)}
+                                                    className="p-2 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-400 rounded-lg transition-colors"
+                                                    title="إرسال رسالة واتساب للمعلم"
                                                 >
-                                                    <Smartphone size={18} />
+                                                    <MessageCircle size={18} />
                                                 </button>
                                                 {req.status === 'PENDING' && (
                                                     <>

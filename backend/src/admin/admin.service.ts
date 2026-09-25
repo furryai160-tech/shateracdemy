@@ -1,6 +1,5 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { SmsService } from '../sms/sms.service';
 import { WhatsappService } from '../whatsapp/whatsapp.service';
 import * as bcrypt from 'bcrypt';
 
@@ -8,7 +7,6 @@ import * as bcrypt from 'bcrypt';
 export class AdminService {
     constructor(
         private prisma: PrismaService,
-        private smsService: SmsService,
         private whatsappService: WhatsappService,
     ) { }
 
@@ -398,21 +396,15 @@ export class AdminService {
                 data: { status: 'APPROVED' }
             });
 
-            // Send WhatsApp & SMS to teacher
+            // Send WhatsApp welcome message to teacher
             if (request.phone) {
-                const platformUrl = `https://${subdomain}.alshateracademy.com`;
                 this.whatsappService.sendWelcomeMessage({
                     phone: request.phone,
                     name: request.name,
                     role: 'TEACHER',
                     subdomain,
-                    platformUrl,
                 }).catch(err => {
                     console.warn('Failed to send approval WhatsApp to teacher:', err?.message);
-                });
-
-                this.smsService.sendTeacherApproved(request.phone, request.name, subdomain).catch(err => {
-                    console.warn('Failed to send approval SMS to teacher:', err?.message);
                 });
             }
 
@@ -439,22 +431,36 @@ export class AdminService {
             }
         });
 
-        // Send SMS to teacher
+        // Send WhatsApp notice to teacher
         if (request?.phone) {
-            this.smsService.sendTeacherRejected(request.phone, request.name, reason).catch(err => {
-                console.warn('Failed to send rejection SMS to teacher:', err?.message);
+            const reasonText = reason ? `السبب: ${reason}` : 'يرجى مراجعة إدارة المنصة لتحديث واستكمال البيانات المطلوبة.';
+            const rejectionMsg =
+                `أهلاً أستاذ/ة *${request.name || 'الفاضل'}* 🌸\n` +
+                `بخصوص طلب انضمامك لأكاديمية الشاطر:\n` +
+                `${reasonText}\n\n` +
+                `لأي استفسار يمكنك التواصل مع الإدارة.`;
+
+            this.whatsappService.sendMessage(request.phone, rejectionMsg).catch(err => {
+                console.warn('Failed to send rejection WhatsApp to teacher:', err?.message);
             });
         }
 
         return updated;
     }
 
-    async sendManualSms(phone: string, message: string) {
+    async sendManualWhatsapp(phone: string, message: string) {
         if (!phone || !message) {
             throw new BadRequestException('رقم الهاتف والرسالة مطلوبان');
         }
-        const success = await this.smsService.sendSms(phone, message);
-        return { success, message: success ? 'تم إرسال الرسالة بنجاح' : 'تم تسجيل الرسالة في النظام' };
+        const success = await this.whatsappService.sendMessage(phone, message);
+        return {
+            success,
+            message: success ? 'تم إرسال رسالة الواتساب بنجاح ✅' : 'تعذر إرسال رسالة الواتساب - تأكد من اتصال الواتساب ومسح الـ QR'
+        };
+    }
+
+    async sendManualSms(phone: string, message: string) {
+        return this.sendManualWhatsapp(phone, message);
     }
 
     async activateTenant(tenantId: string, startDate: Date, endDate: Date) {
