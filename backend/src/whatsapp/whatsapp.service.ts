@@ -1,199 +1,141 @@
 import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
-import { Client, LocalAuth } from 'whatsapp-web.js';
-import * as qrcode from 'qrcode-terminal';
+import makeWASocket, {
+  DisconnectReason,
+  useMultiFileAuthState,
+  fetchLatestBaileysVersion,
+  WASocket,
+} from '@whiskeysockets/baileys';
+import { Boom } from '@hapi/boom';
+import pino from 'pino';
+import * as QRCode from 'qrcode';
 import * as fs from 'fs';
 import * as path from 'path';
-import * as QRCode from 'qrcode';
 
 @Injectable()
 export class WhatsappService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(WhatsappService.name);
-  private client: Client;
+  private sock: WASocket | null = null;
   private isReady = false;
   private lastQR: string | null = null;
   private retryCount = 0;
-  private readonly MAX_RETRIES = 15;
   private isDestroyed = false;
   private reconnectTimer: NodeJS.Timeout | null = null;
 
-  // ─── مسار الجلسة: يُقرأ من env أو يُستخدم الـ Docker Volume path ───
+  // مسار حفظ جلسة الواتساب - متوافق مع Docker Volume للحفاظ على الجلسة دائماً
   private readonly AUTH_DATA_PATH =
     process.env.WHATSAPP_AUTH_PATH ||
     (process.platform === 'win32' ? './.wwebjs_auth' : '/app/.wwebjs_auth');
 
-  // ─────────────────────────────────────────────────────────
-  // Lifecycle Hooks
-  // ─────────────────────────────────────────────────────────
   async onModuleInit() {
-    this.logger.log('🔄 Initializing WhatsApp client (non-blocking)...');
-    // Fire-and-forget: WhatsApp failures must NOT crash the entire server
+    this.logger.log('🔄 Initializing WhatsApp Baileys service (permanent session mode)...');
     this.initClient().catch((err) => {
-      this.logger.error(`❌ WhatsApp init failed silently: ${err?.message ?? err}`);
+      this.logger.error(`❌ WhatsApp Baileys init error: ${err?.message ?? err}`);
     });
   }
 
   async onModuleDestroy() {
     this.isDestroyed = true;
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
-    if (this.client) {
-      await this.client.destroy().catch(() => {});
+    if (this.sock) {
+      try {
+        this.sock.end(undefined);
+      } catch {}
     }
   }
 
   // ─────────────────────────────────────────────────────────
-  // Chrome Path Detection
-  // ─────────────────────────────────────────────────────────
-  private getChromePath(): string {
-    const candidates = [
-      process.env.PUPPETEER_EXECUTABLE_PATH,
-      '/usr/bin/chromium',
-      '/usr/bin/chromium-browser',
-      '/usr/bin/google-chrome-stable',
-      '/usr/bin/google-chrome',
-    ].filter(Boolean) as string[];
-
-    for (const p of candidates) {
-      try { require('fs').accessSync(p); return p; } catch {}
-    }
-
-    if (process.platform === 'win32') {
-      return 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-    }
-    return '/usr/bin/chromium';
-  }
-
-  // ─────────────────────────────────────────────────────────
-  // Reconnect with Exponential Backoff
+  // إعادة الاتصال التلقائي بذكاء للحفاظ على الجلسة للأبد
   // ─────────────────────────────────────────────────────────
   private scheduleReconnect() {
     if (this.isDestroyed) return;
-    if (this.retryCount >= this.MAX_RETRIES) {
-      this.logger.error(`❌ Max retries (${this.MAX_RETRIES}) reached. Will retry in 5 minutes.`);
-      this.retryCount = 0;
-      this.reconnectTimer = setTimeout(() => this.initClient(), 5 * 60 * 1000);
-      return;
-    }
+    if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
 
-    // Exponential backoff: 5s, 10s, 20s, 40s... max 120s
-    const delay = Math.min(5000 * Math.pow(2, this.retryCount), 120_000);
+    const delay = Math.min(3000 * Math.pow(1.5, this.retryCount), 60_000);
     this.retryCount++;
-    this.logger.warn(`🔁 Reconnecting in ${delay / 1000}s (attempt ${this.retryCount}/${this.MAX_RETRIES})...`);
+    this.logger.warn(`🔁 Reconnecting WhatsApp in ${Math.round(delay / 1000)}s (attempt ${this.retryCount})...`);
 
     this.reconnectTimer = setTimeout(async () => {
-      try {
-        if (this.client) {
-          await this.client.destroy().catch(() => {});
-        }
-      } finally {
-        await this.initClient();
-      }
+      await this.initClient();
     }, delay);
   }
 
   // ─────────────────────────────────────────────────────────
-  // Clean Stale Chromium Locks
-  // ─────────────────────────────────────────────────────────
-  private cleanChromiumLocks(dir: string) {
-    try {
-      if (!fs.existsSync(dir)) return;
-      const entries = fs.readdirSync(dir, { withFileTypes: true });
-      for (const entry of entries) {
-        const fullPath = path.join(dir, entry.name);
-        if (entry.isDirectory()) {
-          this.cleanChromiumLocks(fullPath);
-        } else if (entry.name.startsWith('Singleton') || entry.name.includes('lockfile') || entry.name === 'SingletonLock') {
-          try {
-            fs.unlinkSync(fullPath);
-            this.logger.log(`🧹 Removed stale Chromium lock: ${entry.name}`);
-          } catch {}
-        }
-      }
-    } catch (e) {
-      this.logger.debug(`Could not clean locks: ${e.message}`);
-    }
-  }
-
-  // ─────────────────────────────────────────────────────────
-  // Initialize WhatsApp Client
+  // تشغيل وتهيئة عميل Baileys (بدون متصفح وبدون استهلاك موارد)
   // ─────────────────────────────────────────────────────────
   private async initClient() {
     if (this.isDestroyed) return;
 
-    // Clean stale singleton locks from previous container runs
-    this.cleanChromiumLocks(this.AUTH_DATA_PATH);
-
-    this.client = new Client({
-      authStrategy: new LocalAuth({
-        dataPath: this.AUTH_DATA_PATH,  // ← الجلسة محفوظة في Docker Volume
-      }),
-      webVersionCache: {
-        type: 'remote',
-        remotePath: 'https://raw.githubusercontent.com/wppconnect-team/wa-version/main/html/2.2412.54.html',
-      },
-      puppeteer: {
-        executablePath: this.getChromePath(),
-        headless: true,
-        args: [
-          '--no-sandbox',
-          '--disable-setuid-sandbox',
-          '--disable-dev-shm-usage',
-          '--disable-gpu',
-          '--disable-extensions',
-          '--disable-background-networking',
-          '--disable-default-apps',
-          '--disable-sync',
-          '--no-first-run',
-          '--window-size=1280,800',
-          '--ignore-certificate-errors',
-          '--ignore-ssl-errors',
-        ],
-        userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
-      },
-    });
-
-    this.client.on('qr', (qr) => {
-      this.lastQR = qr;
-      this.retryCount = 0;
-      this.logger.log('📱 QR Code generated - visit /whatsapp/qr to scan');
-      qrcode.generate(qr, { small: true });
-    });
-
-    this.client.on('authenticated', () => {
-      this.lastQR = null;
-      this.retryCount = 0;
-      this.logger.log('✅ WhatsApp authenticated!');
-    });
-
-    this.client.on('ready', () => {
-      this.isReady = true;
-      this.lastQR = null;
-      this.retryCount = 0;
-      this.logger.log('✅ WhatsApp ready to send messages!');
-    });
-
-    this.client.on('auth_failure', (msg) => {
-      this.isReady = false;
-      this.logger.error(`❌ WhatsApp auth failed: ${msg} - need new QR scan`);
-      this.scheduleReconnect();
-    });
-
-    this.client.on('disconnected', (reason) => {
-      this.isReady = false;
-      this.logger.warn(`⚠️ WhatsApp disconnected (${reason}) - reconnecting...`);
-      this.scheduleReconnect();
-    });
-
     try {
-      await this.client.initialize();
-    } catch (e) {
-      this.logger.error(`❌ Failed to init WhatsApp: ${e?.message ?? e}`);
-      // Don't crash — schedule reconnect silently
+      const sessionDir = path.resolve(this.AUTH_DATA_PATH);
+      if (!fs.existsSync(sessionDir)) {
+        fs.mkdirSync(sessionDir, { recursive: true });
+      }
+
+      const { state, saveCreds } = await useMultiFileAuthState(sessionDir);
+
+      let version = [2, 3000, 1015901307];
+      try {
+        const vResult = await fetchLatestBaileysVersion();
+        if (vResult?.version) version = vResult.version;
+      } catch (vErr) {
+        this.logger.debug(`Could not fetch latest Baileys version, using default: ${vErr?.message}`);
+      }
+
+      this.sock = makeWASocket({
+        version,
+        auth: state,
+        logger: pino({ level: 'silent' }),
+        printQRInTerminal: false,
+        browser: ['Alshater Academy', 'Chrome', '122.0.0'],
+        syncFullHistory: false,
+        connectTimeoutMs: 60_000,
+        defaultQueryTimeoutMs: 60_000,
+        keepAliveIntervalMs: 25_000, // إرسال Ping كل 25 ثانية لضمان بقاء الجلسة نشطة دائماً ومفتوحة
+        emitOwnEvents: false,
+        markOnlineOnConnect: true,
+      });
+
+      // حفظ الرموز والتوكنات تلقائياً عند أي تحديث لتبقى الجلسة للأبد
+      this.sock.ev.on('creds.update', saveCreds);
+
+      // مراقبة حالة الاتصال
+      this.sock.ev.on('connection.update', async (update) => {
+        const { connection, lastDisconnect, qr } = update;
+
+        if (qr) {
+          this.lastQR = qr;
+          this.isReady = false;
+          this.logger.log('📱 WhatsApp QR Code ready for scan at /whatsapp/qr');
+        }
+
+        if (connection === 'open') {
+          this.isReady = true;
+          this.lastQR = null;
+          this.retryCount = 0;
+          this.logger.log('✅ WhatsApp (Baileys) connected and permanently authenticated! 🚀');
+        } else if (connection === 'close') {
+          this.isReady = false;
+          const statusCode = (lastDisconnect?.error as Boom)?.output?.statusCode;
+          const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
+
+          this.logger.warn(`⚠️ WhatsApp disconnected (status ${statusCode}). Should reconnect: ${shouldReconnect}`);
+
+          if (shouldReconnect) {
+            this.scheduleReconnect();
+          } else {
+            this.logger.warn('❌ WhatsApp logged out from phone. Cleaning session for new scan...');
+            await this.resetSession();
+          }
+        }
+      });
+    } catch (err: any) {
+      this.logger.error(`❌ Failed to initialize Baileys client: ${err?.message || err}`);
       this.scheduleReconnect();
     }
   }
 
   // ─────────────────────────────────────────────────────────
-  // إعادة تهيئة الجلسة (مسح الـ session القديمة وتوليد QR جديد)
+  // إعادة تهيئة الجلسة ومسحها لتوليد QR جديد عند الحاجة
   // ─────────────────────────────────────────────────────────
   async resetSession(): Promise<{ success: boolean; message: string }> {
     try {
@@ -203,23 +145,22 @@ export class WhatsappService implements OnModuleInit, OnModuleDestroy {
       this.retryCount = 0;
       if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
 
-      // Destroy current client
-      if (this.client) {
-        await this.client.destroy().catch(() => {});
+      if (this.sock) {
+        try {
+          this.sock.end(undefined);
+          this.sock = null;
+        } catch {}
       }
 
-      // Delete auth folder to force fresh QR
-      const sessionPath = path.resolve(this.AUTH_DATA_PATH);
-      if (fs.existsSync(sessionPath)) {
-        fs.rmSync(sessionPath, { recursive: true, force: true });
-        this.logger.log(`🗑️ Deleted session folder: ${sessionPath}`);
+      const sessionDir = path.resolve(this.AUTH_DATA_PATH);
+      if (fs.existsSync(sessionDir)) {
+        fs.rmSync(sessionDir, { recursive: true, force: true });
+        this.logger.log(`🗑️ Deleted session folder: ${sessionDir}`);
       }
 
-      // Reinitialize (will generate new QR)
       await this.initClient();
-
-      return { success: true, message: '✅ تم مسح الجلسة القديمة - انتظر ظهور QR جديد خلال 15 ثانية' };
-    } catch (err) {
+      return { success: true, message: '✅ تم مسح الجلسة القديمة - انتظر ظهور QR جديد خلال ثوانٍ' };
+    } catch (err: any) {
       this.logger.error(`❌ Reset failed: ${err.message}`);
       return { success: false, message: `❌ فشل الـ reset: ${err.message}` };
     }
@@ -244,11 +185,10 @@ export class WhatsappService implements OnModuleInit, OnModuleDestroy {
 
     return {
       status: 'initializing',
-      message: `⏳ WhatsApp is initializing... (attempt ${this.retryCount}/${this.MAX_RETRIES}) - refresh in 10 seconds`,
+      message: '⏳ WhatsApp is generating QR Code... refresh in 3 seconds',
     };
   }
 
-  // ─────────────────────────────────────────────────────────
   // ─────────────────────────────────────────────────────────
   // تنسيق رقم الهاتف للواتساب
   // ─────────────────────────────────────────────────────────
@@ -256,11 +196,11 @@ export class WhatsappService implements OnModuleInit, OnModuleDestroy {
     let clean = (phoneNumber || '').replace(/\D/g, '');
     if (!clean) return '';
 
-    // أرقام مصرية تبدأ بـ 01 (11 رقم)
+    // أرقام مصرية تبدأ بـ 01 (11 رقم) -> 201xxxxxxxxx
     if (clean.length === 11 && clean.startsWith('01')) {
       return '2' + clean;
     }
-    // أرقام مصرية بدون الصفر (10 أرقام)
+    // أرقام مصرية بدون الصفر (10 أرقام) -> 201xxxxxxxxx
     if (clean.length === 10 && (clean.startsWith('10') || clean.startsWith('11') || clean.startsWith('12') || clean.startsWith('15'))) {
       return '20' + clean;
     }
@@ -268,7 +208,7 @@ export class WhatsappService implements OnModuleInit, OnModuleDestroy {
     if (clean.length === 12 && clean.startsWith('201')) {
       return clean;
     }
-    // أرقام سودانية (10 أرقام تبدأ بـ 09 أو 01)
+    // أرقام سودانية (10 أرقام تبدأ بـ 09 أو 01) -> 249xxxxxxxxx
     if (clean.length === 10 && (clean.startsWith('09') || clean.startsWith('01'))) {
       return '249' + clean.slice(1);
     }
@@ -282,7 +222,7 @@ export class WhatsappService implements OnModuleInit, OnModuleDestroy {
   // إرسال رسالة واتساب
   // ─────────────────────────────────────────────────────────
   async sendMessage(phoneNumber: string, message: string): Promise<boolean> {
-    if (!this.isReady) {
+    if (!this.isReady || !this.sock) {
       this.logger.warn(`⚠️ WhatsApp not ready, cannot send to ${phoneNumber}`);
       return false;
     }
@@ -293,10 +233,10 @@ export class WhatsappService implements OnModuleInit, OnModuleDestroy {
       return false;
     }
 
-    const chatId = `${formattedNumber}@c.us`;
+    const jid = `${formattedNumber}@s.whatsapp.net`;
 
     try {
-      await this.client.sendMessage(chatId, message);
+      await this.sock.sendMessage(jid, { text: message });
       this.logger.log(`✅ WhatsApp message sent to ${formattedNumber}`);
       return true;
     } catch (error: any) {
@@ -368,7 +308,7 @@ export class WhatsappService implements OnModuleInit, OnModuleDestroy {
   }
 
   // ─────────────────────────────────────────────────────────
-  // إرسال رسالة ترحيب (طلاب / معلمين)
+  // إرسال رسالة ترحيب (طلاب / معلمين) - بدون روابط منصة
   // ─────────────────────────────────────────────────────────
   async sendWelcomeMessage(params: {
     phone: string;
@@ -377,7 +317,7 @@ export class WhatsappService implements OnModuleInit, OnModuleDestroy {
     subdomain?: string;
     platformUrl?: string;
   }): Promise<boolean> {
-    const { phone, name, role, subdomain, platformUrl } = params;
+    const { phone, name, role } = params;
 
     let message = '';
     if (role === 'TEACHER') {
