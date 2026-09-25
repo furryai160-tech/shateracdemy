@@ -693,7 +693,7 @@ export default function FatehiMoosaLandingPage({ tenant, subdomain }: { tenant: 
                                         </div>
 
                                         <Link
-                                            href={`/login?redirect=/student/courses/${course.id}`}
+                                            href={`/courses/${course.id}`}
                                             className="w-full py-4 bg-white/5 hover:bg-gradient-to-r hover:from-amber-500 hover:to-amber-600 text-white hover:text-[#031410] font-black rounded-xl text-center transition-all duration-300 flex justify-center items-center gap-2 border border-white/10 hover:border-amber-500"
                                         >
                                             اشترك الآن في الكورس <ChevronLeft size={20} />

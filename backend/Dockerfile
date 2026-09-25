@@ -41,11 +41,11 @@ WORKDIR /app
 # ─── نسخ package.json و package-lock.json ──────────────────
 COPY backend/package*.json ./
 
+# ─── نسخ الـ prisma schema قبل npm install (ضروري لـ postinstall) ──
+COPY backend/prisma ./prisma/
+
 # ─── تثبيت الـ dependencies ───────────────────────────────
 RUN npm install --no-audit --no-fund --legacy-peer-deps
-
-# ─── نسخ الـ prisma schema ─────────────────────────────────
-COPY backend/prisma ./prisma/
 
 # ─── نسخ الكود والـ config ─────────────────────────────────
 COPY backend/src ./src/

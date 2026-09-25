@@ -73,10 +73,10 @@ export class WhatsappService implements OnModuleInit, OnModuleDestroy {
 
       const { state, saveCreds } = await useMultiFileAuthState(sessionDir);
 
-      let version = [2, 3000, 1015901307];
+      let version: [number, number, number] = [2, 3000, 1015901307];
       try {
         const vResult = await fetchLatestBaileysVersion();
-        if (vResult?.version) version = vResult.version;
+        if (vResult?.version) version = vResult.version as [number, number, number];
       } catch (vErr) {
         this.logger.debug(`Could not fetch latest Baileys version, using default: ${vErr?.message}`);
       }
@@ -86,13 +86,15 @@ export class WhatsappService implements OnModuleInit, OnModuleDestroy {
         auth: state,
         logger: pino({ level: 'silent' }),
         printQRInTerminal: false,
-        browser: ['Alshater Academy', 'Chrome', '122.0.0'],
+        browser: ['Ubuntu', 'Chrome', '22.0.0.0'],
         syncFullHistory: false,
-        connectTimeoutMs: 60_000,
-        defaultQueryTimeoutMs: 60_000,
-        keepAliveIntervalMs: 25_000, // إرسال Ping كل 25 ثانية لضمان بقاء الجلسة نشطة دائماً ومفتوحة
+        connectTimeoutMs: 90_000,
+        defaultQueryTimeoutMs: 90_000,
+        keepAliveIntervalMs: 10_000,
         emitOwnEvents: false,
-        markOnlineOnConnect: true,
+        markOnlineOnConnect: false,
+        retryRequestDelayMs: 2000,
+        qrTimeout: 60_000,
       });
 
       // حفظ الرموز والتوكنات تلقائياً عند أي تحديث لتبقى الجلسة للأبد
@@ -175,7 +177,11 @@ export class WhatsappService implements OnModuleInit, OnModuleDestroy {
     }
 
     if (this.lastQR) {
-      const qrImage = await QRCode.toDataURL(this.lastQR, { width: 300 });
+      const qrImage = await QRCode.toDataURL(this.lastQR, { 
+        width: 400,
+        margin: 2,
+        errorCorrectionLevel: 'M',
+      });
       return {
         status: 'qr_available',
         qrImage,

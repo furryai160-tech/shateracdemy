@@ -26,6 +26,15 @@ const nextConfig: any = {
   typescript: {
     ignoreBuildErrors: true,
   },
+  async redirects() {
+    return [
+      {
+        source: '/student/courses/:id',
+        destination: '/courses/:id',
+        permanent: false,
+      },
+    ];
+  },
 };
 
 export default withPWA(nextConfig);
