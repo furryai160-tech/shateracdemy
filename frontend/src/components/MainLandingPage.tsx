@@ -25,8 +25,34 @@ import {
     Menu,
     X
 } from 'lucide-react';
-import { fetchAPI } from '@/lib/api';
+import { fetchAPI, getFileUrl } from '@/lib/api';
 import { getStoredToken, getStoredUser, clearAuthSession, getDashboardUrlForUser } from '@/lib/auth';
+
+function getTeacherImage(teacher: any): string | null {
+    const sub = (teacher.subdomain || '').toLowerCase();
+    const name = (teacher.name || '').toLowerCase();
+
+    // 1. Known high-res photos
+    if (sub === 'fatehimoosa' || name.includes('فتحي موسى') || name.includes('فتحي')) {
+        return '/fathy-moosa.jpg';
+    }
+    if (sub === 'yasynx' || sub === 'yaseenlabs' || name.includes('ياسين صبري') || name.includes('ياسين')) {
+        return '/yassin-developer.png';
+    }
+
+    // 2. Custom uploaded logo/photo
+    if (teacher.logoUrl && typeof teacher.logoUrl === 'string' && teacher.logoUrl.trim().length > 0) {
+        if (teacher.logoUrl.startsWith('http://') || teacher.logoUrl.startsWith('https://')) {
+            return teacher.logoUrl;
+        }
+        if (teacher.logoUrl.startsWith('/fathy') || teacher.logoUrl.startsWith('/yassin')) {
+            return teacher.logoUrl;
+        }
+        return getFileUrl(teacher.logoUrl);
+    }
+
+    return null;
+}
 
 const DEFAULT_FALLBACK_TEACHERS = [
     {
@@ -851,20 +877,23 @@ export default function MainLandingPage() {
                                         style={{ height: '420px' }}
                                     >
                                         {/* Full Image Background */}
-                                        {teacher.logoUrl ? (
-                                            <img
-                                                src={teacher.logoUrl}
-                                                alt={teacher.name}
-                                                className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                                            />
-                                        ) : (
-                                            <div
-                                                className="absolute inset-0 w-full h-full flex items-center justify-center text-8xl font-extrabold text-white/30"
-                                                style={{ background: `linear-gradient(135deg, ${teacher.primaryColor || '#1a2744'} 0%, #0B1120 100%)` }}
-                                            >
-                                                {teacher.name?.charAt(0)}
-                                            </div>
-                                        )}
+                                        {(() => {
+                                            const img = getTeacherImage(teacher);
+                                            return img ? (
+                                                <img
+                                                    src={img}
+                                                    alt={teacher.name}
+                                                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                                                />
+                                            ) : (
+                                                <div
+                                                    className="absolute inset-0 w-full h-full flex items-center justify-center text-8xl font-extrabold text-white/30"
+                                                    style={{ background: `linear-gradient(135deg, ${teacher.primaryColor || '#1a2744'} 0%, #0B1120 100%)` }}
+                                                >
+                                                    {teacher.name?.charAt(0)}
+                                                </div>
+                                            );
+                                        })()}
 
                                         {/* Top subject badge */}
                                         {teacher.subject && (
