@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { motion } from 'framer-motion';
 import RegisterTypeModal from './RegisterTypeModal';
+import DeveloperCredits from './DeveloperCredits';
 import {
     PlayCircle,
     ShieldCheck,
@@ -1379,29 +1380,7 @@ export default function MainLandingPage() {
                         <div>
                             © {new Date().getFullYear()} الشاطر أكاديمي. جميع الحقوق محفوظة.
                         </div>
-                        <div className="flex items-center gap-3 bg-white/5 hover:bg-white/10 px-5 py-2.5 rounded-full border border-white/5 hover:border-orange-500/30 transition-all duration-300">
-                            <span className="text-slate-400 flex items-center gap-1.5">
-                                تم التطوير بكل <span className="text-red-500 text-lg animate-pulse">❤</span> بواسطة
-                            </span>
-                            <div className="flex items-center gap-2 group cursor-default" itemScope itemType="https://schema.org/Person">
-                                <meta itemProp="name" content="ياسين صبري العوامي - Yasseen Sabry Elawamy" />
-                                <meta itemProp="description" content="مطور منصة الشاطر أكاديمي - Developer of Shater Academy" />
-                                <meta itemProp="jobTitle" content="Software Developer" />
-                                
-                                <div className="relative w-8 h-8 rounded-full overflow-hidden border-2 border-orange-500/50 group-hover:border-orange-400 group-hover:scale-110 transition-all duration-300 shadow-[0_0_10px_rgba(249,115,22,0.2)]">
-                                    <Image 
-                                        src="/yassin-developer.png" 
-                                        alt="ياسين صبري العوامي Yasseen Sabry Elawamy مطور الشاطر أكاديمي" 
-                                        fill
-                                        className="object-cover"
-                                        itemProp="image"
-                                    />
-                                </div>
-                                <span className="font-bold bg-clip-text text-transparent bg-gradient-to-r from-orange-400 to-amber-500 group-hover:from-orange-300 group-hover:to-amber-400 transition-colors tracking-wide">
-                                    Yasseen Sabry Elawamy
-                                </span>
-                            </div>
-                        </div>
+                        <DeveloperCredits />
                     </div>
                 </div>
             </footer>

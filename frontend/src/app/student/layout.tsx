@@ -32,6 +32,7 @@ import { useTheme } from '../../lib/useTheme';
 import TeacherSwitcher from '../../components/workspace/TeacherSwitcher';
 import TrackTeachersSection from '../../components/workspace/TrackTeachersSection';
 import FloatingCodeStudio from '../../components/FloatingCodeStudio';
+import DeveloperCredits from '../../components/DeveloperCredits';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const getPageTitle = (path: string) => {
@@ -258,13 +259,13 @@ export default function StudentDashboardLayout({ children }: { children: React.R
                                                 <span className="truncate">{item.name}</span>
                                             </div>
                                             <div className="flex items-center gap-1 shrink-0">
-                                                {item.isLive && (
+                                                {(item as any).isLive && (
                                                     <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full flex items-center gap-1 ${active ? 'bg-white/20 text-white' : 'bg-rose-100 text-rose-700'}`}>
                                                         <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
                                                         مباشر
                                                     </span>
                                                 )}
-                                                {item.isPro && (
+                                                {(item as any).isPro && (
                                                     <span className={`text-[9px] font-bold px-1.5 py-0.2 rounded-md ${active ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-800'}`}>
                                                         PRO
                                                     </span>
@@ -326,6 +327,10 @@ export default function StudentDashboardLayout({ children }: { children: React.R
                         >
                             <LogOut className="w-4 h-4" />
                         </button>
+                    </div>
+
+                    <div className="p-2.5 pt-0">
+                        <DeveloperCredits variant="sidebar" isDark={false} />
                     </div>
                 </div>
             </aside>
@@ -505,7 +510,7 @@ export default function StudentDashboardLayout({ children }: { children: React.R
                                                                 <Icon className="w-4 h-4" />
                                                                 <span>{item.name}</span>
                                                             </div>
-                                                            {item.isLive && (
+                                                            {(item as any).isLive && (
                                                                 <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700">
                                                                     مباشر
                                                                 </span>

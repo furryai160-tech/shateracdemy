@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { fetchAPI } from '../lib/api';
 import { getStoredToken, getStoredUser, clearAuthSession, getDashboardUrlForUser } from '../lib/auth';
+import DeveloperCredits from './DeveloperCredits';
 
 interface TenantLandingPageProps {
     subdomain?: string;
@@ -881,16 +882,7 @@ export default function TenantLandingPage({ subdomain, initialTenantData }: Tena
 
                         <div className="border-t border-white/5 pt-8 flex flex-col md:flex-row items-center justify-between gap-6 text-sm text-slate-500">
                             <p>© {new Date().getFullYear()} {tenant.name}. جميع الحقوق محفوظة.</p>
-                            <div className="flex items-center gap-3 bg-white/5 hover:bg-white/10 px-4 py-2 rounded-full border border-white/5 hover:border-orange-500/30 transition-all duration-300">
-                                <span className="text-slate-400 flex items-center gap-1.5">
-                                    تم التطوير بكل <span className="text-red-500 text-lg animate-pulse">❤</span> بواسطة
-                                </span>
-                                <div className="flex items-center gap-2 group cursor-default" itemScope itemType="https://schema.org/Person">
-                                    <meta itemProp="name" content="ياسين صبري العوامي - Yasseen Sabry Elawamy" />
-                                    <img src="/yassin-developer.png" alt="ياسين صبري العوامي Yasseen Sabry Elawamy" className="w-6 h-6 rounded-full object-cover border border-slate-600 group-hover:border-orange-400 transition-all" itemProp="image" />
-                                    <span className="font-bold text-slate-300 group-hover:text-orange-400 transition-colors">Yasseen Sabry</span>
-                                </div>
-                            </div>
+                            <DeveloperCredits />
                         </div>
                     </div>
                 </footer>

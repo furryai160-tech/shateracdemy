@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight, ShieldCheck, Lock, Eye, Database, Heart, Key } from 'lucide-react';
+import DeveloperCredits from '@/components/DeveloperCredits';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
@@ -175,16 +176,7 @@ export default function PrivacyPage() {
                     <p className="font-bold text-slate-400 text-lg mb-2">أمانك وخصوصيتك هما أولويتنا</p>
                     <p>جميع الحقوق محفوظة للمعلمين وأكاديميات المنصة &copy; {new Date().getFullYear()}</p>
                 </div>
-                <div className="flex items-center gap-3 mt-2 text-sm bg-slate-900 border border-white/5 px-6 py-3 rounded-full hover:border-indigo-500/30 transition-all">
-                    <span className="text-slate-400 flex items-center gap-1.5">
-                        تم التطوير بكل <span className="text-red-500 text-lg animate-pulse">❤</span> بواسطة
-                    </span>
-                    <div className="flex items-center gap-2 group cursor-default" itemScope itemType="https://schema.org/Person">
-                        <meta itemProp="name" content="ياسين صبري العوامي - Yasseen Sabry Elawamy" />
-                        <img src="/yassin-developer.png" alt="ياسين صبري العوامي Yasseen Sabry Elawamy" className="w-6 h-6 rounded-full object-cover border-2 border-indigo-500/50 group-hover:border-indigo-400 transition-all" itemProp="image" />
-                        <span className="font-bold text-indigo-400 group-hover:text-indigo-300 transition-colors">Yasseen Sabry</span>
-                    </div>
-                </div>
+                <DeveloperCredits />
             </footer>
         </div>
     );

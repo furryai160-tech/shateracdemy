@@ -11,6 +11,7 @@ import {
 
 import { motion, AnimatePresence } from 'framer-motion';
 import { getStoredToken, getStoredUser, clearAuthSession } from '../../lib/auth';
+import DeveloperCredits from '../../components/DeveloperCredits';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
     const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -141,18 +142,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                                     clearAuthSession();
                                     window.location.href = '/login';
                                 }}
-                                className="flex items-center gap-3 px-4 py-3.5 w-full rounded-[1.25rem] text-slate-400 hover:bg-red-500/10 hover:text-red-400 transition-colors mb-4 font-bold group">
+                                className="flex items-center gap-3 px-4 py-3.5 w-full rounded-[1.25rem] text-slate-400 hover:bg-red-500/10 hover:text-red-400 transition-colors mb-3 font-bold group">
                                 <LogOut size={22} className="group-hover:rotate-180 transition-transform duration-300" />
                                 <span>تسجيل الخروج</span>
                             </button>
-                            <div className="text-xs text-center text-slate-500 flex flex-col items-center gap-2 justify-center bg-slate-800/50 p-3 rounded-xl">
-                                <span>تم التطوير بكل <span className="text-red-500 animate-pulse text-sm inline-block mx-1">❤</span> بواسطة</span>
-                                <div className="flex items-center gap-2" itemScope itemType="https://schema.org/Person">
-                                    <meta itemProp="name" content="ياسين صبري العوامي - Yasseen Sabry Elawamy" />
-                                    <img src="/yassin-developer.png" alt="ياسين صبري العوامي Yasseen Sabry Elawamy" className="w-6 h-6 rounded-full object-cover border border-indigo-500/30" itemProp="image" />
-                                    <span className="text-indigo-400 font-bold tracking-wide" itemProp="name">Yasseen Sabry</span>
-                                </div>
-                            </div>
+                            <DeveloperCredits variant="sidebar" isDark={true} />
                         </div>
                     </motion.aside>
                 )}

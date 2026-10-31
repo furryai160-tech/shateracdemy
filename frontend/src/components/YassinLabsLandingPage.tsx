@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { fetchAPI } from '../lib/api';
 import { getStoredToken, getStoredUser, clearAuthSession, getDashboardUrlForUser } from '../lib/auth';
+import DeveloperCredits from './DeveloperCredits';
 import {
     ArrowRight, CheckCircle2, Star, Play, Code2, Database, Shield, Smartphone,
     Cpu, Sparkles, Layers, BookOpen, Users, Trophy, Compass, ArrowUpRight,
@@ -2142,11 +2143,11 @@ export default function YassinLabsLandingPage({ subdomain, tenant }: { subdomain
                     </div>
 
                     {/* Bottom Copyright */}
-                    <div className={`pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs ${
+                    <div className={`pt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs ${
                         isDark ? 'text-gray-500' : 'text-[#666666]'
                     }`}>
                         <p>&copy; {new Date().getFullYear()} YASYNX & Eng. Yasseen Sabry Elawamy. All rights reserved.</p>
-                        <p className="font-medium">Learn → Build → Engineer → Innovate.</p>
+                        <DeveloperCredits variant="simple" />
                     </div>
 
                 </div>

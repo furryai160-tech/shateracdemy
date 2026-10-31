@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { fetchAPI } from '../lib/api';
 import { getStoredToken, getStoredUser, clearAuthSession, getDashboardUrlForUser } from '../lib/auth';
+import DeveloperCredits from './DeveloperCredits';
 
 interface Course {
     id: string | number;
@@ -915,9 +916,9 @@ export default function DrAyaatNabilLandingPage({ tenant, subdomain }: { tenant:
                         </div>
                     </div>
 
-                    <div className="border-t border-white/5 pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-slate-500 flex-row-reverse text-center">
+                    <div className="border-t border-white/5 pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-slate-500 text-center">
                         <p>جميع الحقوق محفوظة © {new Date().getFullYear()} - منصة د. آيات نبيل التعليمية (شاطر أكاديمي)</p>
-                        <p className="font-cairo">تم التطوير بواسطة ❤ Yasseen Sabry Elawamy</p>
+                        <DeveloperCredits variant="simple" />
                     </div>
                 </div>
             </footer>

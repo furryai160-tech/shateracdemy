@@ -30,6 +30,7 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { NotificationsDropdown } from '../../components/dashboard/NotificationsDropdown';
 import { getStoredToken, getStoredUser, clearAuthSession } from '../../lib/auth';
+import DeveloperCredits from '../../components/DeveloperCredits';
 
 export default function DashboardLayout({
     children,
@@ -185,19 +186,12 @@ export default function DashboardLayout({
                                     clearAuthSession();
                                     window.location.href = '/login';
                                 }}
-                                className="flex items-center gap-3 px-4 py-3 w-full rounded-xl text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors font-medium mb-4"
+                                className="flex items-center gap-3 px-4 py-3 w-full rounded-xl text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors font-medium mb-3"
                             >
                                 <LogOut size={20} />
                                 <span>تسجيل الخروج</span>
                             </button>
-                            <div className="text-xs text-center text-slate-400 dark:text-slate-500 flex flex-col items-center gap-2 justify-center mt-2">
-                                <span>تم التطوير بكل <span className="text-red-500 animate-pulse text-sm mx-1">❤</span> بواسطة</span>
-                                <div className="flex items-center gap-2 mt-1" itemScope itemType="https://schema.org/Person">
-                                    <meta itemProp="name" content="ياسين صبري العوامي - Yasseen Sabry Elawamy" />
-                                    <img src="/yassin-developer.png" alt="ياسين صبري العوامي Yasseen Sabry Elawamy" className="w-6 h-6 rounded-full object-cover border border-indigo-500/30" itemProp="image" />
-                                    <span className="text-indigo-500 dark:text-indigo-400 font-bold tracking-wide" itemProp="name">Yasseen Sabry</span>
-                                </div>
-                            </div>
+                            <DeveloperCredits variant="sidebar" isDark={darkMode} />
                         </div>
                     </motion.aside>
                 )}

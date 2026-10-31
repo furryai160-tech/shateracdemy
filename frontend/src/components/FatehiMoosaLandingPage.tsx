@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { fetchAPI } from '../lib/api';
 import { getStoredToken, getStoredUser, clearAuthSession, getDashboardUrlForUser } from '../lib/auth';
+import DeveloperCredits from './DeveloperCredits';
 
 interface Course {
     id: string | number;
@@ -781,9 +782,7 @@ export default function FatehiMoosaLandingPage({ tenant, subdomain }: { tenant: 
                         <p className="text-xs sm:text-sm font-medium text-emerald-100/50 text-center md:text-right">
                             &copy; {new Date().getFullYear()} منصة الأستاذ فتحي موسى للعلوم الشرعية. جميع الحقوق محفوظة.
                         </p>
-                        <div className="flex items-center gap-2 px-4 py-2 bg-white/5 rounded-full border border-white/5 text-xs text-emerald-100/60">
-                            شريك تكنولوجي معتمد <span className="font-bold text-emerald-400">شاطر أكاديمي</span>
-                        </div>
+                        <DeveloperCredits variant="simple" />
                     </div>
                 </div>
             </footer>
