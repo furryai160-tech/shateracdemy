@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Image from 'next/image';
-import { Code2, Heart, Sparkles } from 'lucide-react';
+import { Heart, Sparkles } from 'lucide-react';
 
 interface DeveloperCreditsProps {
     variant?: 'pill' | 'sidebar' | 'compact' | 'simple';
@@ -64,12 +64,18 @@ export default function DeveloperCredits({
                     >
                         <meta itemProp="name" content="مازن أحمد بدر - Mazen Ahmed Badr" />
                         <meta itemProp="jobTitle" content="Frontend Developer" />
-                        <div className="w-6 h-6 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-[10px] font-extrabold text-white border border-cyan-400/40 shrink-0 shadow-xs shadow-cyan-500/20">
-                            MB
+                        <div className="relative w-6 h-6 rounded-full overflow-hidden border border-cyan-400/40 shrink-0 shadow-xs shadow-cyan-500/20">
+                            <Image
+                                src="/mazen-developer.jpg"
+                                alt="مازن أحمد بدر - Mazen Ahmed Badr"
+                                width={24}
+                                height={24}
+                                className="w-full h-full object-cover object-[center_20%]"
+                            />
                         </div>
                         <div className="flex flex-col text-right min-w-0">
                             <span className="text-xs font-bold text-cyan-400 truncate">Mazen Ahmed Badr</span>
-                            <span className="text-[9px] text-emerald-400 truncate font-medium">مطور فرونت إند · صديق ياسين</span>
+                            <span className="text-[9px] text-emerald-400 truncate font-medium">مطور فرونت إند</span>
                         </div>
                     </div>
                 </div>
@@ -87,7 +93,7 @@ export default function DeveloperCredits({
                 <span className="text-slate-500">&amp;</span>
                 <span className="font-bold text-cyan-400">Mazen Ahmed Badr</span>
                 <span className="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
-                    مطور فرونت إند · صديق ياسين
+                    مطور فرونت إند
                 </span>
             </div>
         );
@@ -132,13 +138,18 @@ export default function DeveloperCredits({
                     className="flex items-center gap-2 group cursor-default" 
                     itemScope 
                     itemType="https://schema.org/Person"
-                    title="مطور فرونت إند صديق ياسين"
+                    title="مطور فرونت إند - Frontend Developer"
                 >
                     <meta itemProp="name" content="مازن أحمد بدر - Mazen Ahmed Badr" />
                     <meta itemProp="jobTitle" content="Frontend Developer" />
-                    <div className="relative w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gradient-to-tr from-cyan-600 via-teal-500 to-sky-400 flex items-center justify-center border-2 border-cyan-400/60 group-hover:border-cyan-300 group-hover:scale-105 transition-all duration-300 shadow-[0_0_10px_rgba(6,182,212,0.35)] text-white font-black text-[11px] sm:text-xs">
-                        <span>MB</span>
-                        <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-400 rounded-full border-2 border-slate-900" />
+                    <div className="relative w-7 h-7 sm:w-8 sm:h-8 rounded-full overflow-hidden border-2 border-cyan-400/60 group-hover:border-cyan-300 group-hover:scale-105 transition-all duration-300 shadow-[0_0_10px_rgba(6,182,212,0.35)]">
+                        <Image
+                            src="/mazen-developer.jpg"
+                            alt="مازن أحمد بدر Mazen Ahmed Badr مطور فرونت إند"
+                            fill
+                            className="object-cover object-[center_20%]"
+                            itemProp="image"
+                        />
                     </div>
                     <div className="flex items-center gap-1.5">
                         <span className="text-xs sm:text-sm font-bold bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-sky-300 group-hover:from-cyan-300 group-hover:to-sky-200 transition-colors tracking-wide">
@@ -146,7 +157,7 @@ export default function DeveloperCredits({
                         </span>
                         <span className="hidden md:inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-full shadow-xs">
                             <Sparkles size={10} className="text-emerald-400" />
-                            مطور فرونت إند · صديق ياسين
+                            مطور فرونت إند
                         </span>
                     </div>
                 </div>
@@ -156,10 +167,9 @@ export default function DeveloperCredits({
             <div className="w-full flex md:hidden justify-center -mt-1">
                 <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">
                     <Sparkles size={10} className="text-emerald-400" />
-                    مازن: مطور فرونت إند · صديق ياسين
+                    مازن: مطور فرونت إند
                 </span>
             </div>
         </div>
     );
 }
-
